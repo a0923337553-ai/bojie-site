@@ -525,7 +525,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30n';
+var WEB_VERSION = '11/30o';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3160,6 +3160,68 @@ function cfGroup(label, fs, act) {
   });
   return h + '</span>';
 }
+/** 寫一份「每頁一張圖」的 PDF（跟 App 的 PdfShrink.fromJpegPages、Excel 視窗的 Write-JpegPdf 同一個格式）：pages＝[{ w, h〔點〕, jpeg〔Uint8Array〕, pw, ph }] */
+function cfJpegPdf(pages) {
+  var parts = [], off = [], pos = 0;
+  var put = function (x) {
+    var a = x;
+    if (typeof x === 'string') { a = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) a[i] = x.charCodeAt(i) & 255; }
+    parts.push(a); pos += a.length;
+  };
+  var num = function (v) { return String(Math.round(v * 1000) / 1000); };
+  put('%PDF-1.4\n%\u00d3\u00eb\u00e9\u00e1\n');
+  var n = pages.length, kids = []; for (var k = 0; k < n; k++) kids.push((3 + k * 3) + ' 0 R');
+  off.push(pos); put('1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n');
+  off.push(pos); put('2 0 obj\n<</Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + '>>\nendobj\n');
+  pages.forEach(function (p, i) {
+    var pg = 3 + i * 3, ct = pg + 1, im = pg + 2, w = num(p.w), h = num(p.h), content = 'q ' + w + ' 0 0 ' + h + ' 0 0 cm /Im0 Do Q\n';
+    off.push(pos); put(pg + ' 0 obj\n<</Type /Page /Parent 2 0 R /MediaBox [0 0 ' + w + ' ' + h + '] /Resources <</XObject <</Im0 ' + im + ' 0 R>>>> /Contents ' + ct + ' 0 R>>\nendobj\n');
+    off.push(pos); put(ct + ' 0 obj\n<</Length ' + content.length + '>>\nstream\n' + content + '\nendstream\nendobj\n');
+    off.push(pos); put(im + ' 0 obj\n<</Type /XObject /Subtype /Image /Width ' + p.pw + ' /Height ' + p.ph + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpeg.length + '>>\nstream\n');
+    put(p.jpeg); put('\nendstream\nendobj\n');
+  });
+  var x = pos, s = 'xref\n0 ' + (off.length + 1) + '\n0000000000 65535 f \n';
+  off.forEach(function (o) { s += ('0000000000' + o).slice(-10) + ' 00000 n \n'; });
+  put(s + 'trailer\n<</Size ' + (off.length + 1) + ' /Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+/**
+ * PDF 太大先縮小（11/30o，使用者 2026-11-30「檔案不能太大」）：超過 5 MB 的 PDF，每一頁重畫成圖（150 dpi、長邊最多 4000、JPEG 0.7）組回一份 PDF；
+ * 不到原本的六成才換（太大的幾乎都是掃描的，重畫會小很多；字和線的 PDF 重畫反而大、放大也糊，那種照原檔）。打不開、畫不出來＝照原檔。
+ * 跟 App（shrinkPdfBytes）、Excel 視窗（Get-SlimPdf）同一個規則。onPage(第幾頁, 一共幾頁)＝畫面上寫進度
+ */
+var CF_PDF_SLIM_FROM = 5 * 1024 * 1024;
+function cfSlimPdf(f, onPage) {
+  if (cfKind(f) !== 'pdf' || f.size <= CF_PDF_SLIM_FROM) return Promise.resolve(f);
+  return loadPdfJs().then(function (lib) {
+    return f.arrayBuffer().then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; });
+  }).then(function (pdf) {
+    var pages = [], n = pdf.numPages;
+    function one(i) {
+      if (i > n) return null;
+      if (onPage) { try { onPage(i, n); } catch (e) { } }
+      return pdf.getPage(i).then(function (page) {
+        var v1 = page.getViewport({ scale: 1 });   // 點（1/72 吋）
+        var k = Math.min(150 / 72, 4000 / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale: k });
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height));
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+          return new Promise(function (res, rej) { c.toBlob(function (b) { if (b) res(b); else rej(new Error('toBlob')); }, 'image/jpeg', 0.7); });
+        }).then(function (b) { return b.arrayBuffer(); }).then(function (ab) {
+          pages.push({ w: v1.width, h: v1.height, jpeg: new Uint8Array(ab), pw: c.width, ph: c.height });
+          c.width = 0; c.height = 0;   // 放掉記憶體（iPad 一次開太多大畫布會掛）
+          return one(i + 1);
+        });
+      });
+    }
+    return one(1).then(function () { try { pdf.destroy(); } catch (e) { } return pages; });
+  }).then(function (pages) {
+    if (!pages.length) return f;
+    var out = cfJpegPdf(pages);
+    if (out.size * 10 > f.size * 6) return f;
+    try { return new File([out], f.name, { type: 'application/pdf' }); } catch (e) { try { out.name = f.name; } catch (e2) { } return out; }
+  }).catch(function () { return f; });
+}
 function cfChips(c) {
   var st = S.cfile, ready = st.site === S.site && !!st.list, fs = cfOf(c.id);
   var h = cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing' && !cfIsDir(f.kind); }), 'cfopen') +
@@ -3178,7 +3240,7 @@ function cfViewChips(c) {
 }
 function cfNote() {
   return '<br>📎「＋ 報價單」「＋ 圖說」放 PDF 或照片' + (matchMedia('(hover:hover)').matches ? '（也可以把檔案直接拖到工項上，先放報價單）' : '') +
-    '；報價單也可以從 Excel 的「傳到App發包」傳。「＋ 資料夾」可以自己加別的資料夾（已經有的再放檔案也是按它、點那個名字）。點工項可以把檔案搬到別的資料夾或刪掉。照片太大會自動縮小。' +
+    '；報價單也可以從 Excel 的「傳到App發包」傳。「＋ 資料夾」可以自己加別的資料夾（已經有的再放檔案也是按它、點那個名字）。點工項可以把檔案搬到別的資料夾或刪掉。照片、PDF 太大會自動縮小再傳。' +
     '<br>報價單：只有你和老闆看得到；圖說：老闆、主任、公司都看得到；自己加的資料夾：只有你看得到。';
 }/** 讀這個工地的檔案清單（要雲端鑰匙：先跟收件服務拿摺疊機交的，沒有才要按「連上」） */
 function cfLoad(force) {
@@ -3249,6 +3311,9 @@ function cfUpload(site, cid, files, kind) {
         st.busy = '上傳中 ' + (i + 1) + '/' + ok.length + '：' + f.name; renderSoft();
         // 照片太大先縮小再傳（11/30n，使用者 2026-11-30「上傳的資料檔案不要太大」）
         return cfSlim(f).then(function (g) {
+          // PDF 太大也先縮小（11/30o，使用者「檔案不能太大」）；頁數多的要等一下，進度寫在上面
+          return cfSlimPdf(g, function (pg, all) { st.busy = 'PDF 太大，縮小中（第 ' + pg + '/' + all + ' 頁）：' + f.name; renderSoft(); });
+        }).then(function (g) {
           var fk = cfKind(g), mime = fk === 'pdf' ? 'application/pdf' : (g.type || 'image/jpeg');
           before += f.size; bytes += g.size;
           // cid、kind 也寫在 properties：收件服務才知道是哪個工項（老闆、主任看的時候）
@@ -3260,7 +3325,7 @@ function cfUpload(site, cid, files, kind) {
   }).then(function () {
     st.busy = '';
     S.contractMsg = '✅ 傳好了 ' + done + ' 個到「' + cfFolder(kind) + '」' + (item ? '（' + item.name + '）' : '') + '，共 ' + cfSize(bytes) +
-      (bytes < before * 0.9 ? '（照片縮小過，原本 ' + cfSize(before) + '）' : '') + (bad ? '；' + bad + ' 個不是 PDF／照片或超過 40 MB，沒有傳' : '') + '。' + cfWho(kind) + '。';
+      (bytes < before * 0.9 ? '（縮小過，原本 ' + cfSize(before) + '）' : '') + (bad ? '；' + bad + ' 個不是 PDF／照片或超過 40 MB，沒有傳' : '') + '。' + cfWho(kind) + '。';
     webPing('cfile', site);
     cfLoad(true); render();
   }).catch(function (e) {
