@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30a';
+var WEB_VERSION = '11/30b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5035,9 +5035,11 @@ function hrListRun() {
   my.hr.forEach(function (it) {
     var c = it.c; if (!c || !c.parentNode || !it.page) return;
     var r = c.getBoundingClientRect(), k = zoom * dpr;
-    var l = Math.max(r.left, vx), t = Math.max(r.top, vy), rr = Math.min(r.right, vx + vw), b = Math.min(r.bottom, vy + vh);
-    // 沒有放大到比原本那張圖大、或這一頁不在畫面上：不用補（補過的拿掉，省記憶體）
-    if (!(r.width * k > c.width * 1.15) || rr - l < 4 || b - t < 4) { if (it.pc || it.key) hrListDrop(it); return; }
+    // 對齊螢幕的點（左上往內進位、右下往內捨去）：重畫的圖一點對一點貼上去，不會差半點又被抹糊（2026-11-30「文字能夠再清楚嗎?」）
+    var l = vx + Math.ceil((Math.max(r.left, vx) - vx) * k - 0.001) / k, t = vy + Math.ceil((Math.max(r.top, vy) - vy) * k - 0.001) / k;
+    var rr = vx + Math.floor((Math.min(r.right, vx + vw) - vx) * k + 0.001) / k, b = vy + Math.floor((Math.min(r.bottom, vy + vh) - vy) * k + 0.001) / k;
+    // 原本那張圖已經夠大（不用拉大）、或這一頁不在畫面上：不用補（補過的拿掉，省記憶體）。以前是拉大超過 1.15 倍才補，現在只要有拉大就補
+    if (!(r.width * k > c.width * 1.02) || rr - l < 4 || b - t < 4) { if (it.pc || it.key) hrListDrop(it); return; }
     var key = [r.width, l - r.left, t - r.top, rr - l, b - t, k].map(function (v) { return Math.round(v * 4); }).join(',');
     if (key === it.key) return;
     it.key = key; var gen = it.gen = (it.gen || 0) + 1;
@@ -5065,8 +5067,9 @@ function hrFullInit(M, my, pi, alive, geom, redraw) {
   function run() {
     if (!alive() || !st.page) return;
     var g = geom(), dpr = window.devicePixelRatio || 1, base = M.img && M.img.width ? M.img.width : 0;
-    if (!(g.sw * dpr > base * 1.15)) { if (st.patch) { st.patch = null; st.key = ''; st.gen++; redraw(); } return; }
-    var l = Math.max(0, g.x0), t = Math.max(0, g.y0), r = Math.min(g.W, g.x0 + g.sw), b = Math.min(g.H, g.y0 + g.sh);
+    if (!(g.sw * dpr > base * 1.02)) { if (st.patch) { st.patch = null; st.key = ''; st.gen++; redraw(); } return; }   // 只要有拉大就補（以前要超過 1.15 倍）
+    // 對齊螢幕的點（左上往內進位、右下往內捨去），重畫的圖一點對一點貼上去
+    var l = Math.ceil(Math.max(0, g.x0) * dpr - 0.001) / dpr, t = Math.ceil(Math.max(0, g.y0) * dpr - 0.001) / dpr, r = Math.floor(Math.min(g.W, g.x0 + g.sw) * dpr + 0.001) / dpr, b = Math.floor(Math.min(g.H, g.y0 + g.sh) * dpr + 0.001) / dpr;
     if (r - l < 4 || b - t < 4) return;
     var key = [g.x0, g.y0, g.sw, l, t, r, b].map(function (v) { return Math.round(v * 2); }).join(',');
     if (key === st.key) return;
