@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30b';
+var WEB_VERSION = '11/30c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2697,7 +2697,9 @@ function renderSheets() {
 
 function renderPdf() {
   var p = S.pdf;
-  return topBar(p.title, p.from, p.save ? '⬇ 存檔' : '', p.save ? 'pdfsave' : '') + '<div class="wrap" style="max-width:none;padding:8px 8px 40px"><div id="pdfstatus" class="sub" style="font-size:14px;margin:4px 4px 8px">' + esc(p.status) + '</div>' +
+  return topBar(p.title, p.from, p.save ? '⬇ 存檔' : '', p.save ? 'pdfsave' : '') + '<div class="wrap" style="max-width:none;padding:8px 8px 40px"><div style="display:flex;align-items:center;gap:8px;margin:4px 4px 8px"><div id="pdfstatus" class="sub" style="font-size:14px;margin:0;flex:1;min-width:0">' + esc(p.status) + '</div>' +
+    // 🌙 黑底／☀️ 白底（PDF-DARK，使用者 2026-11-30；只有圖有，合約、報價單沒有）
+    (p.darkable ? '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' : '') + '</div>' +
     '<div id="pdfpages"></div><div class="note" style="margin:8px 4px">兩指可以放大；看完按左上 ‹ 回去。</div></div>';
 }
 
@@ -4956,6 +4958,7 @@ function openPdfDoc(doc, opt) {
   var from = opt.from || S.route, my = { doc: doc, from: from, title: opt.title || (pourOf(doc).part || docTitle(doc)), status: '下載中…', notes: !!opt.notes || !!opt.worker,
     worker: !!opt.worker, start: opt.start || 0, cv: {}, save: opt.save || '', img: opt.img || '', sd: !!opt.sd && !!opt.notes };
   if (my.sd) sdLoad();
+  my.darkable = !opt.load && !my.img && !my.save;   // 圖（施工單、施工圖、灌漿數量）才有「黑底」；合約、報價單、日誌那種文件沒有（PDF-DARK）
   var key = my.key = doc.id + '|' + doc.modified;
   S.pdf = my; go('pdf');
   // opt.load：自己下載（發包的報價單、合約從開發者的雲端拿）；沒有就跟收件服務拿
@@ -4998,9 +5001,14 @@ function openPdfDoc(doc, opt) {
           var v = page.getViewport({ scale: scale });
           var c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
           if (my.notes) box.appendChild(snPageWrap(my, pi, c)); else box.appendChild(opt.measure ? catPageWrap(my, pi, c) : c);
-          (my.hr = my.hr || []).push({ pi: pi, c: c, page: page, w1: v1.width }); hrListHook();   // 放大以後重畫清楚（PDF-HIRES）
-          return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () {
+          // sc＝這張圖是用幾倍畫的、dark＝畫的時候是不是黑底、done＝畫好了沒（切黑底／白底時照這個重畫，PDF-DARK）
+          var it = { pi: pi, c: c, page: page, w1: v1.width, sc: scale, dark: pdfDarkOf(my), done: false };
+          if (it.dark) c.style.background = '#000';
+          (my.hr = my.hr || []).push(it); hrListHook();   // 放大以後重畫清楚（PDF-HIRES）
+          return pdfDraw(my, pi, page, c.getContext('2d'), v).then(function () {
+            it.done = true;
             if (my.notes) { snDrawPage(my, pi); if (pi === my.start && my.start > 0) { var w = $('pg' + pi); if (w) w.scrollIntoView({ block: 'start' }); } }
+            if (it.dark !== pdfDarkOf(my)) pdfDarkRedo(my);   // 畫到一半被切換了
           });
         }).then(function () { k++; return next(); });
       }
@@ -5010,6 +5018,80 @@ function openPdfDoc(doc, opt) {
     });
   }).catch(function (e) { if (S.pdf !== my) return; var m = e && e.error === 'DLOGIN' ? '雲端連線過期了，回上一頁再點一次' : failMsg(e); if (m) pdfStatus('打不開：' + m); });
 }
+/* PDF-DARK-BEGIN
+ * 看圖的時候換成黑底（使用者 2026-11-30「匯出的pdf底是黑色的」「如果是黑色文字或線就變白色的」；App 0.9.152 的 PdfDark.kt 同一個規則）：
+ * 跟 CAD 的畫面一樣——白色的底變黑、黑色（灰色）的字和線變白、彩色照原來的顏色。PDF 檔案本身不動，匯出的位置圖還是白底。
+ * 做法：把那一頁畫在「透明」的畫布上（沒畫到的地方是透明、線的邊緣是半透明），每一點就知道「墨水的顏色」和「蓋了多少」；
+ * 灰色系的墨水（紅綠藍差不到 PDFDARK.CH）亮度反過來，彩色的不動，再鋪在黑色上。
+ * 整頁自己鋪滿底色的 PDF（掃描的、別的軟體印的）分不出墨水，改用「每一點亮度反過來、顏色不動」。
+ * 只有圖（施工單、施工圖、灌漿數量…）可以切，合約、報價單那種文件不切（my.darkable）。 */
+var PDFDARK = { on: false, CH: 64 };
+try { PDFDARK.on = localStorage.getItem('bojie_pdf_dark') === '1'; } catch (e) { }
+function pdfDarkOf(my) { return !!(PDFDARK.on && my && my.darkable); }
+/** 這一頁是不是自己鋪滿了不透明的底（取 24×24 個點來看，超過六成不透明就算） */
+function pdfDarkFlat(d, w, h) {
+  var hit = 0, gx, gy;
+  for (gy = 0; gy < 24; gy++) for (gx = 0; gx < 24; gx++) if (d[(Math.floor((gy + 0.5) * h / 24) * w + Math.floor((gx + 0.5) * w / 24)) * 4 + 3] === 255) hit++;
+  return hit > 24 * 24 * 0.6;
+}
+/** 透明底上畫好的一塊 → 黑底。flat＝這一頁是不是鋪滿底色的（null＝這一塊自己判斷）；回 flat */
+function pdfDarkApply(ctx, w, h, flat) {
+  var im; try { im = ctx.getImageData(0, 0, w, h); } catch (e) { return flat; }
+  var d = im.data, n = d.length, CH = PDFDARK.CH, i, a, r, g, b, mx, mn, ch, s;
+  if (flat == null) flat = pdfDarkFlat(d, w, h);
+  for (i = 0; i < n; i += 4) {
+    a = d[i + 3];
+    if (a === 0) { d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255; continue; }
+    r = d[i]; g = d[i + 1]; b = d[i + 2];
+    mx = r > g ? (r > b ? r : b) : (g > b ? g : b); mn = r < g ? (r < b ? r : b) : (g < b ? g : b); ch = mx - mn;
+    if (flat) { s = 255 - mx - mn; r += s; g += s; b += s; }
+    else if (ch < CH) { s = (255 - mx - mn) * (1 - ch / CH); r += s; g += s; b += s; }
+    if (a < 255) { r = r * a / 255; g = g * a / 255; b = b * a / 255; }
+    d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+  return flat;
+}
+/** 畫 PDF 的一頁（或一塊）到 ctx：白底照舊；黑底＝透明底畫完再換色。同一頁（pi）的 flat 記在 my.dk，整頁那張先決定、補清楚的那幾塊照用。回 Promise */
+function pdfDraw(my, pi, page, ctx, vp) {
+  if (!pdfDarkOf(my)) return page.render({ canvasContext: ctx, viewport: vp }).promise;
+  var c = ctx.canvas, dk = my.dk || (my.dk = {}), st = dk[pi] || (dk[pi] = {});
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.restore();
+  return page.render({ canvasContext: ctx, viewport: vp, background: 'rgba(0,0,0,0)' }).promise.then(function () {
+    st.flat = pdfDarkApply(ctx, c.width, c.height, st.flat);
+  });
+}
+/** 切了黑底／白底：已經畫好的頁照新的重畫（離畫面最近的先畫，一次一頁）；還在畫的那一頁畫完會自己再叫一次 */
+function pdfDarkRedo(my) {
+  if (!my || my.redo) return; my.redo = true;
+  function step() {
+    if (S.pdf !== my) { my.redo = false; return; }
+    var want = pdfDarkOf(my), mid = (window.innerHeight || 800) / 2, best = null, bd = 0;
+    (my.hr || []).forEach(function (x) {
+      if (!x.done || x.dark === want || !x.c.parentNode) return;
+      var r = x.c.getBoundingClientRect(), dist = r.bottom < 0 ? -r.bottom : r.top > mid * 2 ? r.top - mid * 2 : 0;
+      if (!best || dist < bd) { best = x; bd = dist; }
+    });
+    if (!best) { my.redo = false; hrListRun(); return; }
+    var it = best; it.done = false; it.dark = want; hrListDrop(it);
+    it.c.style.background = want ? '#000' : '';
+    var after = function () { it.done = true; if (my.notes) snDrawPage(my, it.pi); step(); };
+    pdfDraw(my, it.pi, it.page, it.c.getContext('2d'), it.page.getViewport({ scale: it.sc })).then(after, after);
+  }
+  step();
+}
+function pdfDarkLabel() { return PDFDARK.on ? '☀️ 白底' : '🌙 黑底'; }
+function pdfDarkBtnStyle() { return 'border:0;border-radius:16px;padding:7px 14px;font-size:14px;font-weight:bold;white-space:nowrap;flex:none;' + (PDFDARK.on ? 'background:#fff;color:#183B56;box-shadow:0 0 0 1px #C9D3DC inset' : 'background:#2A2F36;color:#fff'); }
+/** 按「🌙 黑底／☀️ 白底」：記在這支手機（下次打開也是），馬上照新的重畫 */
+function pdfDarkToggle() {
+  PDFDARK.on = !PDFDARK.on;
+  try { localStorage.setItem('bojie_pdf_dark', PDFDARK.on ? '1' : '0'); } catch (e) { }
+  var b = $('pdfdarkbtn'); if (b) { b.textContent = pdfDarkLabel(); b.style.cssText = pdfDarkBtnStyle(); }
+  var my = S.pdf; if (!my || !my.darkable) return;
+  if (my.notes) snDrawAll();   // 黑筆在黑底上畫成白的
+  pdfDarkRedo(my);
+}
+/* PDF-DARK-END */
 /* PDF-HIRES-BEGIN
  * 放大以後變清楚（使用者 2026-11-30「施工單上傳的解析度不夠，放大到最大很多都很模糊看不清楚」；App 0.9.150 的 PdfHiRes.kt 同一個做法）：
  * 以前每一頁先畫成一張固定大小的圖（寬最多 2000／3200 像素），放大只是把圖拉大。PDF 本身是向量的，
@@ -5033,13 +5115,15 @@ function hrListRun() {
   var vv = window.visualViewport, zoom = vv ? vv.scale : 1, dpr = window.devicePixelRatio || 1;
   var vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
   my.hr.forEach(function (it) {
-    var c = it.c; if (!c || !c.parentNode || !it.page) return;
+    var c = it.c; if (!c || !c.parentNode || !it.page || !it.done) return;   // 整頁那張還沒畫好（或正在換黑底／白底）先不補
     var r = c.getBoundingClientRect(), k = zoom * dpr;
     // 對齊螢幕的點（左上往內進位、右下往內捨去）：重畫的圖一點對一點貼上去，不會差半點又被抹糊（2026-11-30「文字能夠再清楚嗎?」）
     var l = vx + Math.ceil((Math.max(r.left, vx) - vx) * k - 0.001) / k, t = vy + Math.ceil((Math.max(r.top, vy) - vy) * k - 0.001) / k;
     var rr = vx + Math.floor((Math.min(r.right, vx + vw) - vx) * k + 0.001) / k, b = vy + Math.floor((Math.min(r.bottom, vy + vh) - vy) * k + 0.001) / k;
     // 原本那張圖已經夠大（不用拉大）、或這一頁不在畫面上：不用補（補過的拿掉，省記憶體）。以前是拉大超過 1.15 倍才補，現在只要有拉大就補
-    if (!(r.width * k > c.width * 1.02) || rr - l < 4 || b - t < 4) { if (it.pc || it.key) hrListDrop(it); return; }
+    // 黑底（PDF-DARK）：原本那張圖比畫面大、被縮小的時候，細的亮線在黑底上會變暗，所以縮小也補（白底縮小看不太出來，不補，省電）
+    var need = r.width * k, grow = need > c.width * 1.02 || (pdfDarkOf(my) && need < c.width * 0.97);
+    if (!grow || rr - l < 4 || b - t < 4) { if (it.pc || it.key) hrListDrop(it); return; }
     var key = [r.width, l - r.left, t - r.top, rr - l, b - t, k].map(function (v) { return Math.round(v * 4); }).join(',');
     if (key === it.key) return;
     it.key = key; var gen = it.gen = (it.gen || 0) + 1;
@@ -5048,13 +5132,14 @@ function hrListRun() {
     var pc = document.createElement('canvas'); pc.width = Math.max(1, cw); pc.height = Math.max(1, ch);
     var ctx = pc.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pc.width, pc.height);
     var vp = it.page.getViewport({ scale: r.width * k / it.w1, offsetX: -(l - r.left) * k, offsetY: -(t - r.top) * k });
-    it.page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
-      if (S.pdf !== my || it.gen !== gen || !c.parentNode) return;
+    var pdark = pdfDarkOf(my);
+    pdfDraw(my, it.pi, it.page, ctx, vp).then(function () {
+      if (S.pdf !== my || it.gen !== gen || !c.parentNode || pdark !== pdfDarkOf(my)) return;
       // 那一頁外面要有一個框當定位的基準（沒有記號、沒有量測的頁原本是直接放的）
       var w = c.parentNode;
       if (w.id === 'pdfpages') { var nw = document.createElement('div'); nw.style.cssText = 'position:relative'; w.insertBefore(nw, c); nw.appendChild(c); w = nw; }
       var wr = w.getBoundingClientRect(), r2 = c.getBoundingClientRect();
-      pc.style.cssText = 'position:absolute;display:block;margin:0;box-shadow:none;pointer-events:none;background:#fff;left:' + ((l - r.left) + (r2.left - wr.left)) + 'px;top:' + ((t - r.top) + (r2.top - wr.top)) +
+      pc.style.cssText = 'position:absolute;display:block;margin:0;box-shadow:none;pointer-events:none;background:' + (pdark ? '#000' : '#fff') + ';left:' + ((l - r.left) + (r2.left - wr.left)) + 'px;top:' + ((t - r.top) + (r2.top - wr.top)) +
         'px;width:' + (rr - l) + 'px;height:' + (b - t) + 'px';
       if (it.pc && it.pc.parentNode) it.pc.parentNode.removeChild(it.pc);
       w.insertBefore(pc, c.nextSibling); it.pc = pc;
@@ -5067,7 +5152,8 @@ function hrFullInit(M, my, pi, alive, geom, redraw) {
   function run() {
     if (!alive() || !st.page) return;
     var g = geom(), dpr = window.devicePixelRatio || 1, base = M.img && M.img.width ? M.img.width : 0;
-    if (!(g.sw * dpr > base * 1.02)) { if (st.patch) { st.patch = null; st.key = ''; st.gen++; redraw(); } return; }   // 只要有拉大就補（以前要超過 1.15 倍）
+    // 只要有拉大就補（以前要超過 1.15 倍）；黑底的時候被縮小也補（細的亮線縮小會變暗，PDF-DARK）
+    if (!(g.sw * dpr > base * 1.02 || (pdfDarkOf(my) && g.sw * dpr < base * 0.97))) { if (st.patch) { st.patch = null; st.key = ''; st.gen++; redraw(); } return; }
     // 對齊螢幕的點（左上往內進位、右下往內捨去），重畫的圖一點對一點貼上去
     var l = Math.ceil(Math.max(0, g.x0) * dpr - 0.001) / dpr, t = Math.ceil(Math.max(0, g.y0) * dpr - 0.001) / dpr, r = Math.floor(Math.min(g.W, g.x0 + g.sw) * dpr + 0.001) / dpr, b = Math.floor(Math.min(g.H, g.y0 + g.sh) * dpr + 0.001) / dpr;
     if (r - l < 4 || b - t < 4) return;
@@ -5077,7 +5163,7 @@ function hrFullInit(M, my, pi, alive, geom, redraw) {
     var c = document.createElement('canvas'); c.width = Math.max(1, Math.round((r - l) * dpr)); c.height = Math.max(1, Math.round((b - t) * dpr));
     var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     var vp = st.page.getViewport({ scale: g.sw * dpr / st.w1, offsetX: -(l - g.x0) * dpr, offsetY: -(t - g.y0) * dpr });
-    st.page.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+    pdfDraw(my, pi, st.page, x, vp).then(function () {
       if (!alive() || gen !== st.gen) return;
       st.patch = { c: c, fx: (l - g.x0) / g.sw, fy: (t - g.y0) / g.sh, fw: (r - l) / g.sw, fh: (b - t) / g.sh }; redraw();
     }).catch(function () { });
@@ -5189,7 +5275,7 @@ function measureOpen(my, pi, src) {
     if (MS !== M) return;
     var dpr = window.devicePixelRatio || 1, sw = fw * M.scale, sh = fh * M.scale, x0 = hx + M.mx, y0 = hy + M.my, i, n;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, sw, sh);
+    ctx.fillStyle = pdfDarkOf(my) ? '#000' : '#fff'; ctx.fillRect(x0, y0, sw, sh);
     try { ctx.drawImage(M.img, x0, y0, sw, sh); } catch (e) { }
     HRM.draw(ctx, x0, y0, sw, sh); HRM.want();
     // 可以抓的點（藍圈、紫色中點）：使用者 2026-11-25「他能不要顯示這些點嗎?」→ 不畫（MS_SHOW_SNAP＝false）；抓點照樣有效，
@@ -5348,7 +5434,7 @@ function measureOpen(my, pi, src) {
   if (my.pdfDoc) my.pdfDoc.getPage(pi + 1).then(function (page) {
     var v1 = page.getViewport({ scale: 1 }), s = Math.min(3200 / v1.width, Math.sqrt(9e6 / (v1.width * v1.height))), v = page.getViewport({ scale: s });
     var c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
-    return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () { if (MS === M) { M.img = c; draw(); } });
+    return pdfDraw(my, pi, page, c.getContext('2d'), v).then(function () { if (MS === M) { M.img = c; draw(); } });
   }).catch(function () { });
   return M;
 }
@@ -5382,10 +5468,11 @@ function catOverlayDraw(my, pi) {   // 整頁往下看的時候：這一頁的�
   o.el.innerHTML = s;
 }
 /** 每個圈的位置圖（最多 60 個）：從畫好的那一頁切出圈附近那一塊（4:3，寬 640），畫上紅圈和號碼 → {圈的編號: jpg 的 base64}；那一頁還沒畫好的就沒有 */
-function catFigs(my) {
-  var out = {};
+function catFigs(my, onlyPage, srcOver, out) {
+  out = out || {};
   (my.marks || []).slice().sort(function (a, b) { return a.no - b.no; }).slice(0, 60).forEach(function (m) {
-    var src = my.pcv && my.pcv[m.page]; if (!src) return;
+    if (onlyPage != null && m.page !== onlyPage) return;
+    var src = srcOver || (my.pcv && my.pcv[m.page]); if (!src) return;
     try {
       var W = src.width, H = src.height, cw = Math.min(W, Math.max(m.pos[2] * W * 2.6, W * 0.15) * 2), ch = Math.min(H, cw * 0.75);
       var left = Math.max(0, Math.min(W - cw, m.pos[0] * W - cw / 2)), top = Math.max(0, Math.min(H - ch, m.pos[1] * H - ch / 2)), ow = 640, oh = Math.max(1, Math.round(ow * ch / cw)), k = ow / cw;
@@ -5402,6 +5489,22 @@ function catFigs(my) {
     } catch (e) { }
   });
   return out;
+}
+/** 匯出用的位置圖一律白底（PDF-DARK）：畫面是黑底的時候，有圈的那幾頁另外用白底畫一張來切（一次一頁，切完就丟）。回 Promise */
+function catFigsWhite(my) {
+  if (!pdfDarkOf(my) || !my.pdfDoc) return Promise.resolve(catFigs(my));
+  var pages = [], out = {}, ch = Promise.resolve();
+  (my.marks || []).slice().sort(function (a, b) { return a.no - b.no; }).slice(0, 60).forEach(function (m) { if (pages.indexOf(m.page) < 0) pages.push(m.page); });
+  pages.forEach(function (pi) {
+    ch = ch.then(function () {
+      return my.pdfDoc.getPage(pi + 1).then(function (page) {
+        var v1 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(2000 / v1.width, Math.sqrt(4.2e6 / (v1.width * v1.height))) });
+        var c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+        return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () { catFigs(my, pi, c, out); c.width = 1; c.height = 1; });
+      }).catch(function () { });
+    });
+  });
+  return ch.then(function () { return out; });
 }
 function catPageWrap(my, pi, c) {
   var w = document.createElement('div'); w.style.cssText = 'position:relative';
@@ -5462,7 +5565,7 @@ function catMarkOpen(my, pi, openId) {
     if (CMS !== M) return;
     var dpr = window.devicePixelRatio || 1, sw = fw * M.scale, sh = fh * M.scale, x0 = hx + M.mx, y0 = hy + M.my, dr = M.draft;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, sw, sh);
+    ctx.fillStyle = pdfDarkOf(my) ? '#000' : '#fff'; ctx.fillRect(x0, y0, sw, sh);
     try { ctx.drawImage(M.img, x0, y0, sw, sh); } catch (e) { }
     HRM.draw(ctx, x0, y0, sw, sh); HRM.want();
     here().forEach(function (m) { if (dr && dr.mark && dr.mark.id === m.id) return; var on = m.id === M.open; ring(x0 + m.pos[0] * sw, y0 + m.pos[1] * sh, m.pos[2] * sw, m.no, on ? '#1565C0' : '#E53935', on ? 4 : 2.8, false); });
@@ -5572,7 +5675,7 @@ function catMarkOpen(my, pi, openId) {
         xb.onclick = function () {
           if (M.exporting) return;
           M.exporting = true; msg.style.display = 'block'; msg.style.color = '#5D7486'; msg.textContent = '匯出中…（畫位置圖、放照片，要等 20～40 秒）';
-          api('catmark', { op: 'export', site: d.site, folder: d.folder, file: d.name, fmt: b[1], figs: catFigs(my) }).then(function (r) {
+          catFigsWhite(my).then(function (figs) { return api('catmark', { op: 'export', site: d.site, folder: d.folder, file: d.name, fmt: b[1], figs: figs }); }).then(function (r) {
             M.exporting = false; saveBlob(new Blob([b64ToBytes(r.data)], { type: r.mime }), r.name); msg.style.color = '#1E9E6A'; msg.textContent = '✅ 匯出好了：' + r.name;
           }).catch(function (e) { M.exporting = false; msg.style.color = '#E5383B'; msg.textContent = '沒有匯出：' + (failMsg(e) || '網路有問題'); });
         };
@@ -5633,7 +5736,7 @@ function catMarkOpen(my, pi, openId) {
   if (my.pdfDoc) my.pdfDoc.getPage(pi + 1).then(function (page) {
     var v1 = page.getViewport({ scale: 1 }), s = Math.min(3200 / v1.width, Math.sqrt(9e6 / (v1.width * v1.height))), v = page.getViewport({ scale: s });
     var c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
-    return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () { if (CMS === M) { M.img = c; draw(); } });
+    return pdfDraw(my, pi, page, c.getContext('2d'), v).then(function () { if (CMS === M) { M.img = c; draw(); } });
   }).catch(function () { });
   return M;
 }
@@ -6644,7 +6747,7 @@ function snDraw(ctx, d, W, H, alpha) {
   ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   (d.s || []).forEach(function (s) {
     var p = s.p || []; if (p.length < 2) return;
-    ctx.strokeStyle = SN_PEN[s.c] || SN_PEN.r; ctx.lineWidth = (s.w || 4) / 1000 * W;
+    ctx.strokeStyle = (s.c === 'k' && pdfDarkOf(S.pdf)) ? '#FFFFFF' : (SN_PEN[s.c] || SN_PEN.r); ctx.lineWidth = (s.w || 4) / 1000 * W;   // 黑底：黑筆畫成白的（跟圖上的黑線一樣）
     ctx.beginPath(); ctx.moveTo(p[0] / 10000 * W, p[1] / 10000 * H);
     if (p.length === 2) ctx.lineTo(p[0] / 10000 * W + 0.5, p[1] / 10000 * H);
     for (var i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i] / 10000 * W, p[i + 1] / 10000 * H);
@@ -6688,6 +6791,7 @@ function openSheetNote(n) {
   var doc = known || { id: n.fileId, name: cut >= 0 ? nf.slice(cut + 1) : nf, folder: cut >= 0 ? nf.slice(0, cut) : '', site: n.site, modified: 'n' + n.at, props: {} };
   openPdfDoc(doc, { notes: isLead(), worker: !isOffice(), start: n.page || 0, from: 'hub' });
 }
+ACT.pdfdark = function () { pdfDarkToggle(); };
 ACT.snlist = function (v) { var my = S.pdf; if (!my) return; S.modal = { type: 'snlist', page: +v, ask: '', err: '' }; renderModal(); };
 ACT.snedit = function (v) { closeModal(); openNoteEditor(+v); };
 function snListModal(m) {
@@ -6772,7 +6876,7 @@ function openNoteEditor(pi) {
   }
   function changed() { return JSON.stringify(E.data) !== start; }
   function push(nd) { E.undo.push(JSON.stringify(E.data)); if (E.undo.length > 80) E.undo.shift(); E.data = nd; redraw(); drawTools(); }
-  var TOOLS = [['r', '紅筆', SN_PEN.r], ['b', '藍筆', SN_PEN.b], ['k', '黑筆', SN_PEN.k], ['y', '螢光筆', '#FFD43B'], ['n', '📝 便條', ''], ['e', '🧽 橡皮擦', '']];
+  var TOOLS = [['r', '紅筆', SN_PEN.r], ['b', '藍筆', SN_PEN.b], pdfDarkOf(my) ? ['k', '白筆', '#8A96A3'] : ['k', '黑筆', SN_PEN.k], ['y', '螢光筆', '#FFD43B'], ['n', '📝 便條', ''], ['e', '🧽 橡皮擦', '']];   // 黑底：黑筆畫出來是白的，所以叫白筆（白底的人看到還是黑的）
   function drawTools() {
     var hint = E.tool === 'n' ? '點一下要貼便條的地方（點已經有的便條可以改、刪）；兩指放大縮小' : E.tool === 'e' ? '手指擦過要擦掉的線、便條（只擦得到自己的）' : '一指畫線、圈起來；兩指放大縮小、移動';
     tools.innerHTML = '<div class="hint">' + hint + '</div><div class="row3">' + TOOLS.map(function (t) {
