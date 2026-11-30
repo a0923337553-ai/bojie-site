@@ -502,6 +502,8 @@ img[data-cap] { cursor:zoom-in; }
 .qdr .qp.txt { font-size:12px; color:#6B7C8C; }
 .qdr small { display:none; font-size:12.5px; color:#6B7C8C; font-weight:normal; }
 .qdr.on { background:#E3F6F4; font-weight:bold; }
+.qdr.fr { color:#C2620C; }   /* 運費那幾列：另計，不算在合計裡 */
+.qdfr { display:block; text-align:right; font-size:12.5px; color:#C2620C; }
 .qdr.qdhead { margin-top:6px; background:#EEF2F6; border-top:0; font-size:12.5px; font-weight:bold; color:#6B7C8C; }
 .qdsec { display:block; padding:5px 6px; border-top:1px solid #D5DEE6; font-size:13px; font-weight:bold; color:#1C5D99; }
 .qdnote, .qdok, .qdpick { display:block; font-size:12.5px; margin-top:5px; color:#6B7C8C; line-height:1.4; }
@@ -551,7 +553,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30p';
+var WEB_VERSION = '11/30q';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3277,11 +3279,13 @@ function qdNum(v) { return v == null || v === '' || !isFinite(Number(v)) ? null 
 function qdMake(o, f) {
   var rows = ((o && o.rows) || []).map(function (r) {
     return r.h != null ? { head: true, name: String(r.h) }
-      : { name: String(r.n || ''), qty: qdNum(r.q), unit: String(r.u || ''), price: qdNum(r.p), priceText: String(r.pt || ''), amount: qdNum(r.a), note: String(r.m || '') };
+      : { name: String(r.n || ''), qty: qdNum(r.q), unit: String(r.u || ''), price: qdNum(r.p), priceText: String(r.pt || ''), amount: qdNum(r.a), note: String(r.m || ''), freight: Number(r.f) === 1 };
   });
   var pick = parseInt(f.pick, 10);
+  // freight＝運費（使用者 2026-11-30「運費分開」）：合計（total）不含運費那幾列，運費另外加總、另外寫一行
   return { id: f.id, modified: f.modifiedTime || '', cid: f.cid, forId: f.forId || '', pdf: (o && o.pdf) || String(f.name || '').replace(/\.json$/i, ''), rows: rows,
-    total: Math.round(Number(o && o.total) || 0), more: Number(o && o.more) || 0, pick: isNaN(pick) ? -1 : pick, count: rows.filter(function (r) { return !r.head; }).length };
+    total: Math.round(Number(o && o.total) || 0), freight: Math.round(Number(o && o.freight) || 0), more: Number(o && o.more) || 0, pick: isNaN(pick) ? -1 : pick,
+    count: rows.filter(function (r) { return !r.head; }).length };
 }
 /** 是不是這個檔案的明細：照 PDF 的編號認；電腦沒記到編號的照檔名 */
 function qdIsFor(d, f) { return d.forId ? d.forId === f.id : d.pdf === f.name; }
@@ -3307,11 +3311,14 @@ function qdPicked(d) { var r = d.rows[d.pick]; return r && !r.head && r.price !=
 /** 要帶進工項的：只有一列（有單價和單位）＝單價＋單位＋數量，金額＝單價×數量；很多列＝合計；沒有可以帶的＝null */
 function qdFill(d) {
   if (!d || !d.count) return null;
-  var items = d.rows.filter(function (r) { return !r.head; }), s = items.length === 1 && items[0].price != null && String(items[0].unit).trim() ? items[0] : null;
-  if (s) return { amount: s.qty != null ? Math.round(s.price * s.qty) : null, unitPrice: s.price, unit: qdNormUnit(s.unit), qty: s.qty };
-  return d.total > 0 ? { amount: d.total, unitPrice: null, unit: '', qty: null } : null;
+  var items = d.rows.filter(function (r) { return !r.head && !r.freight; }), s = items.length === 1 && items[0].price != null && String(items[0].unit).trim() ? items[0] : null;   // 運費那幾列不算
+  if (s) return { amount: s.qty != null ? Math.round(s.price * s.qty) : null, unitPrice: s.price, unit: qdNormUnit(s.unit), qty: s.qty, freight: d.freight || 0 };
+  return d.total > 0 ? { amount: d.total, unitPrice: null, unit: '', qty: null, freight: d.freight || 0 } : null;
 }
-function qdFillText(f) { return f.unitPrice != null ? '單價 ' + cNum(f.unitPrice) + ' / ' + f.unit + (f.amount != null ? '（金額 ' + money(f.amount) + '）' : '') : '合計 ' + money(f.amount || 0); }
+function qdFillText(f) {
+  return (f.unitPrice != null ? '單價 ' + cNum(f.unitPrice) + ' / ' + f.unit + (f.amount != null ? '（金額 ' + money(f.amount) + '）' : '') : '合計 ' + money(f.amount || 0)) +
+    (f.freight > 0 ? '，運費 ' + money(f.freight) + ' 另計' : '');
+}
 function qdBlank(c) { return c.amount == null && c.unitPrice == null; }
 function qdSame(c, f) {
   var n = function (v) { return v == null ? null : Number(v); };
@@ -3324,17 +3331,18 @@ function qdApply(c, f) {
   return x;
 }
 /** 工項下面的一塊明細：寬的畫成表（品名｜數量｜單位｜單價｜金額），窄的（手機）一筆兩行。multi＝這個工項有兩份以上（寫是哪一份）；uniq＝只有這一份 */
-function qdBlock(c, f, d, multi, uniq) {
-  var showAll = !!(S.qdAll && S.qdAll[d.id]), rows = d.rows, many = rows.length > 8, canPick = d.count > 1;
+function qdBlock(c, f, d, multi, uniq, ro) {   // ro＝只能看（老闆，11/30q）：不能點、不寫改金額那幾行
+  var showAll = !!(S.qdAll && S.qdAll[d.id]), rows = d.rows, many = rows.length > 8, canPick = d.count > 1 && !ro;
   var h = '<span class="qd"><span class="qdh"><b>🔢 報價明細（' + d.count + ' 列）</b>' + (d.total > 0 ? '<b class="qdt">合計 ' + money(d.total) + '</b>' : '') + '</span>';
+  if (d.freight > 0) h += '<span class="qdfr">運費 ' + money(d.freight) + ' 另計（不算在合計裡）</span>';
   if (multi) h += '<span class="qdf">' + esc(cfBase(f.name)) + '</span>';
   h += '<span class="qdr qdhead"><span>品名</span><span class="qq">數量</span><span class="qu">單位</span><span class="qp">單價</span><span class="qa">金額</span></span>';
   (many && !showAll ? rows.slice(0, 6) : rows).forEach(function (r, i) {
     if (r.head) { h += '<span class="qdsec">' + esc(r.name) + '</span>'; return; }
     var on = i === d.pick && r.price != null, price = r.price != null ? cNum(r.price) : esc(r.priceText), amt = r.amount != null ? cNum(r.amount) : '';
     var sub = [((r.qty != null ? cNum(r.qty) : '') + (r.unit ? ' ' + esc(r.unit) : '')).trim(), r.price != null ? '× ' + price : price].filter(Boolean).join(' ');
-    h += '<span class="qdr' + (on ? ' on' : '') + '"' + (canPick && r.price != null ? ' data-act="qdpick" data-v="' + esc(d.id + '|' + i) + '" style="cursor:pointer"' : '') + '>' +
-      '<span class="qn">' + (on ? '★ ' : '') + esc(r.name) + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
+    h += '<span class="qdr' + (on ? ' on' : '') + (r.freight ? ' fr' : '') + '"' + (canPick && r.price != null ? ' data-act="qdpick" data-v="' + esc(d.id + '|' + i) + '" style="cursor:pointer"' : '') + '>' +
+      '<span class="qn">' + (on ? '★ ' : '') + esc(r.name) + (r.freight ? '（另計）' : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
       '<span class="qq">' + (r.qty != null ? cNum(r.qty) : '') + '</span><span class="qu">' + esc(r.unit) + '</span><span class="qp' + (r.price == null ? ' txt' : '') + '">' + price + '</span><span class="qa">' + amt + '</span></span>';
   });
   if (many) h += '<button class="qdmore" data-act="qdall" data-v="' + esc(d.id) + '">' + (showAll ? '收起來 ▴' : '看全部 ' + rows.length + ' 列 ▾') + '</button>';
@@ -3342,7 +3350,7 @@ function qdBlock(c, f, d, multi, uniq) {
   var p = qdPicked(d);
   if (p) h += '<span class="qdpick">比價用單價：' + cNum(p.price) + ' / ' + esc(p.unit || '單位') + '（' + esc(p.name) + '）</span>';
   else if (canPick) h += '<span class="qdnote">想拿某一列跟別的工地比：點那一列設成「比價用的單價」（再點一次取消）。</span>';
-  var fl = qdFill(d);
+  var fl = ro ? null : qdFill(d);
   if (fl) {
     if (!c.done) { if (uniq) h += '<span class="qdnote">按「標成已發包」會先幫你填好：' + esc(qdFillText(fl)) + '</span>'; }
     else if (qdSame(c, fl)) h += '<span class="qdok">✓ 已帶進這個工項：' + esc(qdFillText(fl)) + '</span>';
@@ -3438,8 +3446,20 @@ function cfChips(c) {
 }/** 老闆、主任、公司：收件服務給的（報價單只有老闆拿得到），點了打開看 */
 function cfViewOf(cid) { var o = S.office, m = o && o.cfiles; return m && m[S.site] ? m[S.site].filter(function (f) { return f.cid === cid; }) : []; }
 function cfViewChips(c) {
-  var fs = cfViewOf(c.id);
-  return cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing'; }), 'cfview') + cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfview');
+  var fs = cfViewOf(c.id), o = S.office, h = cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing'; }), 'cfview');
+  // 11/30q（收件服務第 89 版，使用者 2026-11-30「老闆也要看得到報價明細」）：收件服務只給看得到金額的人（老闆）；只能看
+  if (o && o.money && o.cdetails && o.cdetails[S.site]) {
+    var ds = o.cdetails[S.site].filter(function (x) { return x.cid === c.id; }).map(function (x) {
+      return qdMake(x, { id: x.id, name: (x.pdf || '') + '.json', modifiedTime: x.modified, cid: x.cid, forId: x['for'], pick: x.pick });
+    }).filter(function (d) { return d.count > 0; });
+    var lv = [];
+    fs.forEach(function (f) {
+      var best = null; ds.forEach(function (d) { if (qdIsFor(d, f) && (!best || cmp(d.modified, best.modified) > 0)) best = d; });
+      if (best) lv.push({ f: f, d: best });
+    });
+    lv.forEach(function (x) { h += qdBlock(c, x.f, x.d, lv.length > 1, lv.length === 1, true); });
+  }
+  return h + cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfview');
 }
 function cfNote() {
   return '<br>📎「＋ 報價單」「＋ 圖說」放 PDF 或照片' + (matchMedia('(hover:hover)').matches ? '（也可以把檔案直接拖到工項上，先放報價單）' : '') +
