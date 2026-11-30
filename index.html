@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30c';
+var WEB_VERSION = '11/30d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5025,8 +5025,9 @@ function openPdfDoc(doc, opt) {
  * 灰色系的墨水（紅綠藍差不到 PDFDARK.CH）亮度反過來，彩色的不動，再鋪在黑色上。
  * 整頁自己鋪滿底色的 PDF（掃描的、別的軟體印的）分不出墨水，改用「每一點亮度反過來、顏色不動」。
  * 只有圖（施工單、施工圖、灌漿數量…）可以切，合約、報價單那種文件不切（my.darkable）。 */
+// 不記住：每次打開網頁都是白底，要看黑底再按（使用者 2026-11-30「預設用白底」；11/30c 會記住上次按的，11/30d 起不記，舊的那一筆順手拿掉）
 var PDFDARK = { on: false, CH: 64 };
-try { PDFDARK.on = localStorage.getItem('bojie_pdf_dark') === '1'; } catch (e) { }
+try { localStorage.removeItem('bojie_pdf_dark'); } catch (e) { }
 function pdfDarkOf(my) { return !!(PDFDARK.on && my && my.darkable); }
 /** 這一頁是不是自己鋪滿了不透明的底（取 24×24 個點來看，超過六成不透明就算） */
 function pdfDarkFlat(d, w, h) {
@@ -5082,10 +5083,9 @@ function pdfDarkRedo(my) {
 }
 function pdfDarkLabel() { return PDFDARK.on ? '☀️ 白底' : '🌙 黑底'; }
 function pdfDarkBtnStyle() { return 'border:0;border-radius:16px;padding:7px 14px;font-size:14px;font-weight:bold;white-space:nowrap;flex:none;' + (PDFDARK.on ? 'background:#fff;color:#183B56;box-shadow:0 0 0 1px #C9D3DC inset' : 'background:#2A2F36;color:#fff'); }
-/** 按「🌙 黑底／☀️ 白底」：記在這支手機（下次打開也是），馬上照新的重畫 */
+/** 按「🌙 黑底／☀️ 白底」：馬上照新的重畫（網頁開著的時候換別份圖也照這個；重新打開網頁回到白底） */
 function pdfDarkToggle() {
   PDFDARK.on = !PDFDARK.on;
-  try { localStorage.setItem('bojie_pdf_dark', PDFDARK.on ? '1' : '0'); } catch (e) { }
   var b = $('pdfdarkbtn'); if (b) { b.textContent = pdfDarkLabel(); b.style.cssText = pdfDarkBtnStyle(); }
   var my = S.pdf; if (!my || !my.darkable) return;
   if (my.notes) snDrawAll();   // 黑筆在黑底上畫成白的
