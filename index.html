@@ -484,6 +484,13 @@ img[data-cap] { cursor:zoom-in; }
 .cf { border:0; background:#FDECEC; color:#B42318; border-radius:8px; padding:4px 9px; font-size:13.5px; font-weight:bold; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cf.img { background:#E8F1FB; color:#1C5D99; }
 .cfup { border:1.5px dashed #1C5D99; background:#fff; color:#1C5D99; border-radius:8px; padding:3px 9px; font-size:13.5px; font-weight:bold; }
+.cfwide { flex:0 0 100%; min-width:0; }   /* 工項下面的檔案：佔整張卡片的寬度（11/30n） */
+.cfwide:empty { display:none; }
+.cfg { display:block; margin-top:8px; }   /* 一個資料夾的檔案：小標題＋每個檔案一行一樣寬（11/30n） */
+.cfg .cflab { display:block; margin:0 0 2px; }
+.cfg .cf { display:block; width:100%; box-sizing:border-box; text-align:left; margin-top:4px; padding:6px 10px; font-size:14px; }
+.cfadd3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }   /* ＋ 報價單｜＋ 圖說｜＋ 資料夾：三格一樣大 */
+.cfadd3 .cfup { border-style:solid; padding:6px 0; text-align:center; white-space:nowrap; }
 .item.cfdrop { outline:3px dashed #1C5D99; outline-offset:-3px; background:#EEF4FB; }
 .cfrow { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #EDF0F4; font-size:14.5px; }
 .cfrow .grow { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -518,7 +525,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30m';
+var WEB_VERSION = '11/30n';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1050,7 +1057,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -2783,13 +2790,18 @@ function renderPdf() {
     '<div id="pdfpages"></div><div class="note" style="margin:8px 4px">兩指可以放大；看完按左上 ‹ 回去。</div></div>';
 }
 
+/** 搜尋（11/30n，使用者 2026-11-30「希望也有可以有搜尋功能」）：工項、廠商、備註、檔名。打字只換下面那一塊（輸入框不重畫，注音打到一半才不會斷） */
+function cHit(c, ed) {
+  var fs = ed ? cfOf(c.id) : cfViewOf(c.id);
+  return cfFinds(S.contractFind || '', [c.name, c.vendor, c.note].concat(fs.map(function (f) { return f.name; })));
+}
 function renderContracts() {
-  var o = S.office, site = S.site, showMoney = !!(o && o.money);
-  var b = contractBook(o && o.books ? o.books[site] : []);
+  var o = S.office, site = S.site;
   // 開發者（Google 驗證過）可以改，跟摺疊機一樣：右上「＋ 新增工項」、點工項改、「標成已發包」（使用者 2026-11-14）
   var ed = isOwner() && !!o;
   var h = topBar('發包', 'site', ed ? '＋ 新增工項' : '', ed ? 'cadd' : '') + '<div class="wrap"><div class="label">' + esc(site) + '</div>';
   if (!o) return h + '<div class="sub">' + esc(S.officeErr || '讀取中…') + '</div></div>';
+  if (S.contractFindSite !== site) { S.contractFind = ''; S.contractFindSite = site; }
   if (S.contractMsg) h += '<div class="box" style="font-size:14.5px">' + esc(S.contractMsg) + '</div>';
   // 報價單、合約檔案（只有開發者本人；使用者 2026-11-14「這份 pdf 只有開發者本人看得到」）
   var cf = S.cfile;
@@ -2799,20 +2811,33 @@ function renderContracts() {
     if (cf.site === site && cf.need) h += '<div class="card row" style="font-size:14.5px"><span class="grow">📎 報價單、合約：要先連上 Google 雲端才看得到</span><button class="cfup" data-act="cflogin">連上</button></div>';
     if (cf.site === site && cf.err) h += '<div class="err" style="font-size:14px">📎 檔案讀不到：' + esc(cf.err) + '</div>';
   }
-  h += '<div class="row" style="margin-bottom:10px"><button class="key' + (S.contractTab === 0 ? ' on' : '') + '" data-act="ctab" data-v="0">未發包 ' + b.todo.length + '</button>' +
-    '<button class="key' + (S.contractTab === 1 ? ' on' : '') + '" data-act="ctab" data-v="1">已發包 ' + b.done.length + '</button></div>';
+  h += '<input type="text" id="cfind" data-f="contractFind" value="' + esc(S.contractFind || '') + '" placeholder="🔍 找工項、廠商、檔名（例：門窗）" autocomplete="off" enterkeyhint="search" ' +
+    'style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1.5px solid #C9D3DD;border-radius:10px;margin-bottom:10px;background:#fff">';
+  return h + '<div id="cbody">' + cBodyHtml() + '</div></div>';
+}
+function cBodyHtml() {
+  var o = S.office, site = S.site, showMoney = !!(o && o.money), ed = isOwner() && !!o;
+  var b = contractBook(o && o.books ? o.books[site] : []);
+  var key = String(S.contractFind || '').trim();
+  var todo = key ? b.todo.filter(function (c) { return cHit(c, ed); }) : b.todo, done = key ? b.done.filter(function (c) { return cHit(c, ed); }) : b.done;
+  // 在這一邊找不到、另一邊有：自己切過去
+  if (key) { if (S.contractTab === 0 && !todo.length && done.length) S.contractTab = 1; else if (S.contractTab === 1 && !done.length && todo.length) S.contractTab = 0; }
+  var h = '<div class="row" style="margin-bottom:10px"><button class="key' + (S.contractTab === 0 ? ' on' : '') + '" data-act="ctab" data-v="0">未發包 ' + todo.length + '</button>' +
+    '<button class="key' + (S.contractTab === 1 ? ' on' : '') + '" data-act="ctab" data-v="1">已發包 ' + done.length + '</button></div>';
+  if (key && !todo.length && !done.length) return h + '<div class="card sub" style="font-size:15px">找不到有「' + esc(key) + '」的工項、廠商或檔案。換幾個字試試。</div>';
   if (S.contractTab === 0) {
-    if (!b.todo.length) h += '<div class="card sub" style="font-size:15px">' + (b.done.length ? '全部都發包了。' : '還沒有發包資料。') + (ed ? '要加工項按右上「＋ 新增工項」。' : '') + '</div>';
-    b.todo.forEach(function (c) {
-      var inner = '<span class="grow">' + esc(c.name) + (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + (ed ? cfChips(c) : cfViewChips(c)) + '</span>';
-      if (!ed) { h += '<div class="item">' + inner + '</div>'; return; }
-      h += '<div class="item" style="cursor:pointer" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' + inner +
-        '<button class="cmark" data-act="cmark" data-v="' + esc(c.id) + '">標成已發包</button></div>';
+    if (!todo.length) h += '<div class="card sub" style="font-size:15px">' + (key ? '未發包的沒有「' + esc(key) + '」；看「已發包」那一邊。' : (b.done.length ? '全部都發包了。' : '還沒有發包資料。') + (ed ? '要加工項按右上「＋ 新增工項」。' : '')) + '</div>';
+    todo.forEach(function (c) {
+      var inner = '<span class="grow">' + esc(c.name) + (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + '</span>';
+      var wide = '<span class="cfwide">' + (ed ? cfChips(c) : cfViewChips(c)) + '</span>';   // 檔案那一塊：整張卡片的寬度（11/30n）
+      if (!ed) { h += '<div class="item" style="flex-wrap:wrap">' + inner + wide + '</div>'; return; }
+      h += '<div class="item" style="cursor:pointer;flex-wrap:wrap" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' + inner +
+        '<button class="cmark" data-act="cmark" data-v="' + esc(c.id) + '">標成已發包</button>' + wide + '</div>';
     });
     if (ed) h += '<div class="note" style="margin-top:4px">點工項可以改名稱或刪掉；按「標成已發包」填廠商、日期' + (o.money ? '、金額' : '') + '。' + cfNote() + '</div>';
   } else {
-    if (!b.done.length) h += '<div class="card sub" style="font-size:15px">還沒有已發包的工項。</div>';
-    else if (showMoney) {
+    if (!done.length) h += '<div class="card sub" style="font-size:15px">' + (key ? '已發包的沒有「' + esc(key) + '」；看「未發包」那一邊。' : '還沒有已發包的工項。') + '</div>';
+    else if (showMoney && !key) {
       // 單價還沒填數量的先不算（第 43 版，使用者 2026-11-16 選「單價＋數量自動算」）
       var total = 0, noAmt = 0, unitNo = 0;
       b.done.forEach(function (c) { if (c.amount != null) total += Number(c.amount) || 0; else if (c.unitPrice != null) unitNo++; else noAmt++; });
@@ -2820,20 +2845,20 @@ function renderContracts() {
         (unitNo ? '<div class="sub" style="font-size:12.5px">其中 ' + unitNo + ' 項實作實算、還沒填數量（先不算）</div>' : '') +
         (noAmt ? '<div class="sub" style="font-size:12.5px">其中 ' + noAmt + ' 項還沒填金額</div>' : '') + '</div>';
     }
-    b.done.forEach(function (c) {
+    done.forEach(function (c) {
       var unitLine = showMoney && c.unitPrice != null ? '<span style="display:block;font-size:13.5px;color:var(--purple)">單價 NT$ ' + cNum(c.unitPrice) + ' / ' + esc(c.unit || '單位') +
           (c.qty != null ? ' × ' + cNum(c.qty) + ' ' + esc(c.unit || '') : '（實作數量還沒填）') + '</span>'
         : (!showMoney && c.qty != null ? '<span style="display:block;font-size:13.5px">數量 ' + cNum(c.qty) + ' ' + esc(c.unit || '') + '</span>' : '');
-      h += '<div class="item"' + (ed ? ' style="cursor:pointer" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '"' : '') + '><span class="grow"><b style="display:block"><span style="color:var(--green)">✓ </span>' + esc(c.name) + '</b>' +
+      h += '<div class="item" style="flex-wrap:wrap' + (ed ? ';cursor:pointer" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '"' : '"') + '><span class="grow"><b style="display:block"><span style="color:var(--green)">✓ </span>' + esc(c.name) + '</b>' +
         '<span style="display:block;font-size:14px">' + esc([c.vendor || '（沒填廠商）', dateOf(c.date) ? rocDate(c.date) : ''].filter(Boolean).join(' ・ ')) + '</span>' + unitLine +
-        (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + (ed ? cfChips(c) : cfViewChips(c)) + '</span>' +
+        (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + '</span>' +
         (showMoney ? (c.amount != null ? '<b style="color:var(--purple);font-size:15px;white-space:nowrap">NT$ ' + money(c.amount) + '</b>' : '<span class="sub">' + (c.unitPrice != null ? '數量未填' : '金額未填') + '</span>') : '') +
-        (ed ? '<span class="arrow">›</span>' : '') + '</div>';
+        (ed ? '<span class="arrow">›</span>' : '') + '<span class="cfwide">' + (ed ? cfChips(c) : cfViewChips(c)) + '</span></div>';   // 檔案那一塊：整張卡片的寬度（11/30n）
     });
-    if (ed && b.done.length) h += '<div class="note" style="margin-top:4px">點工項可以改廠商、日期' + (o.money ? '、金額（總價或單價）' : '') + '，或退回未發包。' + cfNote() + '</div>';
+    if (ed && done.length) h += '<div class="note" style="margin-top:4px">點工項可以改廠商、日期' + (o.money ? '、金額（總價或單價）' : '') + '，或退回未發包。' + cfNote() + '</div>';
   }
   var hasView = !ed && o.cfiles && (o.cfiles[site] || []).length;
-  return h + (ed ? '' : '<div class="note" style="margin-top:4px">' + (hasView ? '📎 工項下面的檔案點了打開看。' : '') + '只有開發者可以修改發包。</div>') + '</div>';
+  return h + (ed ? '' : '<div class="note" style="margin-top:4px">' + (hasView ? '📎 工項下面的檔案點了打開看。' : '') + '只有開發者可以修改發包。</div>');
 }
 
 // ---------- 發包：開發者在 iPad／電腦也能改（使用者 2026-11-14「Ipad是開發者權限為何不能編輯」） ----------
@@ -3065,28 +3090,87 @@ cfActs();
 var CF_MAX = 40 * 1024 * 1024;
 // 第 43 版（使用者 2026-11-16「發包上傳的資料夾分成報價單跟圖說兩個，報價單只有老闆開發者看得到」→ 圖說看得到發包的都可以）
 var CF_FOLDER_KIND = { '報價單': 'quote', '圖說': 'drawing' };
-function cfFolder(kind) { return kind === 'drawing' ? '圖說' : '報價單'; }
+// 11/30n（使用者 2026-11-30「讓開發者在app也可以新增資料夾上傳」）：自己加的資料夾＝kind「dir:名字」，放在 發包檔案/<工地>/<名字>/。
+// 只有開發者看得到（收件服務只認報價單、圖說；要開給別人看要改收件服務）。資料夾要有檔案才存在：「📁 ＋ 資料夾」打名字 → 馬上選檔案。
+var CF_DIR = 'dir:';
+function cfIsDir(kind) { return String(kind || '').indexOf(CF_DIR) === 0; }
+function cfKindNorm(kind) { return kind === 'drawing' || cfIsDir(kind) ? kind : 'quote'; }
+function cfFolder(kind) { return kind === 'drawing' ? '圖說' : cfIsDir(kind) ? String(kind).slice(CF_DIR.length) : '報價單'; }
+function cfKindOfFolder(name) { return CF_FOLDER_KIND[name] || (CF_DIR + name); }
+function cfWho(kind) { return kind === 'drawing' ? '老闆、主任、公司都看得到' : cfIsDir(kind) ? '只有你看得到' : '只有你和老闆看得到'; }
+function cfDirProblem(name) {
+  var n = String(name || '').trim();
+  if (!n) return '先打資料夾的名字';
+  if (n === '報價單' || n === '圖說') return '「' + n + '」本來就有了，直接按工項下面的「＋ ' + n + '」';
+  if (n.length > 20) return '名字太長（最多 20 個字）';
+  if (/[\\\/:*?"<>|]/.test(n)) return '名字不能有 \\ / : * ? " < > |';
+  return '';
+}
+/** 這些檔案裡自己加的資料夾（照名字排） */
+function cfDirs(list) {
+  var seen = {}, out = [];
+  (list || []).forEach(function (f) { if (cfIsDir(f.kind)) { var d = cfFolder(f.kind); if (!seen[d]) { seen[d] = 1; out.push(d); } } });
+  return out.sort();
+}
+/** 搜尋：打的字（空白分開＝每一段都要有）有沒有在這幾樣裡；不分大小寫、空白不算；沒打字＝都算 */
+function cfFinds(text, hay) {
+  var words = String(text || '').toLowerCase().split(/[\s　]+/).filter(Boolean);
+  if (!words.length) return true;
+  var h = (hay || []).filter(Boolean).join('\n').toLowerCase().replace(/[ \t　]+/g, '');
+  return words.every(function (w) { return h.indexOf(w) >= 0; });
+}
+function cfSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+/** 照片太大先縮小（使用者 2026-11-30「上傳的資料檔案不要太大」）：超過 600 KB 的照片縮到長邊 2400、JPEG；縮了沒比較小、縮不了就照原檔。PDF、GIF 不動 */
+var CF_SLIM_FROM = 600 * 1024;
+function cfSlim(f) {
+  if (cfKind(f) !== 'img' || f.size <= CF_SLIM_FROM || /gif/i.test((f.type || '') + (f.name || ''))) return Promise.resolve(f);
+  return new Promise(function (res) {
+    var done = function (x) { res(x || f); };
+    try {
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, 2400 / Math.max(w, hh));
+          var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(hh * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+          c.toBlob(function (b) {
+            if (!b || b.size >= f.size) return done(null);
+            var nm = (String(f.name || '').replace(/\.(jpe?g|png|webp|heic|heif)$/i, '') || '照片') + '.jpg', out;
+            try { out = new File([b], nm, { type: 'image/jpeg' }); } catch (e) { out = b; try { out.name = nm; } catch (e2) { } }
+            done(out);
+          }, 'image/jpeg', 0.82);
+        } catch (e) { try { URL.revokeObjectURL(url); } catch (e2) { } done(null); }
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) { } done(null); };
+      img.src = url;
+    } catch (e) { done(null); }
+  });
+}
 S.cfile = { site: '', list: null, busy: '', err: '', need: false, loading: false };
 function cfIsImg(f) { return /^image\//.test(f.mimeType || f.mime || '') || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ''); }
 function cfOf(cid) { var st = S.cfile; return st.site === S.site && st.list ? st.list.filter(function (f) { return f.cid === cid; }) : []; }
 function cfBase(n) { return String(n || '').replace(/\.(pdf|jpe?g|png|webp|gif)$/i, ''); }
-/** 一組（💰 報價單／📐 圖說）：標籤＋檔案＋「＋ 報價單／圖說」（add＝開發者才有） */
-function cfGroup(label, fs, act, add) {
-  if (!fs.length && !add) return '';
-  var h = '<span class="cfs"><span class="cflab">' + label + '</span>';
+/** 一個資料夾的檔案（💰 報價單／📐 圖說／📁 自己加的）：小標題＋每個檔案一行、一樣寬；沒有檔案＝不畫（11/30n 跟 App 0.9.165 一樣的排法） */
+function cfGroup(label, fs, act) {
+  if (!fs.length) return '';
+  var h = '<span class="cfg"><span class="cflab">' + label + '</span>';
   fs.forEach(function (f) {
     var img = cfIsImg(f);
-    h += '<button class="cf' + (img ? ' img' : '') + '" data-act="' + act + '" data-v="' + esc(f.id) + '" title="' + esc(f.name) + '">' + (img ? '🖼 ' : '📄 ') + esc(cfBase(f.name).slice(0, 24)) + '</button>';
+    h += '<button class="cf' + (img ? ' img' : '') + '" data-act="' + act + '" data-v="' + esc(f.id) + '" title="' + esc(f.name) + '">' + (img ? '🖼 ' : '📄 ') + esc(cfBase(f.name)) + '</button>';
   });
-  return h + (add || '') + '</span>';
+  return h + '</span>';
 }
 function cfChips(c) {
   var st = S.cfile, ready = st.site === S.site && !!st.list, fs = cfOf(c.id);
-  var add = function (kind) { return ready ? '<button class="cfup" data-act="cfadd" data-v="' + esc(c.id + '|' + kind) + '">＋ ' + cfFolder(kind) + '</button>' : ''; };
-  return cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing'; }), 'cfopen', add('quote')) +
-    cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfopen', add('drawing'));
-}
-/** 老闆、主任、公司：收件服務給的（報價單只有老闆拿得到），點了打開看 */
+  var h = cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing' && !cfIsDir(f.kind); }), 'cfopen') +
+    cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfopen');
+  // 自己加的資料夾：這個工項有檔案的才列。已經有的要再放檔案：按「＋ 資料夾」點那個名字
+  cfDirs(fs).forEach(function (d) { h += cfGroup('📁 ' + esc(d), fs.filter(function (f) { return f.kind === CF_DIR + d; }), 'cfopen'); });
+  // 最下面一排一樣大的三格
+  return h + (ready ? '<span class="cfadd3"><button class="cfup" data-act="cfadd" data-v="' + esc(c.id + '|quote') + '">＋ 報價單</button>' +
+    '<button class="cfup" data-act="cfadd" data-v="' + esc(c.id + '|drawing') + '">＋ 圖說</button>' +
+    '<button class="cfup" data-act="cfdir" data-v="' + esc(c.id) + '">＋ 資料夾</button></span>' : '');
+}/** 老闆、主任、公司：收件服務給的（報價單只有老闆拿得到），點了打開看 */
 function cfViewOf(cid) { var o = S.office, m = o && o.cfiles; return m && m[S.site] ? m[S.site].filter(function (f) { return f.cid === cid; }) : []; }
 function cfViewChips(c) {
   var fs = cfViewOf(c.id);
@@ -3094,9 +3178,9 @@ function cfViewChips(c) {
 }
 function cfNote() {
   return '<br>📎「＋ 報價單」「＋ 圖說」放 PDF 或照片' + (matchMedia('(hover:hover)').matches ? '（也可以把檔案直接拖到工項上，先放報價單）' : '') +
-    '；點工項可以把檔案搬到另一個資料夾或刪掉。報價單只有你和老闆看得到；圖說老闆、主任、公司都看得到。';
-}
-/** 讀這個工地的檔案清單（要雲端鑰匙：先跟收件服務拿摺疊機交的，沒有才要按「連上」） */
+    '；報價單也可以從 Excel 的「傳到App發包」傳。「＋ 資料夾」可以自己加別的資料夾（已經有的再放檔案也是按它、點那個名字）。點工項可以把檔案搬到別的資料夾或刪掉。照片太大會自動縮小。' +
+    '<br>報價單：只有你和老闆看得到；圖說：老闆、主任、公司都看得到；自己加的資料夾：只有你看得到。';
+}/** 讀這個工地的檔案清單（要雲端鑰匙：先跟收件服務拿摺疊機交的，沒有才要按「連上」） */
 function cfLoad(force) {
   if (!isOwner()) return;
   var site = S.site, st = S.cfile;
@@ -3114,7 +3198,7 @@ function cfLoad(force) {
       var q = "'" + dq(dir) + "' in parents and trashed = false";
       return dJSON('GET', '/drive/v3/files?pageSize=300&orderBy=createdTime&fields=' + F + '&q=' + encodeURIComponent(q)).then(function (o) {
         var all = o.files || [], subs = {};
-        all.forEach(function (f) { if (f.mimeType === DFOLDER && CF_FOLDER_KIND[f.name]) subs[f.id] = CF_FOLDER_KIND[f.name]; });
+        all.forEach(function (f) { if (f.mimeType === DFOLDER) subs[f.id] = cfKindOfFolder(f.name); });   // 報價單、圖說以外的＝自己加的資料夾（11/30n）
         var top = all.filter(function (f) { return f.mimeType !== DFOLDER; }).map(function (f) { f._kind = 'quote'; f._parent = dir; return f; });
         var ids = Object.keys(subs); if (!ids.length) return top;
         var q2 = '(' + ids.map(function (id) { return "'" + dq(id) + "' in parents"; }).join(' or ') + ") and trashed = false and mimeType != '" + DFOLDER + "'";
@@ -3149,13 +3233,13 @@ function cfName(f, item, i, kind) {
   return cSafe(item ? item.name : '發包') + '_' + (d.getFullYear() - 1911) + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + (i ? '_' + (i + 1) : '') + ext;
 }
 function cfUpload(site, cid, files, kind) {
-  kind = kind === 'drawing' ? 'drawing' : 'quote';
+  kind = cfKindNorm(kind);
   var st = S.cfile; if (st.busy || st.site !== site) return;
   var item = ((S.office && S.office.books && S.office.books[site]) || []).filter(function (x) { return x.id === cid; })[0];
   var ok = files.filter(function (f) { return cfKind(f) && f.size <= CF_MAX; }), bad = files.length - ok.length;
   if (!ok.length) { S.contractMsg = '只能放 PDF 或照片（JPG、PNG），一個檔案最多 40 MB。'; render(); return; }
   if (!dHasToken()) { S.contractMsg = '要先連上 Google 雲端：按一次工項下面的「＋ 檔案」。'; render(); return; }
-  var done = 0;
+  var done = 0, bytes = 0, before = 0;
   st.busy = '上傳中 1/' + ok.length + '…'; S.contractMsg = ''; render();
   dPath(['工地App', '發包檔案', cSafe(site), cfFolder(kind)], true).then(function (dir) {
     if (!dir) throw { error: 'DRIVE', message: '找不到雲端的「工地App」資料夾（Google 帳號對嗎？）' };
@@ -3163,52 +3247,82 @@ function cfUpload(site, cid, files, kind) {
     ok.forEach(function (f, i) {
       chain = chain.then(function () {
         st.busy = '上傳中 ' + (i + 1) + '/' + ok.length + '：' + f.name; renderSoft();
-        var fk = cfKind(f), mime = fk === 'pdf' ? 'application/pdf' : (f.type || 'image/jpeg');
-        // cid、kind 也寫在 properties：收件服務才知道是哪個工項（老闆、主任看的時候）
-        return dCreate(dir, cfName(f, item, i, fk), mime, f, { appProperties: { cid: cid }, properties: { cid: cid, kind: kind } }).then(function () { done++; });
+        // 照片太大先縮小再傳（11/30n，使用者 2026-11-30「上傳的資料檔案不要太大」）
+        return cfSlim(f).then(function (g) {
+          var fk = cfKind(g), mime = fk === 'pdf' ? 'application/pdf' : (g.type || 'image/jpeg');
+          before += f.size; bytes += g.size;
+          // cid、kind 也寫在 properties：收件服務才知道是哪個工項（老闆、主任看的時候）
+          return dCreate(dir, cfName(g, item, i, fk), mime, g, { appProperties: { cid: cid }, properties: { cid: cid, kind: kind } }).then(function () { done++; });
+        });
       });
     });
     return chain;
   }).then(function () {
     st.busy = '';
-    S.contractMsg = '✅ 傳好了 ' + done + ' 個到「' + cfFolder(kind) + '」' + (item ? '（' + item.name + '）' : '') + (bad ? '；' + bad + ' 個不是 PDF／照片或超過 40 MB，沒有傳' : '') + '。' +
-      (kind === 'drawing' ? '老闆、主任、公司都看得到。' : '只有你和老闆看得到。');
+    S.contractMsg = '✅ 傳好了 ' + done + ' 個到「' + cfFolder(kind) + '」' + (item ? '（' + item.name + '）' : '') + '，共 ' + cfSize(bytes) +
+      (bytes < before * 0.9 ? '（照片縮小過，原本 ' + cfSize(before) + '）' : '') + (bad ? '；' + bad + ' 個不是 PDF／照片或超過 40 MB，沒有傳' : '') + '。' + cfWho(kind) + '。';
     webPing('cfile', site);
     cfLoad(true); render();
   }).catch(function (e) {
     st.busy = ''; S.contractMsg = '沒有傳完：' + dlErrText(e) + (done ? '（已經傳了 ' + done + ' 個）' : '') + '。再傳一次。';
     cfLoad(true); render();
   });
-}
-/** 編輯工項的視窗：這個工項的檔案，可以刪 */
+}/** 編輯工項的視窗：這個工項的檔案，可以搬到別的資料夾、刪 */
 function cfModalList(m) {
   var fs = cfOf(m.c.id), st = S.cfile;
-  var h = '<div class="label" style="margin-top:12px">📎 報價單（只有你和老闆看得到）、圖說（老闆、主任、公司都看得到）</div>';
+  var h = '<div class="label" style="margin-top:12px">📎 報價單（只有你和老闆看得到）、圖說（老闆、主任、公司都看得到）、自己加的資料夾（只有你看得到）</div>';
   if (!st.list) return h + '<div class="sub" style="font-size:13.5px">' + (st.need ? '要先在發包清單按「連上」' : '讀取中…') + '</div>';
-  if (!fs.length) h += '<div class="sub" style="font-size:13.5px">還沒有檔案。關掉這個視窗，按工項下面的「＋ 報價單」「＋ 圖說」加。</div>';
+  if (!fs.length) h += '<div class="sub" style="font-size:13.5px">還沒有檔案。關掉這個視窗，按工項下面的「＋ 報價單」「＋ 圖說」「＋ 資料夾」加。</div>';
+  var kinds = ['quote', 'drawing'].concat(cfDirs(st.list).map(function (d) { return CF_DIR + d; }));
   fs.forEach(function (f) {
-    var nm = (f.kind === 'drawing' ? '📐 ' : '💰 ') + (cfIsImg(f) ? '🖼 ' : '📄 ') + esc(f.name);
+    var fk = cfKindNorm(f.kind);
+    var nm = (fk === 'drawing' ? '📐 ' : cfIsDir(fk) ? '📁 ' + esc(cfFolder(fk)) + '／' : '💰 ') + (cfIsImg(f) ? '🖼 ' : '📄 ') + esc(f.name);
     if (m.cfAsk === f.id) h += '<div class="cfrow" style="background:#FFF4F2"><span class="grow">刪掉 ' + nm + '？</span>' +
       '<button style="background:#EEF1F4" data-act="mcfno"' + (m.cfBusy ? ' disabled' : '') + '>不要</button><button style="background:var(--red);color:#fff" data-act="mcfyes" data-v="' + esc(f.id) + '"' + (m.cfBusy ? ' disabled' : '') + '>' + (m.cfBusy ? '刪除中…' : '刪除') + '</button></div>';
-    else h += '<div class="cfrow"><span class="grow">' + nm + '</span>' +
-      '<button style="background:none;color:var(--navy)" data-act="mcfmove" data-v="' + esc(f.id) + '"' + (m.cfBusy ? ' disabled' : '') + '>搬到' + cfFolder(f.kind === 'drawing' ? 'quote' : 'drawing') + '</button>' +
+    else h += '<div class="cfrow" style="flex-wrap:wrap"><span class="grow" style="flex:0 0 100%;min-width:0">' + nm + '</span>' +
+      kinds.filter(function (k) { return k !== fk; }).map(function (k) {
+        return '<button style="background:none;color:var(--navy)" data-act="mcfmove" data-v="' + esc(f.id + '|' + k) + '"' + (m.cfBusy ? ' disabled' : '') + '>搬到' + esc(cfFolder(k)) + '</button>';
+      }).join('') +
       '<button style="background:none;color:var(--red)" data-act="mcfdel" data-v="' + esc(f.id) + '">刪除</button></div>';
   });
   if (m.cfMsg) h += '<div class="sub" style="font-size:13px;color:var(--green)">' + esc(m.cfMsg) + '</div>';
   return h;
 }
-function cfActs() {
+/** 新增資料夾（11/30n）：打名字，或點這個工地用過的（一樣大的格子，一排 3 個）→「選檔案上傳」 */
+function cfDirModal(m) {
+  var dirs = cfDirs(S.cfile.list || []), prob = cfDirProblem(m.name), nm = String(m.name || '').trim();
+  var h = '<h3>新增資料夾</h3><div class="sub" style="font-size:14px">放在「' + esc(m.item) + '」這個工項下面。打好名字按「選檔案上傳」，選 PDF 或照片就傳上去。</div>' +
+    '<input type="text" maxlength="20" data-f="m.name" value="' + esc(m.name) + '" placeholder="資料夾名字（例如：合約）" style="margin-top:8px">';
+  if (dirs.length) h += '<div class="sub" style="font-size:13px;margin-top:8px">這個工地用過的（點一下帶入）</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">' +
+    dirs.map(function (d) { return '<button class="key' + (nm === d ? ' on' : '') + '" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-act="mcfdirpick" data-v="' + esc(d) + '">📁 ' + esc(d) + '</button>'; }).join('') + '</div>';
+  return h + '<div class="box" style="font-size:13.5px;margin-top:10px">自己加的資料夾只有你看得到（老闆、主任、公司看不到）。</div>' +
+    '<div id="mmsg" style="font-size:13.5px;color:var(--red);min-height:1.3em;margin:6px 0">' + esc(nm ? prob : '') + '</div>' +
+    '<button class="big" id="msave" data-act="mcfdirgo"' + (prob ? ' disabled' : '') + '>選檔案上傳</button><button class="ghost" data-act="mclose">取消</button>';
+}function cfActs() {
   ACT.pdfsave = pdfSave;
   ACT.cflogin = function () { dLogin(function () { cfLoad(true); render(); }, function (msg) { S.contractMsg = msg; render(); }); };
   ACT.cfadd = function (v) {
     if (S.cfile.busy) return;
-    var p = String(v || '').split('|');   // 「工項 id|quote 或 drawing」（第 43 版）
-    S.cfFor = p[0]; S.cfKind = p[1] === 'drawing' ? 'drawing' : 'quote'; S.cfSite = S.site;
+    v = String(v || ''); var i = v.indexOf('|');   // 「工項 id|quote、drawing 或 dir:資料夾名」（第 43 版；自己加的資料夾 11/30n）
+    S.cfFor = i < 0 ? v : v.slice(0, i); S.cfKind = cfKindNorm(i < 0 ? '' : v.slice(i + 1)); S.cfSite = S.site;
     // 要在按的當下直接打開選檔案（iPad 才會出來）；還沒有雲端鑰匙就先連上，再按一次
     if (!dHasToken()) { dLogin(function () { S.contractMsg = '已連上雲端，再按一次「＋ ' + cfFolder(S.cfKind) + '」選檔案。'; cfLoad(true); render(); }, function (msg) { S.contractMsg = msg; render(); }); return; }
     var el = $('cfpick'); el.value = ''; el.click();
   };
-  // 老闆、主任、公司打開（收件服務第 43 版 cfile，一段 4 MB 接起來）
+  // 📁 ＋ 資料夾（11/30n）：跳視窗打名字 → 按「選檔案上傳」的當下打開選檔案
+  ACT.cfdir = function (cid) {
+    if (S.cfile.busy) return;
+    var c = cFind(cid); if (!c) return;
+    if (!dHasToken()) { dLogin(function () { S.contractMsg = '已連上雲端，再按一次「＋ 資料夾」。'; cfLoad(true); render(); }, function (msg) { S.contractMsg = msg; render(); }); return; }
+    S.modal = { type: 'cfdir', cid: cid, item: c.name, name: '', site: S.site }; renderModal();
+  };
+  ACT.mcfdirpick = function (v) { var m = S.modal; if (!m || m.type !== 'cfdir') return; m.name = v; renderModal(); };
+  ACT.mcfdirgo = function () {
+    var m = S.modal; if (!m || m.type !== 'cfdir' || cfDirProblem(m.name)) return;
+    S.cfFor = m.cid; S.cfKind = CF_DIR + String(m.name).trim(); S.cfSite = m.site;
+    closeModal();
+    var el = $('cfpick'); el.value = ''; el.click();
+  };  // 老闆、主任、公司打開（收件服務第 43 版 cfile，一段 4 MB 接起來）
   ACT.cfview = function (id) {
     var o = S.office, f = ((o && o.cfiles && o.cfiles[S.site]) || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
     openPdfDoc({ id: 'cf:' + f.id, modified: f.modified, site: S.site, name: f.name }, { title: cfBase(f.name), save: f.name, img: cfIsImg(f) ? (f.mime || 'image/jpeg') : '',
@@ -3223,11 +3337,12 @@ function cfActs() {
         });
       } });
   };
-  // 報價單 ⇄ 圖說（開發者在工項視窗按「搬到…」）：搬資料夾，properties 的 kind、cid 一起改
-  ACT.mcfmove = function (id) {
+  // 搬到別的資料夾（開發者在工項視窗按「搬到…」；報價單、圖說、自己加的）：搬資料夾，properties 的 kind、cid 一起改
+  ACT.mcfmove = function (v) {
     var m = S.modal; if (!m || m.cfBusy) return;
+    v = String(v || ''); var i = v.indexOf('|'), id = i < 0 ? v : v.slice(0, i);
     var f = (S.cfile.list || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
-    var to = f.kind === 'drawing' ? 'quote' : 'drawing', site = S.cfile.site;
+    var to = i < 0 ? (f.kind === 'drawing' ? 'quote' : 'drawing') : cfKindNorm(v.slice(i + 1)), site = S.cfile.site;
     m.cfBusy = true; m.cfMsg = ''; renderModal();
     var fail = function (msg) { if (S.modal !== m) return; m.cfBusy = false; m.err = msg; renderModal(); };
     dLogin(function () {
@@ -3238,12 +3353,11 @@ function cfActs() {
       }).then(function () {
         webPing('cfile', site);
         if (S.modal !== m) return;
-        m.cfBusy = false; m.err = ''; m.cfMsg = '「' + f.name + '」搬到「' + cfFolder(to) + '」了' + (to === 'drawing' ? '（老闆、主任、公司看得到）' : '（只有你和老闆看得到）');
+        m.cfBusy = false; m.err = ''; m.cfMsg = '「' + f.name + '」搬到「' + cfFolder(to) + '」了（' + cfWho(to) + '）';
         renderModal(); render();
       }).catch(function (e) { fail(dlErrText(e) + '。再按一次。'); });
     }, fail);
-  };
-  ACT.cfopen = function (id) {
+  };  ACT.cfopen = function (id) {
     var f = (S.cfile.list || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
     var show = function () {
       openPdfDoc({ id: 'cf:' + f.id, modified: f.modifiedTime, site: S.site, name: f.name }, { title: cfBase(f.name), save: f.name, img: cfIsImg(f) ? (f.mimeType || 'image/jpeg') : '',
@@ -4385,6 +4499,7 @@ function modalOk(m) {
   if (m.type === 'dladd') return dlAddOk(m);
   if (m.type === 'omat') return !m.busy && !!(String(m.vendor || '').trim() || String(m.qty || '').trim());
   if (m.type === 'contract') return !m.busy && !contractProblem(m);
+  if (m.type === 'cfdir') return !cfDirProblem(m.name);   // 發包：新增資料夾（11/30n）
   if (m.type === 'siteedit') return !m.busy && !siteEditProblem(m);
   if (m.type === 'pouredit') return !m.busy && !pourEditProblem(m);
   if (m.type === 'smat') return !m.busy && !!String(m.name || '').trim() && !!String(m.qty || '').trim();
@@ -6520,6 +6635,7 @@ document.addEventListener('input', function (ev) {
   var v = ev.target.value;
   focusFromEvent(ev.target);   // 新增我的工作：打字的是哪一件，先換成正在填的那件
   if (k === 'codeInput') { S.codeInput = v; return; }
+  if (k === 'contractFind') { S.contractFind = v; var cb = $('cbody'); if (cb) cb.innerHTML = cBodyHtml(); return; }   // 發包的搜尋：只換下面那一塊（11/30n）
   if (k === 'todoText') { S.todoText = v; var tb = $('todoaddbtn'); if (tb) tb.disabled = !v.trim(); return; }
   if (k.indexOf('m.') === 0) {
     var m = S.modal; if (!m) return;
@@ -6533,6 +6649,7 @@ document.addEventListener('input', function (ev) {
     if (mm && m.type === 'pgplan') { m.err = ''; mm.textContent = pgPlanCheck(m).err || PG_NOTE; }   // 施工進度：還差什麼   // 展延那三格的日期跟著竣工日期換（不整個重畫，電腦上打日期不會跳掉）
     if (mm && m.type === 'pouredit') { m.err = ''; mm.textContent = pourEditNote(m); }
     var un = $('mcunitnote'); if (un && m.type === 'contract') un.textContent = cUnitNote(m);   // 單價×數量（第 43 版）
+    if (mm && m.type === 'cfdir') mm.textContent = String(m.name || '').trim() ? cfDirProblem(m.name) : '';   // 發包：新增資料夾的名字哪裡不行
     if (mm && m.type === 'omat') mm.textContent = modalOk(m) ? '' : '要填廠商或數量';
     if (mm && m.type === 'smatr') mm.textContent = rebarModalMiss(m);   // 現場材料數量・鋼筋：還差什麼
     var fg = $('smrfig'); if (fg && m.type === 'smatr') fg.innerHTML = rebarFigSvg(m.shape, [m.d0, m.d1, m.d2]);   // 圖上的數字跟著換
