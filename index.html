@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30d';
+var WEB_VERSION = '11/30e';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1828,6 +1828,8 @@ function editOk() {
 /** 送出鈕下面那一行：哪一項還缺什麼 */
 function editMissing() {
   var d = S.d, its = d.multi ? liveItems(d) : [itemTake(d)];
+  // 天氣一定要先選（使用者 2026-11-30「如何強制一定要先填天氣才能開始寫日誌」；App 0.9.156 一樣）：沒選不能送出；氣象署自動帶入的算選了
+  if (S.s && (S.s.weathers || []).length && !String(d.weather || '').trim()) return '先點上面的天氣';
   if (!its.length) return '先點今天做的大項';
   for (var i = 0; i < its.length; i++) { var p = itemProblem(its[i], i === 0); if (p) return (d.multi ? itemLabel(its, i) + '：' : '') + p; }
   return '';
@@ -2029,7 +2031,7 @@ function renderSite() {
   else h += tile('施工日誌', '每天的日誌、施工人員傳的、照片', '#2F80ED', '📋', 'logs');
   // 施工進度（收件服務第 67 版，使用者 2026-11-23「施工日誌下面新增一個施工進度的按鈕…甘特圖」；開發者、老闆、主任、公司）
   // 11/23e：改名「工項累計」（使用者 2026-11-23「施工進度名稱改成工項累計」…「基礎模板拆除+地梁模板組立算一組」→ A 合併；收件服務第 70 版）
-  if (hasProgress()) h += tile('工項累計', '每個工項：一組一組幾天、幾工', '#0E7C86', '📊', 'progress');
+  // 11/30e：「工項累計」搬進施工日誌最上面那張卡（使用者 2026-11-30「我想把工項累計移到施工日誌裡面」；App 0.9.156 一樣），這裡不放了（totalsRow）
   // 2026-11-24：改名「施工單」，裡面分資料夾（鋼筋施工單、現況圖、自己建的；收件服務第 73 版）
   h += tile('施工單', '施工圖・鋼筋施工單 ' + sheets + ' 份・結算圖…', '#16A6A0', '📐', 'shub');
   h += tile('混凝土灌漿數量', next ? '下一次 ' + rocDate(pourOf(next).pourDate) + '（' + (pourOf(next).part || '') + '）' + (pourOf(next).m3 ? ' ・ ' + pourOf(next).m3 + ' m³' : '') : pours.length + ' 份', '#F2994A', '🚚', 'pours');
@@ -2060,6 +2062,11 @@ var PGCACHE = {}, PG_NOTE = '樓層打「3」就是 3F，空著＝不分樓層�
 var PG_OTHER = '其他', PG_PARTS = ['柱', '梁', '版', '牆', '樓梯', '鑑界', '建築線', '高程'];
 // 工項累計：只有老闆、開發者（使用者 2026-11-23「這個只有老闆跟開發者看的到」；收件服務第 71 版）
 function hasProgress() { return !!S.s && (S.s.role === '老闆' || S.s.role === '管理者') && Number(S.s.version) >= 71; }
+/** 施工日誌最上面那張卡裡的「📊 工項累計　看累計 ›」（11/30e 從工地頁搬進來；只有老闆、開發者有），樣子跟「這天的照片…看照片 ›」同一種 */
+function totalsRow() {
+  return hasProgress() ? '<button class="phrow" style="background:#E3F6F3" data-act="tile" data-v="progress"><span class="grow"><b style="color:#0E7C74">📊 工項累計</b>' +
+    '<span class="sub" style="font-size:13px;margin-left:8px">每個工項幾天、幾工</span></span><b>看累計 ›</b></button>' : '';
+}
 // 11/23e 起沒用到（甘特圖改成工項累計，程式留著）
 function openProgressGantt(from) {
   var wk = false; try { wk = LS.get('pgweek') === '1'; } catch (e) { }
@@ -4117,16 +4124,15 @@ function renderLogsLead() {
   var newer = i > 0 ? L.dates[i - 1] : L.dates.filter(function (d) { return d > L.date; }).slice(-1)[0];
   var log = L.log, ws = (L.workers || []).map(effW), open = S.logOpen || {}, key = function (c) { return L.date + '|' + c; };
   var cats = uniq((s.categories && s.categories.length ? s.categories : DEFAULT_CATS).concat(((log && log.items) || []).map(function (x) { return x.category; })).concat(ws.map(function (e) { return e.category; })).map(canonCat));
-  // 1. 日期＋天氣（只顯示）
-  h += '<div class="dlcols"><div><div class="card"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="logdate" data-v="' + (older || '') + '"' + (older ? '' : ' disabled') + '>‹</button>' +
+  // 1. 工地（整個工地的：名稱、📊 工項累計）放最上面；2. 日期＋天氣（只顯示）在下面（B2，使用者 2026-11-30）
+  h += '<div class="dlcols"><div><div class="card"><div class="ttl" style="font-size:18px">' + esc(S.site) + '工程施工日誌</div>' + (S.logBusy ? '<div class="sub">' + esc(S.logBusy) + '</div>' : '') +
+    (!log && !ws.length ? '<div class="sub" style="font-size:14.5px;margin-top:4px">這天沒有日誌。按 ‹ › 看別天。</div>' : '') + totalsRow() + '</div>';
+  h += '<div class="card"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="logdate" data-v="' + (older || '') + '"' + (older ? '' : ' disabled') + '>‹</button>' +
     '<button class="dldate" data-act="logdates">' + rocDate(L.date) + '（' + weekday(L.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="logdate" data-v="' + (newer || '') + '"' + (newer ? '' : ' disabled') + '>›</button></div></div>';
   var wx = log && log.weather;
   h += '<div class="chips" style="margin-top:8px">' + (wx ? uniq(['晴', '陰', '雨', '颱風', wx]).map(function (w) { return '<span class="chip' + (w === wx ? ' on' : '') + '" style="' + (w === wx ? '' : 'color:#9AA5B1') + '">' + weatherEmoji(w) + ' ' + esc(w) + '</span>'; }).join('')
     : '<span class="sub" style="font-size:14px">這天沒有填天氣</span>') + '</div></div>';
-  // 2. 工地
-  h += '<div class="card"><div class="ttl" style="font-size:18px">' + esc(S.site) + '工程施工日誌</div>' + (S.logBusy ? '<div class="sub">' + esc(S.logBusy) + '</div>' : '') +
-    (!log && !ws.length ? '<div class="sub" style="font-size:14.5px;margin-top:4px">這天沒有日誌。按 ‹ › 看別天。</div>' : '') + '</div>';
   if (isOwner()) h += '<button class="ghost" style="margin:0 0 10px" data-act="dlopenday" data-v="' + esc(L.date) + '">✏️ 寫／改這天的日誌（開發者）</button>';
   var hasPc = log && (((log.items || []).some(function (x) { return x.src === '電腦'; })) || log.materialsSrc === '電腦' || log.discussionSrc === '電腦');
   if (hasPc) h += '<div class="pcnote">🖥＝電腦（Excel 施工日誌）傳來的。點大項可以看完整內容。</div>';
@@ -6134,7 +6140,7 @@ var ACT = {
     if (v === 'logs') openLogs('site');
     else if (v === 'todo') openTodo('site');
     else if (v === 'mats') openMats('site');
-    else if (v === 'progress') openProgress('site');   // 施工進度（第 67 版）
+    else if (v === 'progress') openProgress(S.route === 'dlog' || S.route === 'logs' ? S.route : 'site');   // 施工進度（第 67 版）；11/30e 入口搬進施工日誌：從哪一頁進去就回哪一頁
     else if (v === '3d') open3d();
     else if (v === 'tasks') openTasks('site');
     else if (v === 'work') openWork('site');   // 管理者：這個工地施工人員傳的
@@ -7980,16 +7986,16 @@ function renderDlog() {
   if (!dl.loaded) return h + '<div class="card sub" style="font-size:15px">' + esc(dl.busy || '') + '</div>' + (dl.err ? '<div class="err">' + esc(dl.err) + '</div><button class="ghost" data-act="dlreload">再試一次</button>' : '') + '</div>';
   var e = dl.e, cats = dlCats(dl), ps = e.photos || [], cnt = {};
   ps.forEach(function (p) { cnt[p.category] = (cnt[p.category] || 0) + 1; });
-  // 1. 日期＋天氣（iPad、電腦：左右兩欄，這是左邊）
-  h += '<div class="dlcols"><div>' + dlDayCard(dl);
-  // 2. 工地、存檔狀態、這天的照片
+  // B2 排法（使用者 2026-11-30；App 0.9.156 一樣）：最上面＝整個工地的（工地名稱、存檔狀態、📊 工項累計、匯出 PDF），
+  // 下面才是這一天的：日期＋天氣 → 這天的照片 → 各大項（iPad、電腦：左右兩欄，這是左邊）
   var uncls = cnt[DL_UNCLS] || 0;
   var state = dl.dirty ? '● 還沒存到雲端' : dl.fileId ? '雲端的這一天' + (e.savedAt ? '・最後存 ' + shortTime(e.savedAt) : '') : '這天雲端還沒有日誌';
-  h += '<div class="card"><div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>' +
-    '<button class="phrow" data-act="dlview" data-v="photos"><span class="grow"' + (uncls ? ' style="color:var(--red)"' : '') + '>📷 這天的照片 ' + ps.length + ' 張' + (uncls ? '（' + uncls + ' 張還沒分類）' : '') + '</span><b>看照片 ›</b></button></div>';
+  h += '<div class="dlcols"><div><div class="card"><div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>' + totalsRow() + '</div>';
   if (dl.msg) h += '<div class="box" style="font-size:14.5px">' + esc(dl.msg) + '</div>';
   if (dl.err) h += '<div class="err">' + esc(dl.err) + '</div>';
   h += lpCard(dl);   // 匯出 PDF（使用者 2026-11-15 巡查 ⑤a）
+  h += dlDayCard(dl);
+  h += '<button class="phrow" style="margin:0 0 10px;border-radius:12px;padding:10px 12px" data-act="dlview" data-v="photos"><span class="grow"' + (uncls ? ' style="color:var(--red)"' : '') + '>📷 這天的照片 ' + ps.length + ' 張' + (uncls ? '（' + uncls + ' 張還沒分工項）' : '') + '</span><b>看照片 ›</b></button>';
   var hasPc = (e.items || []).some(function (i) { return i.src === '電腦'; }) || e.materialsSrc === '電腦' || e.discussionSrc === '電腦';
   if (hasPc) h += '<div class="pcnote">🖥 這天有電腦（Excel 施工日誌）傳來的內容，標 🖥 的就是。Excel 那天再改、再傳一次，會以 Excel 為準。</div>';
   // 3. 11 個大項（施工人員傳的放在那個大項下面，藍字）
@@ -8031,27 +8037,30 @@ function renderDlog() {
 /** 日期（‹ 115.11.14（週六）▼ ›，點日期選別天）＋這天的天氣 */
 function dlDayCard(dl) {
   var e = dl.e, t = todayYmd(), today = dl.date === t;
-  var h = '<div class="card"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="dlday" data-v="' + addDays(dl.date, -1) + '">‹</button>' +
+  var h = '<div class="card" id="dlwxcard"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="dlday" data-v="' + addDays(dl.date, -1) + '">‹</button>' +
     // 點日期＝跟摺疊機一樣的月曆（青點＝有資料、紅點＝有記工作狀況、下面看那天做了什麼；使用者 2026-11-14「要跟手機版的一樣」）
     '<button class="dldate' + (today ? '' : ' old') + '" data-act="dlcal">' + rocDate(dl.date) + '（' + weekday(dl.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="dlday" data-v="' + addDays(dl.date, 1) + '"' + (today ? ' disabled' : '') + '>›</button></div><span class="grow"></span>' +
     (today ? '' : '<button class="link" style="font-size:14px;white-space:nowrap" data-act="dlday" data-v="' + t + '">回今天</button>') + '</div>';
-  if (!e.weather) h += '<div class="wxhint">🌤️ ' + (today ? '今天的天氣還沒點喔～點一下下面的天氣，日誌就更完整了，謝謝你！' : '這天的天氣還沒點喔～點一下下面的天氣就好，辛苦了！') + '</div>';
+  // 天氣一定要先填（使用者 2026-11-30）：沒點天氣就去點大項／材料（dlNeedWx）→ 這裡變紅字，點了天氣就接著進去
+  if (!e.weather && dl.wxThen) h += '<div class="wxhint" style="border:2px solid var(--red);color:var(--red);background:#FFF1F1">🌤️ 先點這天的天氣，點了就接著進去寫。</div>';
+  else if (!e.weather) h += '<div class="wxhint">🌤️ ' + (today ? '今天的天氣還沒點喔～點一下下面的天氣，日誌就更完整了，謝謝你！' : '這天的天氣還沒點喔～點一下下面的天氣就好，辛苦了！') + '</div>';
   h += '<div class="chips" style="margin-top:8px">' + dl.lists.weathers.map(function (w) { return chip('dlwx', w, weatherEmoji(w) + ' ' + w, e.weather === w); }).join('') + (e.weatherSrc === '電腦' ? PC_TAG : '') + '</div></div>';
   return h;
 }
 /** 最下面：這天的照片（開發者拍的點了可以改；施工人員傳的點了放大） */
 function dlGridCard(dl, cats) {
-  var e = dl.e, roc = rocDate(dl.date), list = [];
+  var e = dl.e, roc = rocDate(dl.date), list = [], todo = [];   // todo＝還沒分工項的（排最上面、紅框，點了去分；使用者 2026-11-30）
   uniq(cats.concat((e.photos || []).map(function (p) { return p.category; }))).forEach(function (c) {
     var it = dlItemOf(dl, c), vq = it ? [it.vendor, dlQty(it) ? dlQty(it) + (it.unit || '') : ''].filter(Boolean).join('-') : '';
     (e.photos || []).filter(function (p) { return p.category === c; }).forEach(function (p) {
-      var isNew = dl.newPh.some(function (x) { return x.file === p.file; });
+      var isNew = dl.newPh.some(function (x) { return x.file === p.file; }), un = c === DL_UNCLS && p.src !== '電腦';
       var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + p.vendor : '') : c;
       var line = [c === DL_RECEIPT ? '' : vq, c === DL_RECEIPT && p.line ? '📍 ' + p.line : p.line].filter(Boolean).join('\n');
-      list.push('<div style="position:relative"><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' + (isNew ? '<span class="new">未上傳</span>' : '') + '</button>' +
+      (un ? todo : list).push('<div style="position:relative"><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"' + (un ? ' style="outline:2px solid var(--red);outline-offset:-2px"' : '') + '><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
+        (un ? '<span class="new" style="background:var(--red);font-size:12px;font-weight:bold">還沒分</span>' : isNew ? '<span class="new">未上傳</span>' : '') + '</button>' +
         '<button class="gx" data-act="dlgx" data-v="' + esc(p.file) + '" title="刪掉這張" aria-label="刪掉這張">✕</button>' +
-        '<div class="gc">' + esc(cat) + '</div>' + (line ? '<div class="gl">' + esc(line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + roc + '</div></div>');
+        (un ? '<div class="gc" style="color:var(--red)">點一下分到工項' + (isNew ? '（未上傳）' : '') + '</div>' : '<div class="gc">' + esc(cat) + '</div>') + (line ? '<div class="gl">' + esc(line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + roc + '</div></div>');
     });
   });
   var wps = dl.day ? dayPhotos(dl.day.log, dl.day.workers || [], cats, dl.date).filter(function (p) { return p.w; }) : [];
@@ -8060,8 +8069,13 @@ function dlGridCard(dl, cats) {
       (p.e ? '<button class="gx" data-act="dlgwx" data-v="' + esc(p.id) + '" title="刪掉這張" aria-label="刪掉這張">✕</button>' : '') + '<div class="gc">' + esc(p.cat) + '</div>' +
       (p.line ? '<div class="gl">' + esc(p.line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + esc(p.date) + '</div></div>');
   });
-  return '<div class="card"><div class="ttl">📷 這天的照片（' + list.length + ' 張）</div><div class="sub" style="font-size:12.5px">開發者拍的、施工人員傳的都在這裡（跟匯出的 PDF 一樣一排兩張）；點開發者拍的可以改大項，右上角 ✕ 直接刪</div>' +
-    (list.length ? '<div class="dlgrid">' + list.join('') + '</div>' : '<div class="sub" style="padding:8px 0;font-size:14.5px">這天沒有照片</div>') + '</div>';
+  var all = todo.length + list.length, upb = 'margin:0;border-color:var(--warn);color:var(--warn);background:#FFF6EC;font-weight:bold';
+  return '<div class="card"><div class="ttl">📷 這天的照片（' + all + ' 張）</div><div class="sub" style="font-size:12.5px">開發者拍的、施工人員傳的都在這裡（跟匯出的 PDF 一樣一排兩張）；點開發者拍的可以改大項，右上角 ✕ 直接刪</div>' +
+    // 先上傳照片、之後再分工項（使用者 2026-11-30）：這裡直接拍／選，不用選大項
+    '<div class="row2" style="margin-top:10px"><button class="ghost" style="' + upb + '" data-act="dlgcam">📷 拍照</button><button class="ghost" style="' + upb + '" data-act="dlgpick">🖼 從相簿選</button></div>' +
+    '<div class="sub" style="font-size:12.5px;margin-top:6px">先傳上來就好，不用選工項；之後點照片再分。</div>' +
+    (todo.length ? '<div style="color:var(--red);font-weight:bold;font-size:15px;margin-top:12px">還沒分工項（' + todo.length + ' 張）　點照片就可以分</div><div class="dlgrid">' + todo.join('') + '</div>' : '') +
+    (list.length ? '<div class="dlgrid">' + list.join('') + '</div>' : todo.length ? '' : '<div class="sub" style="padding:8px 0;font-size:14.5px">這天沒有照片</div>') + '</div>';
 }
 /** 點一個大項：另外一頁填（跟摺疊機一樣） */
 function dlItemPage(dl) {
@@ -8246,7 +8260,18 @@ ACT.dlback = function () {
   if (dl.dirty) dlTouch();
   render(); window.scrollTo(0, dl.y || 0);
 };
-ACT.dlview = function (v) { var dl = S.dl; if (!dl || !dl.loaded) return; dlCloseItem(dl); dl.y = window.scrollY; dl.view = v; dl.ph = ''; render(); window.scrollTo(0, 0); };
+/** 天氣一定要先填（使用者 2026-11-30「如何強制一定要先填天氣才能開始寫日誌」；App 0.9.156 的 WeatherFirstDialog）：
+ *  這天還沒點天氣 → 記下原本要去哪（dl.wxThen），畫面捲到天氣那張卡（紅字），點了天氣（ACT.dlwx）就接著進去。拍照、傳照片不擋。 */
+function dlNeedWx(dl, act, v) {
+  if (!dl || !dl.e || dl.e.weather || !(dl.lists && dl.lists.weathers && dl.lists.weathers.length)) return false;
+  dl.wxThen = { act: act, v: v }; render();
+  var el = $('dlwxcard'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (x) { el.scrollIntoView(); } }
+  return true;
+}
+ACT.dlview = function (v) { var dl = S.dl; if (!dl || !dl.loaded) return; if (v === 'mats' && dlNeedWx(dl, 'dlview', v)) return; dlCloseItem(dl); dl.y = window.scrollY; dl.view = v; dl.ph = ''; render(); window.scrollTo(0, 0); };
+// 先上傳照片、之後再分工項（使用者 2026-11-30）：最下面「這天的照片」直接拍／選，不選大項（存成還沒分工項）
+ACT.dlgcam = function () { var dl = S.dl; if (!dl) return; if (dl.add) { dl.add.cat = ''; dl.add.line = ''; } ACT.dlcam(); };
+ACT.dlgpick = function () { var dl = S.dl; if (!dl) return; if (dl.add) { dl.add.cat = ''; dl.add.line = ''; } ACT.dlpick(); };
 ACT.dlgph = function (v) { var dl = S.dl; if (!dl) return; dlCloseItem(dl); if (!dl.view) dl.y = window.scrollY; dl.view = 'photos'; dl.ph = v; render(); window.scrollTo(0, 0); };
 // 大項那一頁的「📷 拍照」「🖼 相簿」：下一張就是這個大項
 ACT.dlcamc = function (c) { var dl = S.dl; if (!dl) return; dl.add.cat = c; dl.add.line = ''; ACT.dlcam(); };
@@ -8274,9 +8299,14 @@ ACT.dlndel = function () {
   if (!confirm('刪除這筆工作狀況？')) return;
   dl.e.staffNotes = (dl.e.staffNotes || []).filter(function (x, j) { return j !== d.i; }); dl.view = ''; dl.note = null; dlTouch(); render(); window.scrollTo(0, dl.y || 0);
 };
-ACT.dlwx = function (v) { var dl = S.dl; if (!dl) return; dl.e.weather = dl.e.weather === v ? '' : v; dlTouch(); render(); };
+ACT.dlwx = function (v) {
+  var dl = S.dl; if (!dl) return; dl.e.weather = dl.e.weather === v ? '' : v; dlTouch();
+  var t = dl.wxThen; dl.wxThen = null;
+  if (t && dl.e.weather && ACT[t.act]) { ACT[t.act](t.v); return; }   // 剛剛是被「先點天氣」擋下來的：點了就接著進去
+  render();
+};
 ACT.dlopen = function (c) {
-  var dl = S.dl; if (!dl) return; dlCloseItem(dl);
+  var dl = S.dl; if (!dl) return; if (dlNeedWx(dl, 'dlopen', c)) return; dlCloseItem(dl);
   var it = dlItemOf(dl, c), L = dl.lists;
   // 還沒填過的大項先選哪一顆（2026-11-21，跟 App firstPick 一樣）：柏捷／工還在這個大項的清單裡就照舊；被拿掉了選清單第一個；廠商清單空的就先空著
   var pick1 = function (v, own, blankOk) { return own.indexOf(v) >= 0 ? v : own.length ? own[0] : blankOk ? '' : v; };
