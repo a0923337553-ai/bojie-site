@@ -440,6 +440,9 @@ img[data-cap] { cursor:zoom-in; }
 .wxhint { margin-top:8px; background:#FFF6EC; color:var(--warn); font-weight:bold; font-size:13.5px; line-height:19px; border-radius:10px; padding:6px 10px; }
 .phrow { display:flex; align-items:center; width:100%; margin-top:8px; border:0; border-radius:8px; background:#FFF6EC; padding:9px 10px; font:inherit; font-size:15px; color:var(--ink); text-align:left; }
 .phrow b { color:var(--navy); font-size:14px; white-space:nowrap; }
+.pendrow { display:flex; align-items:center; width:100%; margin-top:6px; border-radius:10px; padding:9px 12px; font:inherit; font-size:15px; color:var(--ink); text-align:left; gap:6px; }
+.pendrow.todo { background:#FFF1F1; border:1px solid #F3C6C6; } .pendrow.wait { background:#FFF6EC; border:1px solid #F3D2A8; }
+.pendrow .d { flex:none; width:104px; font-size:16px; } .pendrow .grow { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pendrow b { flex:none; color:var(--navy); font-size:14px; }
 .waitbox { margin-top:8px; background:#fff; border:1.5px solid var(--orange); border-radius:10px; padding:10px; }
 .ghost.wait { margin:0; border-color:var(--orange); color:var(--warn); background:#FFF6EC; font-size:15px; padding:8px; }
 .wxvote { margin-top:8px; border-radius:10px; background:#EAF2FB; color:var(--navy); font-size:13.5px; line-height:19px; font-weight:bold; padding:6px 10px; }
@@ -515,7 +518,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30i';
+var WEB_VERSION = '11/30j';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -4551,6 +4554,8 @@ function monthLoad(site, month, quiet) {
   api('logmonth', { site: site, month: month }).then(function (r) {
     MONTHCACHE[k] = { days: r.days || [], at: Date.now() };
     if (S.modal && S.modal.type === 'dates' && S.modal.month === month && S.site === site) renderModal();
+    // 開發者的日誌總表：「這個月還有幾張照片沒分」那張卡等的就是這個（在填大項、打字的時候不重畫）
+    if (S.route === 'dlog' && S.dl && S.dl.site === site && S.dl.loaded && !S.dl.view && !S.modal && (r.days || []).some(function (x) { return x.todo || (x.waits || []).length; })) render();
   }).catch(function (e) {
     MONTHCACHE[k] = quiet ? undefined : { err: failMsg(e) || '請檢查網路', at: Date.now() };
     if (!quiet && S.modal && S.modal.type === 'dates') renderModal();
@@ -8068,6 +8073,65 @@ function dlResolvedText(done) {
       : '「' + d.vendor + '」的會計資料來了' + (d.n ? '：' + d.n + ' 張照片已經放到 ' + d.cat + (d.line ? '「' + d.line + '」' : '') : '，不用再等了');
   }).join('；');
 }
+/** 一天的日誌裡：還沒分工項的照片幾張、在等會計資料的那幾家（跟收件服務 logPending_ 同一個算法） */
+function dlPendingOf(e) {
+  var ps = (e && e.photos) || [], ws = ((e && e.waits) || []).filter(function (w) { return w && String(w.vendor || '').trim(); });
+  return { todo: ps.filter(function (p) { return (p.category === DL_UNCLS || !String(p.category || '').trim()) && p.src !== '電腦' && !dlIsWaiting(e, p); }).length,
+    waits: ws.map(function (w) { var v = String(w.vendor).trim(); return { c: canonCat(w.cat), v: v, n: dlWaitPhotos(e, v).length }; }) };
+}
+/** 那個月哪幾天還有沒分的／在等的（收件服務第 88 版 logmonth 的 todo、waits）：[{date, todo, waits}]，只留有東西的；null＝還沒讀到。
+ *  畫面上這一天用這台現在的（可能剛分好、剛拍，還沒存到雲端） */
+function dlPendDays(dl, month) {
+  var c = MONTHCACHE[dl.site + '|' + month]; if (!c || !c.days) return null;
+  var out = c.days.map(function (x) { return { date: x.date, todo: +x.todo || 0, waits: x.waits || [] }; });
+  if (dl.e && dl.date.slice(0, 7) === month) {
+    var p = dlPendingOf(dl.e);
+    out = out.filter(function (x) { return x.date !== dl.date; }).concat([{ date: dl.date, todo: p.todo, waits: p.waits }]);
+  }
+  return out.filter(function (x) { return x.todo > 0 || x.waits.length; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+/** 存到雲端以後：那個月記著的那一天換成剛存的（不用等 10 分鐘重讀） */
+function dlPendPatch(site, date, e) {
+  var c = MONTHCACHE[site + '|' + date.slice(0, 7)]; if (!c || !c.days) return;
+  var p = dlPendingOf(e), x = c.days.filter(function (d) { return d.date === date; })[0];
+  if (!x) { x = { date: date, weather: e.weather || '', items: [], mats: [], disc: '', photos: (e.photos || []).length, notes: [], workers: [] }; c.days.push(x); c.days.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
+  if (p.todo) x.todo = p.todo; else delete x.todo;
+  if (p.waits.length) x.waits = p.waits; else delete x.waits;
+}
+/**
+ * 📷 這個月還有幾張照片沒分工項、📌 幾筆在等會計資料（App 的 PendingPhotosCard；使用者 2026-11-30「先上傳照片之後再分工項」）：
+ * 放在工地那張卡下面、日期上面；點一天就跳到那一天（就是畫面上這一天＝直接開照片那一頁）。
+ * 網頁手上沒有每一天的日誌，所以看「畫面這一天的那個月」和它的上一個月（收件服務一個月一個月回）；都沒有就不出現。
+ */
+function dlPendingCard(dl) {
+  if (!S.s || !(Number(S.s.version) >= 88) || !dl.e) return '';
+  var cur = dl.date.slice(0, 7), prev = shiftMonth(cur, -1);
+  monthLoad(dl.site, cur, true); monthLoad(dl.site, prev, true);
+  var keys = [prev, cur].filter(function (m) { var p = dlPendDays(dl, m); return p && p.length; });
+  if (!keys.length) return '';
+  var ym = keys.indexOf(dl.pmonth) >= 0 ? dl.pmonth : keys.indexOf(cur) >= 0 ? cur : keys[keys.length - 1];
+  var list = dlPendDays(dl, ym), i = keys.indexOf(ym);
+  var label = function (m) { return (m.slice(0, 4) === cur.slice(0, 4) ? '' : (+m.slice(0, 4) - 1911) + ' 年 ') + (+m.slice(5)) + ' 月'; };
+  var dayText = function (d) { return (+d.slice(5, 7)) + '/' + (+d.slice(8)) + '（' + weekday(d).replace(/^週/, '') + '）'; };
+  var count = function (m) {
+    var p = dlPendDays(dl, m) || [], n = 0, k = 0; p.forEach(function (x) { n += x.todo; k += x.waits.length; });
+    return [n ? n + ' 張' : '', k ? k + ' 筆等' : ''].filter(Boolean).join('、');
+  };
+  var n = 0, wl = []; list.forEach(function (x) { n += x.todo; x.waits.forEach(function (w) { wl.push({ date: x.date, v: w.v, n: w.n }); }); });
+  var h = '<div class="card">';
+  if (n) h += '<b style="font-size:16px">📷 ' + label(ym) + '還有 ' + n + ' 張照片沒分工項</b>';
+  list.filter(function (x) { return x.todo > 0; }).forEach(function (x) {
+    h += '<button class="pendrow todo" data-act="dlpgo" data-v="' + x.date + '|p"><span class="d">' + dayText(x.date) + '</span><span class="grow">' + x.todo + ' 張' + (x.date === dl.date ? '（現在這一天）' : '') + '</span><b>去分 ›</b></button>';
+  });
+  if (wl.length) h += '<b style="display:block;font-size:16px' + (n ? ';margin-top:10px' : '') + '">📌 ' + label(ym) + '還有 ' + wl.length + ' 筆在等會計資料</b>';
+  wl.forEach(function (w) {
+    h += '<button class="pendrow wait" data-act="dlpgo" data-v="' + w.date + '|w"><span class="d">' + dayText(w.date) + '</span><span class="grow">' + esc(w.v) + '（照片 ' + w.n + ' 張）</span><b>去看 ›</b></button>';
+  });
+  if (keys.length > 1) h += '<div class="row" style="margin-top:8px">' +
+    (i > 0 ? '<button class="link" style="font-size:14px" data-act="dlpmonth" data-v="' + keys[i - 1] + '">‹ ' + label(keys[i - 1]) + '（' + count(keys[i - 1]) + '）</button>' : '') + '<span class="grow"></span>' +
+    (i < keys.length - 1 ? '<button class="link" style="font-size:14px" data-act="dlpmonth" data-v="' + keys[i + 1] + '">' + label(keys[i + 1]) + '（' + count(keys[i + 1]) + '）›</button>' : '') + '</div>';
+  return h + '</div>';
+}
 /** 大項頁最下面「📌 只知道這家有進場」（App 的 WaitVendorsCard；使用者 2026-11-30）：先記廠商、幫這一家拍照；一家一格 */
 function dlWaitCard(dl, c) {
   var e = dl.e, ws = dlWaitsOf(e, c), kv = dlOwnKind('vendors', c, dl.site);
@@ -8136,6 +8200,7 @@ function renderDlog() {
   if (dl.msg) h += '<div class="box" style="font-size:14.5px">' + esc(dl.msg) + '</div>';
   if (dl.err) h += '<div class="err">' + esc(dl.err) + '</div>';
   h += lpCard(dl);   // 匯出 PDF（使用者 2026-11-15 巡查 ⑤a）
+  h += dlPendingCard(dl);   // 📷 這個月哪幾天還有照片沒分工項、📌 哪幾家在等會計資料（11/30j；跟 App 一樣放在日期上面）
   h += dlDayCard(dl);
   h += '<button class="phrow" style="margin:0 0 10px;border-radius:12px;padding:10px 12px" data-act="dlview" data-v="photos"><span class="grow"' + (uncls ? ' style="color:var(--red)"' : '') + '>📷 這天的照片 ' + ps.length + ' 張' + (uncls ? '（' + uncls + ' 張還沒分工項）' : '') + '</span><b>看照片 ›</b></button>';
   var hasPc = (e.items || []).some(function (i) { return i.src === '電腦'; }) || e.materialsSrc === '電腦' || e.discussionSrc === '電腦';
@@ -8434,6 +8499,13 @@ ACT.dlwadd = function (v) {
   dl.e.waits = (dl.e.waits || []).concat([{ cat: c, vendor: v }]); dlTouch(); render();
 };
 ACT.dlwaddo = function () { var el = $('dlwother'); ACT.dlwadd(el ? el.value : ''); };
+// 「還有幾張照片沒分」那張卡：點一天（v＝日期|p 照片／w 等會計資料）；就是畫面這一天＝照片直接開那一頁，別天＝跳過去
+ACT.dlpgo = function (v) {
+  var dl = S.dl; if (!dl || !dl.loaded || dl.busy) return; var p = String(v || '').split('|'), d = p[0];
+  if (d === dl.date) { if (p[1] === 'p') ACT.dlview('photos'); return; }
+  ACT.dlday(d);
+};
+ACT.dlpmonth = function (v) { var dl = S.dl; if (!dl) return; dl.pmonth = v; render(); };
 ACT.dlwdel = function (v) {
   var dl = S.dl; if (!dl || !dl.e || !dl.open) return; v = String(v || '').trim(); var c = dl.open;
   var n = dlWaitPhotos(dl.e, v).length;
@@ -9475,6 +9547,7 @@ function dlSave() {
     var d = new Date(); dl.msg = '✅ 已存到雲端 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '（摺疊機同步後就看得到）';
     dlIdbPut(dlKey(dl), null);
     delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
+    dlPendPatch(site, date, r.merged);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
     webPing('log', site);   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播；日誌只更新、不跳）
     render(); dlThumbs();
   }).catch(function (e) {
