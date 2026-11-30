@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30e';
+var WEB_VERSION = '11/30f';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7804,6 +7804,9 @@ function dlStamp(before, after, now) {
   if ((e.discussion || '') !== (b.discussion || '')) { e.editAt.discussion = now; delete e.discussionSrc; }
   // 施工人員工作狀況（2026-11-14 網頁也能記）：跟摺疊機一樣，改過就記時間，合併時新的贏
   if (JSON.stringify(e.staffNotes || []) !== JSON.stringify(b.staffNotes || [])) e.editAt.staffNotes = now;
+  // 等會計資料的那幾家（App 0.9.157 的 DayLog.waits；使用者 2026-11-30）：改過就記時間，合併時新的贏
+  if (JSON.stringify(e.waits || []) !== JSON.stringify(b.waits || [])) e.editAt.waits = now;
+  if (e.waits && !e.waits.length) delete e.waits;
   (b.photos || []).forEach(function (p) { bp[p.file] = p; });
   e.photos = (e.photos || []).map(function (p) { var o = bp[p.file]; if (o && dlPhotoKey(o) === dlPhotoKey(p)) return p; p.at = now; return p; });
   (b.photos || []).forEach(function (o) { if (!e.photos.some(function (p) { return p.file === o.file; })) e.gone['photo:' + o.file] = now; });
@@ -7831,6 +7834,8 @@ function dlMerge(base, other) {
     }
   });
   if (dlT((other.editAt || {}).staffNotes) > dlT((base.editAt || {}).staffNotes)) out.staffNotes = dlCopy(other.staffNotes || []);
+  // 等會計資料的那幾家（waits）：整塊比，後改的贏；雲端那份的（手機記的、手機對上以後拿掉的）原樣留著
+  if (dlT((other.editAt || {}).waits) > dlT((base.editAt || {}).waits)) { if (other.waits && other.waits.length) out.waits = dlCopy(other.waits); else delete out.waits; }
   Object.keys(Object.assign({}, base.editAt || {}, other.editAt || {})).forEach(function (k) { ea[k] = dlLater((base.editAt || {})[k], (other.editAt || {})[k]); });
   if (Object.keys(ea).length) out.editAt = ea; else delete out.editAt;
   out.photos = uniq((base.photos || []).map(function (p) { return p.file; }).concat((other.photos || []).map(function (p) { return p.file; }))).map(function (f) {
@@ -7947,6 +7952,14 @@ function dlThumbs() {
 function dlSrcOf(dl, p) { var n = dl.newPh.filter(function (x) { return x.file === p.file; })[0]; return n ? n.url : dl.thumbs[p.file] || ''; }
 function dlCats(dl) { return uniq(dl.lists.categories.concat((dl.e.items || []).map(function (i) { return i.category; }))); }
 function dlItemOf(dl, c) { return (dl.e.items || []).filter(function (i) { return i.category === c; })[0] || null; }
+/** 等會計資料（使用者 2026-11-30「先記這家有進場＋照片，會計資料來了自動對上」；App 0.9.157 的 DayLog.waits）：
+ *  e.waits＝[{cat, vendor}]；記在那一家名下的照片＝還沒分工項＋照片上的 vendor。對上的事手機在做（同步時）；
+ *  網頁這邊只顯示、原樣留著，要新增在手機的大項頁最下面記。 */
+function dlWaitsOf(e, c) { return (e.waits || []).filter(function (w) { return w && canonCat(w.cat) === c && String(w.vendor || '').trim(); }).map(function (w) { return String(w.vendor).trim(); }); }
+function dlIsWaiting(e, p) {
+  var v = String(p.vendor || '').trim();
+  return p.category === DL_UNCLS && p.src !== '電腦' && !!v && (e.waits || []).some(function (w) { return w && String(w.vendor || '').trim() === v; });
+}
 function dlTouch() {
   var dl = S.dl; if (!dl) return; dl.dirty = true; dl.msg = '';
   clearTimeout(dl.tm); dl.tm = setTimeout(function () { if (S.dl === dl && dl.dirty) dlIdbPut(dlKey(dl), { e: dl.e, newPh: dl.newPh, base: (dl.e0 || {}).savedAt || '', at: dlNow() }); }, 600);
@@ -7988,7 +8001,7 @@ function renderDlog() {
   ps.forEach(function (p) { cnt[p.category] = (cnt[p.category] || 0) + 1; });
   // B2 排法（使用者 2026-11-30；App 0.9.156 一樣）：最上面＝整個工地的（工地名稱、存檔狀態、📊 工項累計、匯出 PDF），
   // 下面才是這一天的：日期＋天氣 → 這天的照片 → 各大項（iPad、電腦：左右兩欄，這是左邊）
-  var uncls = cnt[DL_UNCLS] || 0;
+  var uncls = ps.filter(function (p) { return p.category === DL_UNCLS && p.src !== '電腦' && !dlIsWaiting(e, p); }).length;   // 等會計資料那幾家的照片不算
   var state = dl.dirty ? '● 還沒存到雲端' : dl.fileId ? '雲端的這一天' + (e.savedAt ? '・最後存 ' + shortTime(e.savedAt) : '') : '這天雲端還沒有日誌';
   h += '<div class="dlcols"><div><div class="card"><div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>' + totalsRow() + '</div>';
   if (dl.msg) h += '<div class="box" style="font-size:14.5px">' + esc(dl.msg) + '</div>';
@@ -8007,7 +8020,10 @@ function renderDlog() {
       var head = [it.vendor, dlQty(it) ? dlQty(it) + (it.unit || '') : ''].filter(Boolean).join(' ');
       sum = [head, (it.lines || []).map(dlFull).filter(Boolean)[0] || ''].filter(Boolean).join(' ・ ');
     }
-    h += dlRow('dlopen', c, c, sum, done, cnt[c] || 0, done && it.src === '電腦', false);
+    // 這個大項在等會計資料的那幾家：寫在前面「📌銘洋 等會計資料」，那一家的照片也算進張數
+    var wv = dlWaitsOf(e, c), wn = wv.length ? ps.filter(function (p) { return dlIsWaiting(e, p) && wv.indexOf(String(p.vendor || '').trim()) >= 0; }).length : 0;
+    if (wv.length) sum = ['📌' + wv.join('、') + ' 等會計資料', sum].filter(Boolean).join(' ・ ');
+    h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false);
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
       var wait = cv && !w.ok;
       h += '<div class="wrow' + (wait ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + '</div>';
@@ -8054,8 +8070,9 @@ function dlGridCard(dl, cats) {
   uniq(cats.concat((e.photos || []).map(function (p) { return p.category; }))).forEach(function (c) {
     var it = dlItemOf(dl, c), vq = it ? [it.vendor, dlQty(it) ? dlQty(it) + (it.unit || '') : ''].filter(Boolean).join('-') : '';
     (e.photos || []).filter(function (p) { return p.category === c; }).forEach(function (p) {
-      var isNew = dl.newPh.some(function (x) { return x.file === p.file; }), un = c === DL_UNCLS && p.src !== '電腦';
-      var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + p.vendor : '') : c;
+      var waiting = dlIsWaiting(e, p);   // 等會計資料那一家的：不算「還沒分」，對上以後手機會自己搬到那個大項
+      var isNew = dl.newPh.some(function (x) { return x.file === p.file; }), un = c === DL_UNCLS && p.src !== '電腦' && !waiting;
+      var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + p.vendor : '') : waiting ? '📌 等會計資料・' + String(p.vendor).trim() : c;
       var line = [c === DL_RECEIPT ? '' : vq, c === DL_RECEIPT && p.line ? '📍 ' + p.line : p.line].filter(Boolean).join('\n');
       (un ? todo : list).push('<div style="position:relative"><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"' + (un ? ' style="outline:2px solid var(--red);outline-offset:-2px"' : '') + '><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
         (un ? '<span class="new" style="background:var(--red);font-size:12px;font-weight:bold">還沒分</span>' : isNew ? '<span class="new">未上傳</span>' : '') + '</button>' +
