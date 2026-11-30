@@ -505,6 +505,11 @@ img[data-cap] { cursor:zoom-in; }
 .qdr.fr { color:#C2620C; }   /* 運費那幾列：另計，不算在合計裡 */
 .qdfr { display:block; text-align:right; font-size:12.5px; color:#C2620C; }
 .qdown { display:block; text-align:right; font-size:12.5px; color:#15804F; }
+/* 專案盈餘（11/30s）：工項｜合約｜廠商｜盈餘，三欄一樣寬對齊 */
+.pfr { display:grid; grid-template-columns:1fr 84px 84px 84px; gap:0 6px; align-items:center; padding:7px 8px; border-top:1px solid #D5DEE6; font-size:14.5px; }
+.pfr .r { text-align:right; }
+.pfr.pfh { margin-top:8px; border-top:0; border-radius:8px; background:#EEF3FA; font-size:13px; font-weight:bold; color:#6B7C8C; padding:6px 8px; }
+.pfr.pfs { border-top:0; border-radius:8px; background:#F3ECFA; }
 /* 整張表（11/30r）：每一欄都列，放不下就左右滑 */
 .qdx { display:block; overflow-x:auto; margin-top:4px; -webkit-overflow-scrolling:touch; }
 .qdg { display:grid; gap:0 6px; align-items:center; padding:5px 4px; border-top:1px solid #D5DEE6; font-size:13.5px; line-height:1.35; }
@@ -564,7 +569,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30r';
+var WEB_VERSION = '11/30s';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1074,7 +1079,7 @@ function render() {
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
-    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress }[S.route] || renderHub)();
+    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
   $('app').innerHTML = h;
   if ($('gbtn')) mountGis();
@@ -1364,7 +1369,9 @@ function renderHub() {
   var cWx = S.fc && S.fc.days && S.fc.days.length ? '<div class="a-wx">' + weekWeather(S.fc) + '</div>' : '';
   // 👷 工作狀況（所有工地；開發者、老闆、主任，收件服務第 46 版）：放在天氣那欄
   // 讀不到的時候不要每畫一次首頁就再讀一次（2026-11-21 本機測試發現：讀不到 → 重畫 → 又讀，幾分鐘打了一千多次）：一分鐘最多自己再試一次
-  if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } cWx = '<div class="a-staff">' + staffCard() + '</div>' + cWx; }
+  // 💰 專案盈餘（11/30s，使用者 2026-11-30「老闆也要看得到專案盈餘」）：老闆、開發者；跟工作狀況放同一格（上面）
+  if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } cWx = '<div class="a-staff">' + (profitSees() ? profitCard() : '') + staffCard() + '</div>' + cWx; }
+  else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + '</div>' + cWx;
   var h = renderHero() + '<div class="wrap hub' + (week ? ' has-week' : '') + '">';
   // 管理者（第 13 版）：人員管理、施工人員待處理（等你同意、未分組）
   if (isAdmin() && !S.asCode) h += adminCard();
@@ -7056,6 +7063,59 @@ function staffLoad(fresh) {
   api('staffall', { fresh: !!fresh }).then(function (r) { S.staff = r.items || []; S.staffErr = ''; S.staffBusy = false; renderSoft(); },
     function (e) { S.staffBusy = false; if (!S.staff) S.staffErr = '讀不到：' + (failMsg(e) || errText(e)); renderSoft(); });
 }
+// ---------- 💰 專案盈餘（11/30s；使用者 2026-11-30「發包匯整旁邊新增專案盈餘」「盈餘就是合約金額減發包廠商」「只算已發包的」「老闆也要看得到專案盈餘」） ----------
+// 跟 App 的 ProjectProfit 同一個算法：每個工地已發包的工項，合約金額（報價明細合約那一欄的合計）− 發包廠商的金額（發包金額，沒填才用明細裡廠商的合計）。
+// 資料＝收件服務第 89 版 contracts 給的 books＋cdetails（只給看得到金額的人）。運費另計、稅算在裡面；沒有合約欄的工項不列；共用不列。
+function profitSees() { return !!S.s && (S.s.role === '老闆' || S.s.role === '管理者' || isOwner()) && Number(S.s.version) >= 89; }
+function profitBuild(o) {
+  var out = [];
+  Object.keys((o && o.books) || {}).forEach(function (site) {
+    if (site === '共用') return;
+    var ds = (o.cdetails && o.cdetails[site]) || [], lines = [];
+    contractBook(o.books[site]).done.forEach(function (c) {
+      var best = null;
+      ds.forEach(function (x) {
+        if (x.cid !== c.id) return;
+        var d = qdMake(x, { id: x.id, name: (x.pdf || '') + '.json', modifiedTime: x.modified, cid: x.cid, forId: x['for'], pick: x.pick });
+        if (d.own == null || !d.count) return;
+        if (!best || cmp(d.modified, best.modified) > 0) best = d;
+      });
+      if (!best) return;
+      var cost = c.amount != null ? Number(c.amount) : best.total;
+      lines.push({ item: c.name, vendor: String(c.vendor || '').trim() || best.tag, own: best.own, cost: cost, profit: best.own - cost });
+    });
+    if (!lines.length) return;
+    var own = 0, cost = 0; lines.forEach(function (l) { own += l.own; cost += l.cost; });
+    out.push({ site: site, lines: lines, own: own, cost: cost, profit: own - cost });
+  });
+  return out.sort(function (a, b) { return (b.profit - a.profit) || cmp(a.site, b.site); });
+}
+function profitRate(p, own) { return own > 0 ? (p * 100 / own).toFixed(1) + '%' : ''; }
+function profitCard() {
+  return '<div class="card"><div class="row"><span class="ttl grow">💰 專案盈餘</span><button class="pill" data-act="profitopen">看 ›</button></div>' +
+    '<div class="sub" style="font-size:12.5px">每個工地已發包的工項：合約金額 − 發包廠商 ＝ 盈餘</div></div>';
+}
+function renderProfit() {
+  var o = S.office, h = topBar('💰 專案盈餘', 'hub', S.officeBusy ? '更新中…' : '⟳ 更新', 'profitreload') + '<div class="wrap">';
+  if (!o) return h + '<div class="card sub">' + esc(S.officeErr || '讀取中…') + '</div></div>';
+  var sites = profitBuild(o), col = function (p) { return p >= 0 ? '#15804F' : 'var(--red)'; };
+  if (!sites.length) return h + '<div class="card"><b style="font-size:16px">還沒有算得出盈餘的已發包工項。</b><div class="sub" style="font-size:14px;margin-top:4px;line-height:1.5">開發者從 Excel「傳到App發包」傳一張有「合約」和「廠商」兩邊金額的表，那個工項標成已發包以後，這裡就會列出 合約 − 發包廠商 ＝ 盈餘。還沒發包的不算。</div></div></div>';
+  var own = 0, cost = 0, n = 0; sites.forEach(function (s) { own += s.own; cost += s.cost; n += s.lines.length; });
+  h += '<div class="card" style="background:#E9F7EF"><div class="row"><span class="grow"><span style="font-size:15px">全部工地的盈餘</span><span class="sub" style="display:block;font-size:12.5px">' + sites.length + ' 個工地・' + n + ' 個已發包的工項</span></span>' +
+    '<span style="text-align:right"><b style="font-size:21px;color:' + col(own - cost) + '">NT$ ' + money(own - cost) + '</b><span class="sub" style="display:block;font-size:12.5px">' + profitRate(own - cost, own) + '</span></span></div>' +
+    '<div class="sub" style="font-size:12.5px;margin-top:4px">合約 ' + money(own) + ' − 發包廠商 ' + money(cost) + '。只算已發包的工項。</div></div>';
+  sites.forEach(function (s) {
+    h += '<div class="card"><div class="row"><b class="grow" style="font-size:18px">' + esc(s.site) + '</b><b style="font-size:16px;color:' + col(s.profit) + '">盈餘 ' + money(s.profit) + '</b></div>' +
+      '<div class="pfr pfh"><span>工項</span><span class="r">合約</span><span class="r">廠商</span><span class="r">盈餘</span></div>';
+    s.lines.forEach(function (l) {
+      h += '<div class="pfr"><span><b style="display:block;font-size:15.5px">' + esc(l.item) + '</b><span class="sub" style="font-size:12.5px">' + esc(l.vendor || '（沒填廠商）') + '</span></span>' +
+        '<span class="r">' + money(l.own) + '</span><span class="r">' + money(l.cost) + '</span><b class="r" style="color:' + col(l.profit) + '">' + money(l.profit) + '</b></div>';
+    });
+    h += '<div class="pfr pfs"><span><b style="display:block">合計</b><span class="sub" style="font-size:12.5px">' + (profitRate(s.profit, s.own) ? '盈餘佔合約 ' + profitRate(s.profit, s.own) : '') + '</span></span>' +
+      '<b class="r">' + money(s.own) + '</b><b class="r">' + money(s.cost) + '</b><b class="r" style="color:' + col(s.profit) + '">' + money(s.profit) + '</b></div></div>';
+  });
+  return h + '<div class="note" style="margin-top:4px">怎麼算：盈餘＝合約金額 − 發包廠商的金額，只算已發包的工項。合約金額＝報價明細合約那一欄的合計；廠商金額＝發包金額（還沒填的用明細裡廠商的合計）。運費另計、不算在裡面；稅算在裡面。表裡沒有合約欄的工項算不出來，不列。</div></div>';
+}
 function staffYear(d) { return Number(String(d).slice(0, 4)) - 1911; }
 function staffMd(d) { var p = String(d).split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) + '（' + weekday(d).replace('週', '') + '）' : d; }
 function staffRow(x, compact) {
@@ -7132,6 +7192,8 @@ function staffPdf(y) {
 }
 function staffActs() {
   ACT.staffopen = function () { S.staffMsg = ''; go('staff'); staffLoad(false); };
+  ACT.profitopen = function () { go('profit'); loadOffice(); };   // 專案盈餘：每次進去都重新讀一次
+  ACT.profitreload = function () { if (!S.officeBusy) loadOffice(); };
   ACT.staffreload = function () { S.staffMsg = ''; staffLoad(true); render(); };
   ACT.stafftog = function (v) { var y = Number(v); S.staffOpen = S.staffOpen || {}; S.staffOpen[y] = !S.staffOpen[y]; render(); };
   ACT.staffpdf = function (v) {
