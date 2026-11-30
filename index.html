@@ -511,7 +511,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/25f';
+var WEB_VERSION = '11/30a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -4998,6 +4998,7 @@ function openPdfDoc(doc, opt) {
           var v = page.getViewport({ scale: scale });
           var c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
           if (my.notes) box.appendChild(snPageWrap(my, pi, c)); else box.appendChild(opt.measure ? catPageWrap(my, pi, c) : c);
+          (my.hr = my.hr || []).push({ pi: pi, c: c, page: page, w1: v1.width }); hrListHook();   // 放大以後重畫清楚（PDF-HIRES）
           return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () {
             if (my.notes) { snDrawPage(my, pi); if (pi === my.start && my.start > 0) { var w = $('pg' + pi); if (w) w.scrollIntoView({ block: 'start' }); } }
           });
@@ -5009,6 +5010,80 @@ function openPdfDoc(doc, opt) {
     });
   }).catch(function (e) { if (S.pdf !== my) return; var m = e && e.error === 'DLOGIN' ? '雲端連線過期了，回上一頁再點一次' : failMsg(e); if (m) pdfStatus('打不開：' + m); });
 }
+/* PDF-HIRES-BEGIN
+ * 放大以後變清楚（使用者 2026-11-30「施工單上傳的解析度不夠，放大到最大很多都很模糊看不清楚」；App 0.9.150 的 PdfHiRes.kt 同一個做法）：
+ * 以前每一頁先畫成一張固定大小的圖（寬最多 2000／3200 像素），放大只是把圖拉大。PDF 本身是向量的，
+ * 所以放大停下來以後，把「畫面上看得到的那一塊」照現在的大小重畫一次，疊在那張圖上面；重畫的圖最大就是一個螢幕。
+ * hrListHook／hrListRun：清單那一頁（兩指放大＝瀏覽器自己的放大，用 visualViewport 看放大幾倍、看到哪裡）。
+ * hrFullInit：量測、圈註記的全螢幕（自己算放大、位移的畫布）。 */
+var HRL = { t: 0, on: false };
+function hrListHook() {
+  if (HRL.on) return; HRL.on = true;
+  var f = function () { clearTimeout(HRL.t); HRL.t = setTimeout(hrListRun, 260); };
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', f); window.visualViewport.addEventListener('scroll', f); }
+  window.addEventListener('scroll', f, true);
+  window.addEventListener('resize', function () { hrListDrop(null); f(); });
+}
+function hrListDrop(it) {
+  var my = S.pdf; if (!my || !my.hr) return;
+  (it ? [it] : my.hr).forEach(function (x) { if (x.pc && x.pc.parentNode) x.pc.parentNode.removeChild(x.pc); x.pc = null; x.key = ''; x.gen = (x.gen || 0) + 1; });
+}
+function hrListRun() {
+  var my = S.pdf; if (!my || S.route !== 'pdf' || !my.hr) return;
+  var vv = window.visualViewport, zoom = vv ? vv.scale : 1, dpr = window.devicePixelRatio || 1;
+  var vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
+  my.hr.forEach(function (it) {
+    var c = it.c; if (!c || !c.parentNode || !it.page) return;
+    var r = c.getBoundingClientRect(), k = zoom * dpr;
+    var l = Math.max(r.left, vx), t = Math.max(r.top, vy), rr = Math.min(r.right, vx + vw), b = Math.min(r.bottom, vy + vh);
+    // 沒有放大到比原本那張圖大、或這一頁不在畫面上：不用補（補過的拿掉，省記憶體）
+    if (!(r.width * k > c.width * 1.15) || rr - l < 4 || b - t < 4) { if (it.pc || it.key) hrListDrop(it); return; }
+    var key = [r.width, l - r.left, t - r.top, rr - l, b - t, k].map(function (v) { return Math.round(v * 4); }).join(',');
+    if (key === it.key) return;
+    it.key = key; var gen = it.gen = (it.gen || 0) + 1;
+    var cw = Math.round((rr - l) * k), ch = Math.round((b - t) * k);
+    if (cw * ch > 14e6) { k *= Math.sqrt(14e6 / (cw * ch)); cw = Math.round((rr - l) * k); ch = Math.round((b - t) * k); }   // iPhone 一張畫布最多約 1600 萬像素
+    var pc = document.createElement('canvas'); pc.width = Math.max(1, cw); pc.height = Math.max(1, ch);
+    var ctx = pc.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pc.width, pc.height);
+    var vp = it.page.getViewport({ scale: r.width * k / it.w1, offsetX: -(l - r.left) * k, offsetY: -(t - r.top) * k });
+    it.page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+      if (S.pdf !== my || it.gen !== gen || !c.parentNode) return;
+      // 那一頁外面要有一個框當定位的基準（沒有記號、沒有量測的頁原本是直接放的）
+      var w = c.parentNode;
+      if (w.id === 'pdfpages') { var nw = document.createElement('div'); nw.style.cssText = 'position:relative'; w.insertBefore(nw, c); nw.appendChild(c); w = nw; }
+      var wr = w.getBoundingClientRect(), r2 = c.getBoundingClientRect();
+      pc.style.cssText = 'position:absolute;display:block;margin:0;box-shadow:none;pointer-events:none;background:#fff;left:' + ((l - r.left) + (r2.left - wr.left)) + 'px;top:' + ((t - r.top) + (r2.top - wr.top)) +
+        'px;width:' + (rr - l) + 'px;height:' + (b - t) + 'px';
+      if (it.pc && it.pc.parentNode) it.pc.parentNode.removeChild(it.pc);
+      w.insertBefore(pc, c.nextSibling); it.pc = pc;
+    }).catch(function () { });
+  });
+}
+/** 量測、圈註記的全螢幕：geom()＝這一頁現在在畫面上的位置 {x0, y0, sw, sh, W, H}（CSS 像素）。回 { want()＝位置變了叫一下, draw(ctx, x0, y0, sw, sh)＝畫完底圖接著叫 } */
+function hrFullInit(M, my, pi, alive, geom, redraw) {
+  var st = { t: 0, key: '', patch: null, page: null, w1: 0, gen: 0 };
+  function run() {
+    if (!alive() || !st.page) return;
+    var g = geom(), dpr = window.devicePixelRatio || 1, base = M.img && M.img.width ? M.img.width : 0;
+    if (!(g.sw * dpr > base * 1.15)) { if (st.patch) { st.patch = null; st.key = ''; st.gen++; redraw(); } return; }
+    var l = Math.max(0, g.x0), t = Math.max(0, g.y0), r = Math.min(g.W, g.x0 + g.sw), b = Math.min(g.H, g.y0 + g.sh);
+    if (r - l < 4 || b - t < 4) return;
+    var key = [g.x0, g.y0, g.sw, l, t, r, b].map(function (v) { return Math.round(v * 2); }).join(',');
+    if (key === st.key) return;
+    st.key = key; var gen = ++st.gen;
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round((r - l) * dpr)); c.height = Math.max(1, Math.round((b - t) * dpr));
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    var vp = st.page.getViewport({ scale: g.sw * dpr / st.w1, offsetX: -(l - g.x0) * dpr, offsetY: -(t - g.y0) * dpr });
+    st.page.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+      if (!alive() || gen !== st.gen) return;
+      st.patch = { c: c, fx: (l - g.x0) / g.sw, fy: (t - g.y0) / g.sh, fw: (r - l) / g.sw, fh: (b - t) / g.sh }; redraw();
+    }).catch(function () { });
+  }
+  function want() { clearTimeout(st.t); st.t = setTimeout(run, 260); }
+  if (my.pdfDoc) my.pdfDoc.getPage(pi + 1).then(function (p) { st.page = p; st.w1 = p.getViewport({ scale: 1 }).width; want(); }).catch(function () { });
+  return { want: want, draw: function (ctx, x0, y0, sw, sh) { var p = st.patch; if (!p) return; try { ctx.drawImage(p.c, x0 + p.fx * sw, y0 + p.fy * sh, p.fw * sw, p.fh * sh); } catch (e) { } } };
+}
+/* PDF-HIRES-END */
 /* MEASURE-BEGIN
  * PDF 上量測（使用者 2026-11-24「你再pdf有抓取點的功能讓我能夠量測」；App 0.9.139 的 PdfSnap.kt、MeasureScreen.kt 同一套）：
  * BricsCAD「施工單發佈」把每頁圖上的端點、交點和「紙上 1 mm＝圖上幾個單位」放在 PDF 裡（/Type /BojieSnap，格式「BJSNAP02」見外掛 PublishSnap.cs）。
@@ -5095,6 +5170,8 @@ function measureOpen(my, pi, src) {
   document.body.appendChild(el);
   var cv = el.firstChild, ctx = cv.getContext('2d'), q = function (k) { return el.querySelector('[data-ms="' + k + '"]'); };
   var M = MS = { el: el, img: src, scale: 1, mx: 0, my: 0, shots: [] }, W = 0, H = 0, fw = 0, fh = 0, hx = 0, hy = 0;
+  // 放大以後把看得到的那一塊重畫清楚（PDF-HIRES）
+  var HRM = hrFullInit(M, my, pi, function () { return MS === M; }, function () { return { x0: hx + M.mx, y0: hy + M.my, sw: fw * M.scale, sh: fh * M.scale, W: W, H: H }; }, function () { draw(); });
   function pageX(x) { return (pg.ox + x / pg.upm) / pg.w; }
   function pageY(y) { return 1 - (pg.oy + y / pg.upm) / pg.h; }
   function size() {
@@ -5111,6 +5188,7 @@ function measureOpen(my, pi, src) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, sw, sh);
     try { ctx.drawImage(M.img, x0, y0, sw, sh); } catch (e) { }
+    HRM.draw(ctx, x0, y0, sw, sh); HRM.want();
     // 可以抓的點（藍圈、紫色中點）：使用者 2026-11-25「他能不要顯示這些點嗎?」→ 不畫（MS_SHOW_SNAP＝false）；抓點照樣有效，
     // 長按游標靠近時變綠、寫抓到什麼。要再打開改成 true。畫的時候畫面裡不超過 1500 個才畫（太多＝還沒放大）
     var seen = [], pts = MS_SHOW_SNAP ? pg.pts : [];
@@ -5358,6 +5436,8 @@ function catMarkOpen(my, pi, openId) {
   document.body.appendChild(el);
   var cv = el.firstChild, ctx = cv.getContext('2d'), q = function (k) { return el.querySelector('[data-cm="' + k + '"]'); };
   var M = CMS = { el: el, img: src, scale: 1, mx: 0, my: 0, open: openId || null, draft: null, msg: '', busy: false }, W = 0, H = 0, fw = 0, fh = 0, hx = 0, hy = 0;
+  // 放大以後把看得到的那一塊重畫清楚（PDF-HIRES）
+  var HRM = hrFullInit(M, my, pi, function () { return CMS === M; }, function () { return { x0: hx + M.mx, y0: hy + M.my, sw: fw * M.scale, sh: fh * M.scale, W: W, H: H }; }, function () { draw(); });
   function here() { return (my.marks || []).filter(function (m) { return m.page === pi; }); }
   function nextNo() { return (my.marks || []).reduce(function (a, m) { return Math.max(a, m.no); }, 0) + 1; }
   function size() {
@@ -5381,6 +5461,7 @@ function catMarkOpen(my, pi, openId) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, sw, sh);
     try { ctx.drawImage(M.img, x0, y0, sw, sh); } catch (e) { }
+    HRM.draw(ctx, x0, y0, sw, sh); HRM.want();
     here().forEach(function (m) { if (dr && dr.mark && dr.mark.id === m.id) return; var on = m.id === M.open; ring(x0 + m.pos[0] * sw, y0 + m.pos[1] * sh, m.pos[2] * sw, m.no, on ? '#1565C0' : '#E53935', on ? 4 : 2.8, false); });
     if (dr) ring(x0 + dr.x * sw, y0 + dr.y * sh, dr.r * sw, dr.mark ? dr.mark.no : nextNo(), '#F57C00', 3.4, true);
   }
