@@ -518,7 +518,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30k';
+var WEB_VERSION = '11/30l';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -8064,6 +8064,16 @@ function dlPcLinesOf(e, vendor) {
   });
   return out;
 }
+/** 這個大項裡，這一家自己（手機、網頁）寫了內容的那幾行：[大項, 那一行的全文]（App 的 DayLog.ownLinesOf；電腦傳來的那一項不算） */
+function dlOwnLinesOf(e, cat, vendor) {
+  var v = String(vendor || '').trim(), out = []; if (!v) return out;
+  (e.items || []).forEach(function (i) {
+    if (!i || i.src === '電腦' || canonCat(i.category) !== canonCat(cat)) return;
+    var ls = dlLinesOf(i), tmp = { vendor: dlIV(i), lines: ls };
+    ls.forEach(function (l, k) { if (String(l.text || '').trim() && (dlLV(l) || dlIV(i).trim()) === v) out.push([i.category, dlLineFull(tmp, k)]); });
+  });
+  return out;
+}
 /**
  * 會計資料來了自動對上（App 的 DayLog.resolveWaits；規則照使用者 2026-11-30 看過的確認圖）：等的那一家，電腦傳來的資料裡——
  *  只有一行 → 照片改成那個大項、那一行（就算會計把它分在別的大項），這一家不用再等；
@@ -8074,7 +8084,8 @@ function dlPcLinesOf(e, vendor) {
 function dlResolveWaits(e) {
   var ws = (e.waits || []).filter(function (w) { return w && String(w.vendor || '').trim(); }), left = [], done = [];
   ws.forEach(function (w) {
-    var v = String(w.vendor).trim(), hits = dlPcLinesOf(e, v);
+    // 會計資料（電腦傳來的）有這一家，或是自己已經在等的那個大項把這一家的內容寫上去了（使用者 2026-11-30「第一張如果有輸入內容…」）
+    var v = String(w.vendor).trim(), hits = dlPcLinesOf(e, v).concat(dlOwnLinesOf(e, w.cat, v));
     if (!hits.length) { left.push(w); return; }
     var mine = dlWaitPhotos(e, v);
     if (hits.length === 1) mine.forEach(function (p) { p.category = hits[0][0]; p.line = hits[0][1]; delete p.vendor; });
@@ -8152,7 +8163,15 @@ function dlPendingCard(dl) {
 }
 /** 大項頁最下面「📌 只知道這家有進場」（App 的 WaitVendorsCard；使用者 2026-11-30）：先記廠商、幫這一家拍照；一家一格 */
 function dlWaitCard(dl, c) {
-  var e = dl.e, ws = dlWaitsOf(e, c), kv = dlOwnKind('vendors', c, dl.site);
+  var e = dl.e, all = dlWaitsOf(e, c), kv = dlOwnKind('vendors', c, dl.site);
+  // 上面那幾行選的廠商、已經寫了內容的那幾家（使用者 2026-11-30 兩組截圖；App 0.9.161 一樣）：
+  //  ①「選擇宜城第二張就只會有宜城」＝這張卡只列上面選的那一家；②「第一張如果有輸入內容，第二張就不要有紅色圈起來的」＝
+  //  那一家上面已經寫了內容，就不列、已經記的那一格也不顯示（離開這一頁時自己拿掉、照片跟到那一行）；都沒得列＝整張卡不出現
+  var lines = (dl.cur && dl.cur.category === c && dl.cur.lines) || [], vOf = function (l) { return String(l.vendor == null ? '' : l.vendor).trim(); };
+  var picked = uniq(lines.map(vOf).filter(Boolean)), written = uniq(lines.filter(function (l) { return String(l.text || '').trim(); }).map(vOf).filter(Boolean));
+  var ws = all.filter(function (v) { return written.indexOf(v) < 0; });
+  var offer = picked.filter(function (v) { return written.indexOf(v) < 0 && all.indexOf(v) < 0; });
+  if (picked.length && !ws.length && !offer.length) return '';
   var h = '<div class="card" style="background:#FFF8EE"><b style="font-size:16px">📌 只知道這家有進場（內容、工數等會計資料）</b>' +
     '<div class="note" style="margin-top:2px">先記廠商、拍照就好。會計資料（Excel 讀取日報表）傳來以後，同一天同一家會自動對上，照片跟著過去；還沒對上以前不會寫進 Excel。</div>';
   ws.forEach(function (v) {
@@ -8163,7 +8182,14 @@ function dlWaitCard(dl, c) {
     h += '<div class="sub" style="margin-top:8px">📷 這一家的照片（' + ps.length + ' 張）</div>' +
       '<div class="row2" style="margin-top:4px"><button class="ghost wait" data-act="dlwcam" data-v="' + esc(v) + '">📷 拍照</button><button class="ghost wait" data-act="dlwpick" data-v="' + esc(v) + '">🖼 相簿</button></div></div>';
   });
-  // 再記一家：這個大項的廠商清單（已經在等的不列）；清單裡沒有的自己打
+  // 再記一家。上面那幾行選了廠商＝只列那幾家、不放「自己打」那一格（使用者 2026-11-30 截圖圈廠商「宜城」和這張卡：
+  // 「選擇宜城第二張就只會有宜城」；App 0.9.161 一樣）；上面都沒選＝照舊列這個大項的整排廠商（已經在等的不列）＋自己打
+  if (picked.length) {
+    var mine = offer;
+    if (mine.length) h += '<div class="sub" style="margin:10px 0 4px">' + (ws.length ? '再記一家（上面選的）：' : '點一下就先記下來（上面選哪一家，這裡就是哪一家）：') + '</div>' +
+      '<div class="chips">' + mine.map(function (v) { return '<button class="chip small" data-act="dlwadd" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>';
+    return h + '<div class="note" style="margin-top:8px">要記別家：先在上面那一行的「廠商」選那一家。</div></div>';
+  }
   var rest = dlKindList(dl.lists, kv).filter(function (v) { v = String(v || '').trim(); return v && ws.indexOf(v) < 0; });
   h += '<div class="sub" style="margin:10px 0 4px">' + (ws.length ? '再記一家：' : '點一家就先記下來：') + '</div>';
   if (rest.length) h += '<div class="chips">' + rest.map(function (v) { return '<button class="chip small" data-act="dlwadd" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>';
@@ -8321,7 +8347,7 @@ function dlItemPage(dl) {
     return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button>' + (p.line ? '<div class="gl">' + esc(p.line) + '</div>' : '') + '</div>';
   }).join('') + '</div>';
   h += '<div class="row2" style="margin-top:10px"><button class="ghost" style="margin:0" data-act="dlcamc" data-v="' + esc(c) + '">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickc" data-v="' + esc(c) + '">🖼 相簿</button></div></div>';
-  h += dlWaitCard(dl, c);   // 📌 只知道這家有進場（等會計資料；11/30i 網頁也能記）
+  h += '<div id="dlwaitwrap">' + dlWaitCard(dl, c) + '</div>';   // 📌 只知道這家有進場（等會計資料；11/30i 網頁也能記）
   return h + '</div>';
 }
 /** 畫面第 k 行存檔後的全文（有內容的行才有行號；廠商不是柏捷不帶工人） */
@@ -8480,6 +8506,8 @@ function dlCloseItem(dl) {
   var clean = dlCopy(it); clean.lines = clean.lines.filter(function (l, k) { return String(l.text || '').trim() || +l.people > 0 || k < 3; });
   dl.e.items = dlFilled(clean) ? rest.concat([clean]) : rest;
   dl.open = ''; dl.cur = null; dl.two = false;
+  // 等會計資料的那一家，這次自己把內容寫上去了：不用再等，照片跟到那一行（使用者 2026-11-30；App saveItem 一樣）
+  if (dlResolveWaits(dl.e).length) dl.dirty = true;
 }
 ACT.dlauth = function () { dLogin(function () { dlLoad(); }); };
 ACT.dlreload = function () { dLogin(function () { dlLoad(); }); };
@@ -9595,6 +9623,8 @@ document.addEventListener('input', function (ev) {
   if (dl.cur && dl.view === 'item') {   // 每一行下面那一條、合計跟著換
     document.querySelectorAll('[data-lsum]').forEach(function (el) { el.textContent = dlLineSum(dl.cur, +el.getAttribute('data-lsum')); });
     var tt = document.getElementById('dltot'); if (tt) tt.textContent = dlTotalText(dl.cur);
+    // 最下面「只知道這家有進場」那張卡跟著上面選的廠商、寫的內容換（不重畫整頁，打字的地方不會跳掉）
+    var ww = document.getElementById('dlwaitwrap'); if (ww && (k.indexOf('il.') === 0 || k.indexOf('lv.') === 0)) ww.innerHTML = dlWaitCard(dl, dl.open);
   }
   dlTouch();
 });
