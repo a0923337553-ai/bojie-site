@@ -490,6 +490,32 @@ img[data-cap] { cursor:zoom-in; }
 .cfg .cflab { display:block; margin:0 0 2px; }
 .cfg .cf { display:block; width:100%; box-sizing:border-box; text-align:left; margin-top:4px; padding:6px 10px; font-size:14px; }
 .cfadd3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }   /* ＋ 報價單｜＋ 圖說｜＋ 資料夾：三格一樣大 */
+/* 報價明細（11/30p）：寬的畫成表（品名｜數量｜單位｜單價｜金額），窄的（手機）一筆兩行 */
+.qd { display:block; margin-top:8px; border:1px solid #D5DEE6; border-radius:10px; background:#F8FBFC; padding:8px 10px; cursor:default; }
+.qdh { display:flex; justify-content:space-between; align-items:center; font-size:13.5px; }
+.qdt { color:var(--purple); font-size:14.5px; }
+.qdf { display:block; font-size:12px; color:#6B7C8C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.qdr { display:grid; grid-template-columns:1fr 64px 48px 88px 96px; gap:0 6px; align-items:center; padding:5px 6px; border-top:1px solid #D5DEE6; font-size:14px; }
+.qdr .qq, .qdr .qp, .qdr .qa { text-align:right; }
+.qdr .qu { text-align:center; }
+.qdr .qa { font-weight:bold; }
+.qdr .qp.txt { font-size:12px; color:#6B7C8C; }
+.qdr small { display:none; font-size:12.5px; color:#6B7C8C; font-weight:normal; }
+.qdr.on { background:#E3F6F4; font-weight:bold; }
+.qdr.qdhead { margin-top:6px; background:#EEF2F6; border-top:0; font-size:12.5px; font-weight:bold; color:#6B7C8C; }
+.qdsec { display:block; padding:5px 6px; border-top:1px solid #D5DEE6; font-size:13px; font-weight:bold; color:#1C5D99; }
+.qdnote, .qdok, .qdpick { display:block; font-size:12.5px; margin-top:5px; color:#6B7C8C; line-height:1.4; }
+.qdok { color:#15804F; }
+.qdpick { color:var(--purple); font-weight:bold; font-size:13px; }
+.qddiff { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px; color:#C2620C; line-height:1.4; }
+.qddiff > span { flex:1; }
+.qdmore { display:block; width:100%; border:0; background:none; color:#1C5D99; font-weight:bold; font-size:13.5px; padding:5px 0; margin-top:2px; }
+@media (max-width:560px) {
+  .qdr { grid-template-columns:1fr auto; }
+  .qdr .qq, .qdr .qu, .qdr .qp { display:none; }
+  .qdr small { display:block; }
+  .qdr.qdhead { display:none; }
+}
 .cfadd3 .cfup { border-style:solid; padding:6px 0; text-align:center; white-space:nowrap; }
 .item.cfdrop { outline:3px dashed #1C5D99; outline-offset:-3px; background:#EEF4FB; }
 .cfrow { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #EDF0F4; font-size:14.5px; }
@@ -525,7 +551,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30o';
+var WEB_VERSION = '11/30p';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2831,10 +2857,12 @@ function cBodyHtml() {
       var inner = '<span class="grow">' + esc(c.name) + (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + '</span>';
       var wide = '<span class="cfwide">' + (ed ? cfChips(c) : cfViewChips(c)) + '</span>';   // 檔案那一塊：整張卡片的寬度（11/30n）
       if (!ed) { h += '<div class="item" style="flex-wrap:wrap">' + inner + wide + '</div>'; return; }
-      h += '<div class="item" style="cursor:pointer;flex-wrap:wrap" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' + inner +
-        '<button class="cmark" data-act="cmark" data-v="' + esc(c.id) + '">標成已發包</button>' + wide + '</div>';
+      // 往左滑出現「刪除」（11/30p，使用者 2026-11-30 圈工項那張卡片「往左滑可以有刪除按鈕」；跟 App 0.9.168 一樣，按了再問一次）
+      h += '<div class="swp"><button class="swdel" data-act="cswdel" data-v="' + esc(c.id) + '">刪除</button>' +
+        '<div class="item" style="cursor:pointer;flex-wrap:wrap" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' + inner +
+        '<button class="cmark" data-act="cmark" data-v="' + esc(c.id) + '">標成已發包</button>' + wide + '</div></div>';
     });
-    if (ed) h += '<div class="note" style="margin-top:4px">點工項可以改名稱或刪掉；按「標成已發包」填廠商、日期' + (o.money ? '、金額' : '') + '。' + cfNote() + '</div>';
+    if (ed) h += '<div class="note" style="margin-top:4px">點工項可以改名稱；往左滑可以刪掉；按「標成已發包」填廠商、日期' + (o.money ? '、金額' : '') + '。' + cfNote() + '</div>';
   } else {
     if (!done.length) h += '<div class="card sub" style="font-size:15px">' + (key ? '已發包的沒有「' + esc(key) + '」；看「未發包」那一邊。' : '還沒有已發包的工項。') + '</div>';
     else if (showMoney && !key) {
@@ -2849,13 +2877,14 @@ function cBodyHtml() {
       var unitLine = showMoney && c.unitPrice != null ? '<span style="display:block;font-size:13.5px;color:var(--purple)">單價 NT$ ' + cNum(c.unitPrice) + ' / ' + esc(c.unit || '單位') +
           (c.qty != null ? ' × ' + cNum(c.qty) + ' ' + esc(c.unit || '') : '（實作數量還沒填）') + '</span>'
         : (!showMoney && c.qty != null ? '<span style="display:block;font-size:13.5px">數量 ' + cNum(c.qty) + ' ' + esc(c.unit || '') + '</span>' : '');
-      h += '<div class="item" style="flex-wrap:wrap' + (ed ? ';cursor:pointer" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '"' : '"') + '><span class="grow"><b style="display:block"><span style="color:var(--green)">✓ </span>' + esc(c.name) + '</b>' +
+      h += (ed ? '<div class="swp"><button class="swdel" data-act="cswdel" data-v="' + esc(c.id) + '">刪除</button>' : '') +
+        '<div class="item" style="flex-wrap:wrap' + (ed ? ';cursor:pointer" data-act="cedit" data-v="' + esc(c.id) + '" data-cid="' + esc(c.id) + '"' : '"') + '><span class="grow"><b style="display:block"><span style="color:var(--green)">✓ </span>' + esc(c.name) + '</b>' +
         '<span style="display:block;font-size:14px">' + esc([c.vendor || '（沒填廠商）', dateOf(c.date) ? rocDate(c.date) : ''].filter(Boolean).join(' ・ ')) + '</span>' + unitLine +
         (c.note ? '<span class="sub" style="display:block">' + esc(c.note) + '</span>' : '') + '</span>' +
         (showMoney ? (c.amount != null ? '<b style="color:var(--purple);font-size:15px;white-space:nowrap">NT$ ' + money(c.amount) + '</b>' : '<span class="sub">' + (c.unitPrice != null ? '數量未填' : '金額未填') + '</span>') : '') +
-        (ed ? '<span class="arrow">›</span>' : '') + '<span class="cfwide">' + (ed ? cfChips(c) : cfViewChips(c)) + '</span></div>';   // 檔案那一塊：整張卡片的寬度（11/30n）
+        (ed ? '<span class="arrow">›</span>' : '') + '<span class="cfwide">' + (ed ? cfChips(c) : cfViewChips(c)) + '</span></div>' + (ed ? '</div>' : '');   // 檔案那一塊：整張卡片的寬度（11/30n）
     });
-    if (ed && done.length) h += '<div class="note" style="margin-top:4px">點工項可以改廠商、日期' + (o.money ? '、金額（總價或單價）' : '') + '，或退回未發包。' + cfNote() + '</div>';
+    if (ed && done.length) h += '<div class="note" style="margin-top:4px">點工項可以改廠商、日期' + (o.money ? '、金額（總價或單價）' : '') + '，或退回未發包；往左滑可以刪掉。' + cfNote() + '</div>';
   }
   var hasView = !ed && o.cfiles && (o.cfiles[site] || []).length;
   return h + (ed ? '' : '<div class="note" style="margin-top:4px">' + (hasView ? '📎 工項下面的檔案點了打開看。' : '') + '只有開發者可以修改發包。</div>');
@@ -3010,6 +3039,7 @@ function contractModal(m) {
         '<div id="mcunitnote" style="font-size:14px;margin-top:6px;color:var(--purple);font-weight:bold">' + esc(cUnitNote(m)) + '</div>';
     }
   }
+  if (m.done && m.money && m.qdNote) h += '<div style="font-size:12.5px;margin-top:6px;color:#15804F">🔢 ' + esc(m.qdNote) + '</div>';
   h += '<div class="label" style="margin-top:10px">備註（可以空著）</div><textarea data-f="m.note" maxlength="200">' + esc(m.note) + '</textarea>';
   var p = contractProblem(m);
   if (p) h += '<div style="color:var(--warn);font-size:13.5px;margin-top:6px">' + esc(p) + '</div>';
@@ -3034,7 +3064,19 @@ ACT.cadd = function () {
   cOpen({ id: '', name: '', order: all.reduce(function (a, x) { return Math.max(a, x.order || 0); }, 0) + 1 }, true, false);
 };
 ACT.cedit = function (id) { var c = cFind(id); if (c) cOpen(c, false, !!c.done); };
-ACT.cmark = function (id) { var c = cFind(id); if (c) cOpen(c, false, true); };   // 標成已發包：直接打開填廠商、日期
+ACT.cmark = function (id) {   // 標成已發包：直接打開填廠商、日期
+  var c = cFind(id); if (!c) return;
+  cOpen(c, false, true);
+  // 有報價明細（只有一份）、他還沒填過：金額／單價先填好，他看過按確定（11/30p）
+  var m = S.modal, live = qdLive(c.id), fl = m && m.money && qdBlank(c) && live.length === 1 ? qdFill(live[0].d) : null;
+  if (!fl) return;
+  if (fl.unitPrice != null) { m.unitMode = true; m.price = cNum(fl.unitPrice); m.unit = fl.unit; m.qty = fl.qty != null ? cNum(fl.qty) : ''; }
+  else { m.unitMode = false; m.amount = money(fl.amount); }
+  m.qdNote = '已照報價明細先填好（' + qdFillText(fl) + '），可以改。';
+  renderModal();
+};
+// 往左滑 → 按「刪除」：跟工項視窗裡的「刪除這個工項」同一個，再問一次
+ACT.cswdel = function (id) { var c = cFind(id); if (!c) return; swShut(null); cOpen(c, false, !!c.done); S.modal.ask = true; renderModal(); };
 ACT.mcdone = function (v) { var m = S.modal; if (!m) return; m.done = v === '1'; renderModal(); };
 ACT.mcvendor = function (v) { var m = S.modal; if (!m) return; m.vendor = v; renderModal(); };
 ACT.mcunit = function (v) { var m = S.modal; if (!m) return; m.unitMode = v === '1'; renderModal(); };
@@ -3076,11 +3118,14 @@ ACT.mcdel = function () {
   var m = S.modal; if (!m || m.busy) return;
   // 這個工項的報價單、合約一起丟垃圾桶（30 天內救得回來）
   var ids = cfOf(m.c.id).map(function (f) { return f.id; });
-  cCommit(Object.assign({}, m.c, { deleted: true }), '🗑 已刪掉「' + m.c.name + '」' + (ids.length ? '（' + ids.length + ' 個檔案丟進雲端垃圾桶）' : ''), ids.length ? function () {
-    Promise.all(ids.map(function (id) { return dTrash(id).catch(function () { }); })).then(function () { cfLoad(true); });
+  // 跟著那些報價單的明細檔也一起丟（不算在「幾個檔案」裡）
+  var side = ((S.cfile.site === S.site && S.cfile.side) || []).filter(function (s) { return s.cid === m.c.id; }).map(function (s) { return s.id; });
+  cCommit(Object.assign({}, m.c, { deleted: true }), '🗑 已刪掉「' + m.c.name + '」' + (ids.length ? '（' + ids.length + ' 個檔案丟進雲端垃圾桶）' : ''), ids.length || side.length ? function () {
+    Promise.all(ids.concat(side).map(function (id) { return dTrash(id).catch(function () { }); })).then(function () { cfLoad(true); });
   } : null);
 };
 cfActs();
+qdActs();
 }
 
 // ---------- 發包的報價單、合約檔案（使用者 2026-11-14「我想新增電腦可以上傳 pdf 的功能」「或是報價單」） ----------
@@ -3102,6 +3147,7 @@ function cfDirProblem(name) {
   var n = String(name || '').trim();
   if (!n) return '先打資料夾的名字';
   if (n === '報價單' || n === '圖說') return '「' + n + '」本來就有了，直接按工項下面的「＋ ' + n + '」';
+  if (n === QD_DIR) return '「' + n + '」是放 Excel 報價明細用的，換一個名字';
   if (n.length > 20) return '名字太長（最多 20 個字）';
   if (/[\\\/:*?"<>|]/.test(n)) return '名字不能有 \\ / : * ? " < > |';
   return '';
@@ -3222,10 +3268,167 @@ function cfSlimPdf(f, onPage) {
     try { return new File([out], f.name, { type: 'application/pdf' }); } catch (e) { try { out.name = f.name; } catch (e2) { } return out; }
   }).catch(function () { return f; });
 }
+// ---------- 報價明細（11/30p；使用者 2026-11-30「excel匯出的pdf如何做到可以讀取裡面的資料轉換成數量單位價格」→ 看圖回「好」；跟 App 0.9.168 同一套） ----------
+// Excel「傳到App發包」匯出 PDF 的同時把那幾張表的格子抄下來（不認 PDF 上的字），存成 <PDF 檔名>.json 放在 發包檔案/<工地>/報價明細/；
+// properties：cid＝工項、for＝跟著哪一份 PDF、pick＝設成比價用單價的那一列。收件服務不讀這個資料夾 → 只有開發者看得到。
+// 很多列：金額帶合計，點一列＝設成比價用的單價（手機的發包彙整拿來比）；只有一列：單價、單位、數量一起帶。他填過的不蓋，按了才換。
+var QD_DIR = '報價明細', QD_CACHE = {};
+function qdNum(v) { return v == null || v === '' || !isFinite(Number(v)) ? null : Number(v); }
+function qdMake(o, f) {
+  var rows = ((o && o.rows) || []).map(function (r) {
+    return r.h != null ? { head: true, name: String(r.h) }
+      : { name: String(r.n || ''), qty: qdNum(r.q), unit: String(r.u || ''), price: qdNum(r.p), priceText: String(r.pt || ''), amount: qdNum(r.a), note: String(r.m || '') };
+  });
+  var pick = parseInt(f.pick, 10);
+  return { id: f.id, modified: f.modifiedTime || '', cid: f.cid, forId: f.forId || '', pdf: (o && o.pdf) || String(f.name || '').replace(/\.json$/i, ''), rows: rows,
+    total: Math.round(Number(o && o.total) || 0), more: Number(o && o.more) || 0, pick: isNaN(pick) ? -1 : pick, count: rows.filter(function (r) { return !r.head; }).length };
+}
+/** 是不是這個檔案的明細：照 PDF 的編號認；電腦沒記到編號的照檔名 */
+function qdIsFor(d, f) { return d.forId ? d.forId === f.id : d.pdf === f.name; }
+/** 這個工項還有效的明細（那份 PDF 還在、有讀到項目；一份 PDF 一份，重複的留新的）：[{ f, d }] */
+function qdLive(cid) {
+  var st = S.cfile, ds = (st.site === S.site && st.details) || [], out = [];
+  cfOf(cid).forEach(function (f) {
+    var best = null;
+    ds.forEach(function (d) { if (d.cid === cid && d.count > 0 && qdIsFor(d, f) && (!best || cmp(d.modified, best.modified) > 0)) best = d; });
+    if (best) out.push({ f: f, d: best });
+  });
+  return out;
+}
+/** 單位寫法跟 App 一樣（發包彙整同一個單位才排在一起比）：㎡、M2 → m²；㎥、M3 → m³；M、公尺 → m */
+function qdNormUnit(u) {
+  var k = String(u || '').replace(/[\s　]+/g, ''), l = k.toLowerCase();
+  if (['㎡', 'm2', 'm²', 'm^2', '平方公尺', '平方米', '平米'].indexOf(l) >= 0) return 'm²';
+  if (['㎥', 'm3', 'm³', 'm^3', '立方公尺', '立方米', '立米'].indexOf(l) >= 0) return 'm³';
+  if (['m', 'ｍ', '公尺', '米'].indexOf(l) >= 0) return 'm';
+  return k;
+}
+function qdPicked(d) { var r = d.rows[d.pick]; return r && !r.head && r.price != null ? r : null; }
+/** 要帶進工項的：只有一列（有單價和單位）＝單價＋單位＋數量，金額＝單價×數量；很多列＝合計；沒有可以帶的＝null */
+function qdFill(d) {
+  if (!d || !d.count) return null;
+  var items = d.rows.filter(function (r) { return !r.head; }), s = items.length === 1 && items[0].price != null && String(items[0].unit).trim() ? items[0] : null;
+  if (s) return { amount: s.qty != null ? Math.round(s.price * s.qty) : null, unitPrice: s.price, unit: qdNormUnit(s.unit), qty: s.qty };
+  return d.total > 0 ? { amount: d.total, unitPrice: null, unit: '', qty: null } : null;
+}
+function qdFillText(f) { return f.unitPrice != null ? '單價 ' + cNum(f.unitPrice) + ' / ' + f.unit + (f.amount != null ? '（金額 ' + money(f.amount) + '）' : '') : '合計 ' + money(f.amount || 0); }
+function qdBlank(c) { return c.amount == null && c.unitPrice == null; }
+function qdSame(c, f) {
+  var n = function (v) { return v == null ? null : Number(v); };
+  return f.unitPrice != null ? n(c.unitPrice) === f.unitPrice && (c.unit || '') === f.unit && n(c.qty) === f.qty : c.unitPrice == null && n(c.amount) === f.amount;
+}
+function qdApply(c, f) {
+  var x = Object.assign({}, c); delete x.unitPrice; delete x.unit; delete x.qty;
+  x.amount = f.amount;
+  if (f.unitPrice != null) { x.unitPrice = f.unitPrice; x.unit = f.unit; if (f.qty != null) x.qty = f.qty; }
+  return x;
+}
+/** 工項下面的一塊明細：寬的畫成表（品名｜數量｜單位｜單價｜金額），窄的（手機）一筆兩行。multi＝這個工項有兩份以上（寫是哪一份）；uniq＝只有這一份 */
+function qdBlock(c, f, d, multi, uniq) {
+  var showAll = !!(S.qdAll && S.qdAll[d.id]), rows = d.rows, many = rows.length > 8, canPick = d.count > 1;
+  var h = '<span class="qd"><span class="qdh"><b>🔢 報價明細（' + d.count + ' 列）</b>' + (d.total > 0 ? '<b class="qdt">合計 ' + money(d.total) + '</b>' : '') + '</span>';
+  if (multi) h += '<span class="qdf">' + esc(cfBase(f.name)) + '</span>';
+  h += '<span class="qdr qdhead"><span>品名</span><span class="qq">數量</span><span class="qu">單位</span><span class="qp">單價</span><span class="qa">金額</span></span>';
+  (many && !showAll ? rows.slice(0, 6) : rows).forEach(function (r, i) {
+    if (r.head) { h += '<span class="qdsec">' + esc(r.name) + '</span>'; return; }
+    var on = i === d.pick && r.price != null, price = r.price != null ? cNum(r.price) : esc(r.priceText), amt = r.amount != null ? cNum(r.amount) : '';
+    var sub = [((r.qty != null ? cNum(r.qty) : '') + (r.unit ? ' ' + esc(r.unit) : '')).trim(), r.price != null ? '× ' + price : price].filter(Boolean).join(' ');
+    h += '<span class="qdr' + (on ? ' on' : '') + '"' + (canPick && r.price != null ? ' data-act="qdpick" data-v="' + esc(d.id + '|' + i) + '" style="cursor:pointer"' : '') + '>' +
+      '<span class="qn">' + (on ? '★ ' : '') + esc(r.name) + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
+      '<span class="qq">' + (r.qty != null ? cNum(r.qty) : '') + '</span><span class="qu">' + esc(r.unit) + '</span><span class="qp' + (r.price == null ? ' txt' : '') + '">' + price + '</span><span class="qa">' + amt + '</span></span>';
+  });
+  if (many) h += '<button class="qdmore" data-act="qdall" data-v="' + esc(d.id) + '">' + (showAll ? '收起來 ▴' : '看全部 ' + rows.length + ' 列 ▾') + '</button>';
+  if (d.more > 0) h += '<span class="qdnote">後面還有 ' + d.more + ' 列沒列出來（打開 PDF 看）。</span>';
+  var p = qdPicked(d);
+  if (p) h += '<span class="qdpick">比價用單價：' + cNum(p.price) + ' / ' + esc(p.unit || '單位') + '（' + esc(p.name) + '）</span>';
+  else if (canPick) h += '<span class="qdnote">想拿某一列跟別的工地比：點那一列設成「比價用的單價」（再點一次取消）。</span>';
+  var fl = qdFill(d);
+  if (fl) {
+    if (!c.done) { if (uniq) h += '<span class="qdnote">按「標成已發包」會先幫你填好：' + esc(qdFillText(fl)) + '</span>'; }
+    else if (qdSame(c, fl)) h += '<span class="qdok">✓ 已帶進這個工項：' + esc(qdFillText(fl)) + '</span>';
+    else h += '<span class="qddiff"><span>' + (qdBlank(c) ? '這個工項還沒填金額。' : '跟這個工項現在填的不一樣。') + '這份：' + esc(qdFillText(fl)) + '</span>' +
+      '<button class="cmark" data-act="qduse" data-v="' + esc(c.id + '|' + d.id) + '">' + (qdBlank(c) ? '帶入這份' : '換成這份') + '</button></span>';
+  }
+  return h + '</span>';
+}
+/** 讀明細檔的內容（沒改過的不再下載）→ 畫出來；已發包、還沒填金額、只有一份明細的自動帶 */
+function qdLoad(st) {
+  var side = st.side || [];
+  if (!side.length) { st.details = []; return; }
+  Promise.all(side.map(function (f) {
+    var key = f.id + '|' + f.modifiedTime;
+    if (QD_CACHE[key]) return qdMake(QD_CACHE[key], f);
+    return dText(f.id).then(function (t) { var o = JSON.parse(t); QD_CACHE[key] = o; return qdMake(o, f); }).catch(function () { return null; });
+  })).then(function (ds) {
+    if (S.cfile !== st) return;
+    st.details = ds.filter(Boolean);
+    renderSoft(); if (S.modal && S.modal.type === 'contract') renderModal();
+    qdAuto(st);
+  });
+}
+/** 存一個工項（照報價明細帶金額／單價）：跟工項視窗按「確定」一樣先抓雲端最新的再合 */
+function qdSaveItem(site, item, okMsg) {
+  return cSave(site, item).then(function (items) {
+    if (S.office && S.office.books) S.office.books[site] = items;
+    webPing('contract', site, item.name + (item.done ? ' 已發包' + (item.vendor ? '（' + item.vendor + '）' : '') : ' 未發包'));
+    S.contractMsg = okMsg; render();
+  });
+}
+/** 自動帶（不問）：已發包、金額單價都還沒填、只有一份有明細的報價單。同一份明細只帶一次（記在這台）：他後來自己清掉就不再塞回去 */
+function qdAuto(st) {
+  var site = st.site, o = S.office; if (!o || !o.money || !o.books || S.site !== site || !isOwner()) return;
+  var seen = {}; try { seen = JSON.parse(localStorage.getItem('bojie.qdauto') || '{}') || {}; } catch (e) { }
+  var jobs = [];
+  contractBook(o.books[site]).done.forEach(function (c) {
+    if (!qdBlank(c)) return;
+    var live = qdLive(c.id); if (live.length !== 1) return;
+    var d = live[0].d, fl = qdFill(d); if (!fl) return;
+    var key = d.id + ':' + d.total + ':' + d.count; if (seen[key]) return;
+    seen[key] = 1; jobs.push({ c: c, fl: fl });
+  });
+  if (!jobs.length) return;
+  try { localStorage.setItem('bojie.qdauto', JSON.stringify(seen)); } catch (e) { }
+  var one = function (i) {
+    if (i >= jobs.length) return;
+    var nx = function () { one(i + 1); };
+    qdSaveItem(site, qdApply(jobs[i].c, jobs[i].fl), '🔢 「' + jobs[i].c.name + '」照報價明細帶入：' + qdFillText(jobs[i].fl)).then(nx, nx);
+  };
+  one(0);
+}
+function qdActs() {
+  ACT.qdall = function (id) { S.qdAll = S.qdAll || {}; S.qdAll[id] = !S.qdAll[id]; renderSoft(); };
+  // 「換成這份／帶入這份」：他按了才改工項的金額／單價
+  ACT.qduse = function (v) {
+    v = String(v || ''); var i = v.indexOf('|'), c = cFind(v.slice(0, i)), d = (S.cfile.details || []).filter(function (x) { return x.id === v.slice(i + 1); })[0];
+    var fl = qdFill(d), site = S.site; if (!c || !fl || S.qdBusy || S.cfile.site !== site) return;
+    S.qdBusy = true; S.contractMsg = '存到雲端…'; render();
+    var fin = function (msg) { S.qdBusy = false; if (msg) { S.contractMsg = msg; render(); } };
+    dLogin(function () {
+      qdSaveItem(site, qdApply(c, fl), '✅ 「' + c.name + '」照報價明細改成：' + qdFillText(fl) + '。摺疊機同步後就看得到。').then(function () { fin(''); }, function (e) { fin(dlErrText(e) + '。再按一次。'); });
+    }, fin);
+  };
+  // 點一列＝設成比價用的單價（再點一次取消）：記在那個明細檔上
+  ACT.qdpick = function (v) {
+    v = String(v || ''); var i = v.lastIndexOf('|'), id = v.slice(0, i), row = parseInt(v.slice(i + 1), 10);
+    var d = (S.cfile.details || []).filter(function (x) { return x.id === id; })[0]; if (!d || S.qdBusy) return;
+    var r = d.rows[row]; if (!r || r.head || r.price == null) return;
+    var old = d.pick, to = old === row ? -1 : row;
+    d.pick = to; S.qdBusy = true;
+    S.contractMsg = to < 0 ? '取消比價用的單價（' + r.name + '）。' : '「' + r.name + '」設成比價用的單價：' + cNum(r.price) + ' / ' + (r.unit || '單位') + '。手機的發包彙整會拿它跟別的工地比；發包金額不變。再點一次取消。';
+    render();
+    var fail = function (msg) { S.qdBusy = false; d.pick = old; S.contractMsg = '比價用的單價沒有記到雲端：' + msg; render(); };
+    dLogin(function () {
+      dJSON('PATCH', '/drive/v3/files/' + encodeURIComponent(id) + '?fields=id', JSON.stringify({ properties: { pick: to >= 0 ? String(to) : '-' } }), 'application/json; charset=UTF-8')
+        .then(function () { S.qdBusy = false; }).catch(function (e) { fail(dlErrText(e)); });
+    }, fail);
+  };
+}
 function cfChips(c) {
   var st = S.cfile, ready = st.site === S.site && !!st.list, fs = cfOf(c.id);
-  var h = cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing' && !cfIsDir(f.kind); }), 'cfopen') +
-    cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfopen');
+  var h = cfGroup('💰 報價單', fs.filter(function (f) { return f.kind !== 'drawing' && !cfIsDir(f.kind); }), 'cfopen');
+  // 報價明細：跟著那一份 PDF；兩份以上才寫是哪一份
+  if (S.office && S.office.money) { var lv = qdLive(c.id); lv.forEach(function (x) { h += qdBlock(c, x.f, x.d, lv.length > 1, lv.length === 1); }); }
+  h += cfGroup('📐 圖說', fs.filter(function (f) { return f.kind === 'drawing'; }), 'cfopen');
   // 自己加的資料夾：這個工項有檔案的才列。已經有的要再放檔案：按「＋ 資料夾」點那個名字
   cfDirs(fs).forEach(function (d) { h += cfGroup('📁 ' + esc(d), fs.filter(function (f) { return f.kind === CF_DIR + d; }), 'cfopen'); });
   // 最下面一排一樣大的三格
@@ -3240,7 +3443,7 @@ function cfViewChips(c) {
 }
 function cfNote() {
   return '<br>📎「＋ 報價單」「＋ 圖說」放 PDF 或照片' + (matchMedia('(hover:hover)').matches ? '（也可以把檔案直接拖到工項上，先放報價單）' : '') +
-    '；報價單也可以從 Excel 的「傳到App發包」傳。「＋ 資料夾」可以自己加別的資料夾（已經有的再放檔案也是按它、點那個名字）。點工項可以把檔案搬到別的資料夾或刪掉。照片、PDF 太大會自動縮小再傳。' +
+    '；報價單也可以從 Excel 的「傳到App發包」傳（表裡的數量、單位、單價會一起帶上來）。「＋ 資料夾」可以自己加別的資料夾（已經有的再放檔案也是按它、點那個名字）。點工項可以把檔案搬到別的資料夾或刪掉。照片、PDF 太大會自動縮小再傳。' +
     '<br>報價單：只有你和老闆看得到；圖說：老闆、主任、公司都看得到；自己加的資料夾：只有你看得到。';
 }/** 讀這個工地的檔案清單（要雲端鑰匙：先跟收件服務拿摺疊機交的，沒有才要按「連上」） */
 function cfLoad(force) {
@@ -3271,9 +3474,13 @@ function cfLoad(force) {
     }).then(function (files) {
       st.loading = false; if (S.cfile !== st) return;
       files.sort(function (a, b) { return cmp(a.createdTime || '', b.createdTime || ''); });
-      st.list = files.map(function (f) { return { id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, size: +f.size || 0,
-        cid: (f.properties || {}).cid || (f.appProperties || {}).cid || '', kind: f._kind, parent: f._parent }; });
+      // 11/30p：「報價明細」資料夾裡的是 Excel 抄上來的明細檔（不是給人看的檔案）→ 另外放 st.side，讀內容畫成表
+      var QK = CF_DIR + QD_DIR, prop = function (f, k) { return (f.properties || {})[k] || (f.appProperties || {})[k] || ''; };
+      st.side = files.filter(function (f) { return f._kind === QK; }).map(function (f) { return { id: f.id, name: f.name, modifiedTime: f.modifiedTime, cid: prop(f, 'cid'), forId: prop(f, 'for'), pick: prop(f, 'pick') }; });
+      st.list = files.filter(function (f) { return f._kind !== QK; }).map(function (f) { return { id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, size: +f.size || 0,
+        cid: prop(f, 'cid'), kind: f._kind, parent: f._parent }; });
       st.err = ''; renderSoft(); if (S.modal && S.modal.type === 'contract') renderModal();
+      qdLoad(st);
     }).catch(function (e) {
       st.loading = false; if (S.cfile !== st) return;
       if (e && e.error === 'DLOGIN') st.need = true; else st.err = dlErrText(e);
@@ -3440,6 +3647,11 @@ function cfDirModal(m) {
     dLogin(function () {
       dTrash(id).then(function () {
         var st = S.cfile; if (st.list) st.list = st.list.filter(function (x) { return x.id !== id; });
+        // 跟著這份 PDF 的報價明細一起丟（11/30p：明細跟著那一份 PDF）
+        if (f) (st.side || []).filter(function (s) { return s.cid === f.cid && (s.forId ? s.forId === id : s.name === f.name + '.json'); }).forEach(function (s) {
+          dTrash(s.id).catch(function () { });
+          st.side = st.side.filter(function (x) { return x.id !== s.id; }); if (st.details) st.details = st.details.filter(function (x) { return x.id !== s.id; });
+        });
         webPing('cfile', st.site);
         if (S.modal !== m) return;
         m.cfBusy = false; m.cfAsk = null; m.err = ''; m.cfMsg = '已刪掉「' + (f ? f.name : '') + '」（雲端垃圾桶 30 天內救得回來）';
