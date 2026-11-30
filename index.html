@@ -440,6 +440,7 @@ img[data-cap] { cursor:zoom-in; }
 .wxhint { margin-top:8px; background:#FFF6EC; color:var(--warn); font-weight:bold; font-size:13.5px; line-height:19px; border-radius:10px; padding:6px 10px; }
 .phrow { display:flex; align-items:center; width:100%; margin-top:8px; border:0; border-radius:8px; background:#FFF6EC; padding:9px 10px; font:inherit; font-size:15px; color:var(--ink); text-align:left; }
 .phrow b { color:var(--navy); font-size:14px; white-space:nowrap; }
+.totbtn { flex:none; border:1.5px solid #0E7C74; border-radius:10px; background:#E3F6F3; color:#0E7C74; font:inherit; font-size:15px; font-weight:800; padding:8px 12px; white-space:nowrap; }
 .pcnote { font-size:13px; color:var(--navy); line-height:18px; background:#EEF3FA; border-radius:10px; padding:8px 10px; margin-bottom:12px; }
 .card.lcard { padding:6px 8px; }
 .lrow { display:flex; align-items:center; gap:4px; width:100%; min-height:46px; border:0; background:none; border-radius:8px; padding:6px; font:inherit; color:var(--ink); text-align:left; }
@@ -511,7 +512,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30f';
+var WEB_VERSION = '11/30g';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2031,7 +2032,7 @@ function renderSite() {
   else h += tile('施工日誌', '每天的日誌、施工人員傳的、照片', '#2F80ED', '📋', 'logs');
   // 施工進度（收件服務第 67 版，使用者 2026-11-23「施工日誌下面新增一個施工進度的按鈕…甘特圖」；開發者、老闆、主任、公司）
   // 11/23e：改名「工項累計」（使用者 2026-11-23「施工進度名稱改成工項累計」…「基礎模板拆除+地梁模板組立算一組」→ A 合併；收件服務第 70 版）
-  // 11/30e：「工項累計」搬進施工日誌最上面那張卡（使用者 2026-11-30「我想把工項累計移到施工日誌裡面」；App 0.9.156 一樣），這裡不放了（totalsRow）
+  // 11/30e：「工項累計」搬進施工日誌最上面那張卡（使用者 2026-11-30「我想把工項累計移到施工日誌裡面」；App 0.9.156 一樣），這裡不放了（totalsBtn）
   // 2026-11-24：改名「施工單」，裡面分資料夾（鋼筋施工單、現況圖、自己建的；收件服務第 73 版）
   h += tile('施工單', '施工圖・鋼筋施工單 ' + sheets + ' 份・結算圖…', '#16A6A0', '📐', 'shub');
   h += tile('混凝土灌漿數量', next ? '下一次 ' + rocDate(pourOf(next).pourDate) + '（' + (pourOf(next).part || '') + '）' + (pourOf(next).m3 ? ' ・ ' + pourOf(next).m3 + ' m³' : '') : pours.length + ' 份', '#F2994A', '🚚', 'pours');
@@ -2062,10 +2063,14 @@ var PGCACHE = {}, PG_NOTE = '樓層打「3」就是 3F，空著＝不分樓層�
 var PG_OTHER = '其他', PG_PARTS = ['柱', '梁', '版', '牆', '樓梯', '鑑界', '建築線', '高程'];
 // 工項累計：只有老闆、開發者（使用者 2026-11-23「這個只有老闆跟開發者看的到」；收件服務第 71 版）
 function hasProgress() { return !!S.s && (S.s.role === '老闆' || S.s.role === '管理者') && Number(S.s.version) >= 71; }
-/** 施工日誌最上面那張卡裡的「📊 工項累計　看累計 ›」（11/30e 從工地頁搬進來；只有老闆、開發者有），樣子跟「這天的照片…看照片 ›」同一種 */
-function totalsRow() {
-  return hasProgress() ? '<button class="phrow" style="background:#E3F6F3" data-act="tile" data-v="progress"><span class="grow"><b style="color:#0E7C74">📊 工項累計</b>' +
-    '<span class="sub" style="font-size:13px;margin-left:8px">每個工項幾天、幾工</span></span><b>看累計 ›</b></button>' : '';
+/** 施工日誌最上面那張卡：工地名稱那幾個字的右手邊放「📊 工項累計 ›」（11/30e 從工地頁搬進來；11/30g 使用者「然後放在施工日誌右手邊」，不再自己佔一整列；只有老闆、開發者有） */
+function totalsBtn() {
+  return hasProgress() ? '<button class="totbtn" data-act="tile" data-v="progress">📊 工項累計 ›</button>' : '';
+}
+/** 最上面那張卡的第一列：左邊 left（工地名稱＋下面的小字），右邊「📊 工項累計 ›」；沒有工項累計的人就只有左邊 */
+function titleRow(left) {
+  var b = totalsBtn();
+  return b ? '<div class="row" style="align-items:center"><div class="grow">' + left + '</div>' + b + '</div>' : left;
 }
 // 11/23e 起沒用到（甘特圖改成工項累計，程式留著）
 function openProgressGantt(from) {
@@ -4125,8 +4130,8 @@ function renderLogsLead() {
   var log = L.log, ws = (L.workers || []).map(effW), open = S.logOpen || {}, key = function (c) { return L.date + '|' + c; };
   var cats = uniq((s.categories && s.categories.length ? s.categories : DEFAULT_CATS).concat(((log && log.items) || []).map(function (x) { return x.category; })).concat(ws.map(function (e) { return e.category; })).map(canonCat));
   // 1. 工地（整個工地的：名稱、📊 工項累計）放最上面；2. 日期＋天氣（只顯示）在下面（B2，使用者 2026-11-30）
-  h += '<div class="dlcols"><div><div class="card"><div class="ttl" style="font-size:18px">' + esc(S.site) + '工程施工日誌</div>' + (S.logBusy ? '<div class="sub">' + esc(S.logBusy) + '</div>' : '') +
-    (!log && !ws.length ? '<div class="sub" style="font-size:14.5px;margin-top:4px">這天沒有日誌。按 ‹ › 看別天。</div>' : '') + totalsRow() + '</div>';
+  h += '<div class="dlcols"><div><div class="card">' + titleRow('<div class="ttl" style="font-size:18px">' + esc(S.site) + '工程施工日誌</div>' + (S.logBusy ? '<div class="sub">' + esc(S.logBusy) + '</div>' : '')) +
+    (!log && !ws.length ? '<div class="sub" style="font-size:14.5px;margin-top:4px">這天沒有日誌。按 ‹ › 看別天。</div>' : '') + '</div>';
   h += '<div class="card"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="logdate" data-v="' + (older || '') + '"' + (older ? '' : ' disabled') + '>‹</button>' +
     '<button class="dldate" data-act="logdates">' + rocDate(L.date) + '（' + weekday(L.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="logdate" data-v="' + (newer || '') + '"' + (newer ? '' : ' disabled') + '>›</button></div></div>';
@@ -8003,7 +8008,7 @@ function renderDlog() {
   // 下面才是這一天的：日期＋天氣 → 這天的照片 → 各大項（iPad、電腦：左右兩欄，這是左邊）
   var uncls = ps.filter(function (p) { return p.category === DL_UNCLS && p.src !== '電腦' && !dlIsWaiting(e, p); }).length;   // 等會計資料那幾家的照片不算
   var state = dl.dirty ? '● 還沒存到雲端' : dl.fileId ? '雲端的這一天' + (e.savedAt ? '・最後存 ' + shortTime(e.savedAt) : '') : '這天雲端還沒有日誌';
-  h += '<div class="dlcols"><div><div class="card"><div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>' + totalsRow() + '</div>';
+  h += '<div class="dlcols"><div><div class="card">' + titleRow('<div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>') + '</div>';
   if (dl.msg) h += '<div class="box" style="font-size:14.5px">' + esc(dl.msg) + '</div>';
   if (dl.err) h += '<div class="err">' + esc(dl.err) + '</div>';
   h += lpCard(dl);   // 匯出 PDF（使用者 2026-11-15 巡查 ⑤a）
