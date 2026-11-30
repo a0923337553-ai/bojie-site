@@ -518,7 +518,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '11/30j';
+var WEB_VERSION = '11/30k';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2056,6 +2056,17 @@ function pourOrder(list) {
   var past = dated.filter(function (d) { return pourOf(d).pourDate < t; }).sort(function (a, b) { return cmp(pourOf(b).pourDate, pourOf(a).pourDate); });
   return next.concat(past, none.sort(function (a, b) { return cmp(b.modified || '', a.modified || ''); }));
 }
+/** 今天、下一次要灌的那一份寫成短短一行（App 的 SheetDoc.pourNextShort）：「今天灌漿（2F）・107.1 m³」「下一次 12/03（2F）・107.1 m³」；沒有要灌的＝''。
+ *  以前是工地頁「混凝土灌漿數量」那一格的小字；11/30k 搬進施工單以後，施工單那一格、資料夾那一列都用這個 */
+function pourNext(list) {
+  var t = todayYmd(), n = pourOrder(list).filter(function (d) { return pourOf(d).pourDate && pourOf(d).pourDate >= t; })[0];
+  if (!n) return '';
+  var p = pourOf(n), d = String(p.pourDate);
+  return (d === t ? '今天灌漿' : '下一次 ' + (+d.slice(5, 7)) + '/' + d.slice(8, 10)) + (p.part ? '（' + p.part + '）' : '') + (p.m3 ? '・' + p.m3 + ' m³' : '');
+}
+/** 施工單裡「🚚 混凝土灌漿數量」那個資料夾下面的小字：「還沒有灌漿數量」「2 份」「2 份・下一次 12/03（2F）・107.1 m³」 */
+function pourFolderSub(list) { var nx = pourNext(list); return list.length ? list.length + ' 份' + (nx ? '・' + nx : '') : '還沒有灌漿數量'; }
+var POURS_NAME = '混凝土灌漿數量', REBAR_NAME = '鋼筋施工單';
 function docTitle(d) { return String(d.name || '').replace(/\.pdf$/i, ''); }
 function contractBook(items) {
   var live = (items || []).filter(function (c) { return !c.deleted; }).sort(function (a, b) { return ((a.order || 0) - (b.order || 0)) || cmp(a.name || '', b.name || ''); });
@@ -2074,7 +2085,6 @@ function renderSite() {
   if (!o) h += '<div class="sub" style="font-size:15px;margin:0 4px 10px">' + esc(S.officeErr || '讀取中…') + '</div>';
   var sheets = o ? (o.sheets || []).filter(function (d) { return d.site === site; }).length : 0;
   var pours = o ? (o.pours || []).filter(function (d) { return d.site === site; }) : [];
-  var next = pourOrder(pours).filter(function (d) { return pourOf(d).pourDate && pourOf(d).pourDate >= t; })[0];
   var book = o && o.books && o.books[site];
   var cb = book ? contractBook(book) : null;
   h += '<div class="tiles' + (dev ? ' one' : '') + '">';
@@ -2085,8 +2095,11 @@ function renderSite() {
   // 11/23e：改名「工項累計」（使用者 2026-11-23「施工進度名稱改成工項累計」…「基礎模板拆除+地梁模板組立算一組」→ A 合併；收件服務第 70 版）
   // 11/30e：「工項累計」搬進施工日誌最上面那張卡（使用者 2026-11-30「我想把工項累計移到施工日誌裡面」；App 0.9.156 一樣），這裡不放了（totalsBtn）
   // 2026-11-24：改名「施工單」，裡面分資料夾（鋼筋施工單、現況圖、自己建的；收件服務第 73 版）
-  h += tile('施工單', '施工圖・鋼筋施工單 ' + sheets + ' 份・結算圖…', '#16A6A0', '📐', 'shub');
-  h += tile('混凝土灌漿數量', next ? '下一次 ' + rocDate(pourOf(next).pourDate) + '（' + (pourOf(next).part || '') + '）' + (pourOf(next).m3 ? ' ・ ' + pourOf(next).m3 + ' m³' : '') : pours.length + ' 份', '#F2994A', '🚚', 'pours');
+  // 11/30k（使用者截圖圈「混凝土灌漿數量」、箭頭指到施工單：「混凝土數量移到施工單裡面，並且有自己的資料夾，然後功能跟現在的混凝土數量一樣」；App 0.9.160 一樣）：
+  // 「混凝土灌漿數量」那一格搬進施工單（裡面多一個 🚚 資料夾，點進去＝原本那一頁）；今天／下一次要灌的寫在施工單這一格的第一行
+  var pnx = pourNext(pours);
+  h += tile('施工單', pnx ? '施工圖・鋼筋施工單 ' + sheets + ' 份・結算圖…' : '施工圖・鋼筋施工單 ' + sheets + ' 份・灌漿・結算圖…', '#16A6A0', '📐', 'shub')
+    .replace('<span class="sub" style="display:block;font-size:14px">', '<span class="sub" style="display:block;font-size:14px">' + (pnx ? '🚚 ' + esc(pnx) + '<br>' : ''));
   // 現場材料數量（收件服務第 52 版，使用者 2026-11-19「在混凝土灌漿數量下面新增一個按鈕」；每個人都能填）
   if (hasMats()) h += tile('現場材料數量', matLine(site), '#8D6E63', '📦', 'mats');
   h += tile('發包', cb ? '未發包 ' + cb.todo.length + ' ・ 已發包 ' + cb.done.length : '還沒有發包資料', '#9B51E0', '🤝', 'contracts');
@@ -2696,7 +2709,8 @@ SITE_ACTS.pourdelok = function () {
 };
 function renderPours() {
   var site = S.site, o = S.office, t = todayYmd();
-  var h = topBar('混凝土灌漿數量', 'site', S.officeBusy ? '更新中…' : '⟳ 更新', 'officereload') + '<div class="wrap"><div class="label">' + esc(site) + ' ・ 一次灌漿一份（裡面有這次灌漿的各部位及米數）</div>';
+  // 11/30k：這一頁現在是施工單裡的一個資料夾（‹ 回施工單；上面那行寫法跟其他資料夾一樣「工地 ／ 施工單 ／ 資料夾」）
+  var h = topBar('混凝土灌漿數量', 'shub', S.officeBusy ? '更新中…' : '⟳ 更新', 'officereload') + '<div class="wrap"><div class="label">' + esc(site) + ' ／ 施工單 ／ 混凝土灌漿數量<br>一次灌漿一份（裡面有這次灌漿的各部位及米數）</div>';
   if (S.officeErr) h += '<div class="err">' + esc(S.officeErr) + '</div>';
   if (S.pourMsg) h += '<div class="box">' + esc(S.pourMsg) + '</div>';
   if (!o) return h + '<div class="sub">讀取中…</div></div>';
@@ -7515,6 +7529,9 @@ function renderSheetHub() {
   }
   fs.filter(function (f) { return first.indexOf(f) >= 0; }).forEach(catRow);
   h += row('nav', 'sheets', '📐', '鋼筋施工單', rebar.length ? rebar.length + ' 份（BricsCAD 鋼筋列印的）' : '還沒有鋼筋施工單', false);
+  // 🚚 混凝土灌漿數量：自己一個資料夾，排在鋼筋施工單下面（11/30k；點進去＝原本那一頁，清單、看一份、開發者編輯都沒變）
+  var pours = (o.pours || []).filter(function (d) { return d.site === site; });
+  h += row('nav', 'pours', '🚚', POURS_NAME, pourFolderSub(pours), false);
   if (!o.cats) h += '<div class="card sub" style="font-size:15px">收件服務還是舊版，結算圖、資料夾要等更新。</div>';
   fs.filter(function (f) { return first.indexOf(f) < 0; }).forEach(catRow);
   if (ed && o.cats) h += '<button class="ghost" data-act="catmkdir" style="margin-top:6px;border-style:dashed">＋ 新增資料夾</button>';
@@ -7557,6 +7574,7 @@ ACT.catmkdir = function () {
   if (S.busy) return;
   var n = (prompt('在「' + S.site + '」的施工單裡新增資料夾，名字：') || '').trim();
   if (!n) return;
+  if (n === POURS_NAME || n === REBAR_NAME) { alert('「' + n + '」是固定的那一格，不能再建一個同名的資料夾'); return; }
   S.busy = true; S.sheetMsg = '新增中…'; render();
   api('sheetcat', { op: 'mkdir', site: S.site, name: n }).then(function (r) {
     S.busy = false; S.sheetMsg = '已新增資料夾「' + r.folder + '」'; loadOffice();
