@@ -583,7 +583,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01c';
+var WEB_VERSION = '12/01d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7188,10 +7188,10 @@ function renderProfit() {
       h += '<div class="pfr"' + (i ? '' : ' style="border-top:0"') + '><span><b style="display:block;font-size:15.5px">' + esc(l.item) + '</b><span class="sub" style="font-size:12.5px">' + esc(l.vendor || '（沒填廠商）') + '</span></span>' +
         '<span class="r">' + money(l.own) + '</span><span class="r">' + money(l.cost) + '</span><b class="r" style="color:' + col(l.profit) + '">' + money(l.profit) + '</b></div>';
     });
-    if (!s.lines.length) h += '<div class="sub" style="font-size:13px;padding:7px 8px">這個工地現在沒有算得出盈餘的已發包工項，只有下面的費用。</div>';
+    if (!s.lines.length) h += '<div class="sub" style="font-size:13px;padding:7px 8px">這個工地現在沒有算得出盈餘的已發包工項，只有下面的費用（要有已發包的工項才能再加）。</div>';
     // 費用（開發者自己加的；老闆只看）：有費用、或可以加的時候才有這一段
     if (s.costs.length || canEdit) {
-      h += '<div class="pfc"><span>' + (canEdit && s.costs.length ? '費用（點一筆可以改）' : '費用') + '</span>' + (canEdit ? '<button data-act="pfcadd" data-v="' + esc(s.site) + '">＋ 新增費用</button>' : '') + '</div>';
+      h += '<div class="pfc"><span>' + (canEdit && s.costs.length ? '費用（點一筆可以改）' : '費用') + '</span>' + (canEdit && s.lines.length ? '<button data-act="pfcadd" data-v="' + esc(s.site) + '">＋ 新增費用</button>' : '') + '</div>';
       s.costs.forEach(function (c, i) {
         h += '<div class="pfr' + (canEdit ? ' pfk' : '') + '"' + (i ? '' : ' style="border-top:0"') + (canEdit ? ' data-act="pfcedit" data-v="' + esc(s.site + '|' + i) + '"' : '') + '>' +
           '<span style="min-width:0"><b style="display:block;font-size:15.5px;line-height:1.3">' + esc(c.name) + '</b><span class="sub" style="font-size:12.5px">' + esc(profitCostSub(c) || '只填複價') + '</span></span>' +
@@ -7283,6 +7283,7 @@ function pfActs() {
     if (!isOwner() || S.pfBusy) return;
     var s = profitBuild(S.office || {}).filter(function (x) { return x.site === site; })[0]; if (!s) return;
     var c = index >= 0 ? s.costs[index] : null; if (index >= 0 && !c) return;
+    if (index < 0 && !s.lines.length) return;   // 要有已發包的工項才能加（使用者 2026-12-01「要有已發包才能加」）；已經有的照樣可以改、刪
     var auto = c ? profitCostAmount(c.qty, c.price) : null;
     S.modal = { type: 'pfcost', site: site, index: index, orig: c, costs: s.costs, mats: s.mats || [], showMats: false, picked: null, name: c ? c.name : '', qty: c && c.qty != null ? cNum(c.qty) : '', unit: c ? c.unit : '',
       price: c && c.price != null ? cNum(c.price) : '', amount: c && auto == null ? money(c.amount) : '' };
