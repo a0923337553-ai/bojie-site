@@ -588,7 +588,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01f';
+var WEB_VERSION = '12/01g';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7226,11 +7226,7 @@ function renderProfit() {
   var canEdit = isOwner() && !S.pfBusy;   // 只有開發者能加、改費用
   if (S.profitMsg) h += '<div class="card" style="font-size:14px;line-height:1.45;color:' + (S.pfFail ? 'var(--red)' : S.pfBusy ? '#6B7C8C' : '#15804F') + '">' + esc(S.profitMsg) + '</div>';
   if (!sites.length) return h + '<div class="card"><b style="font-size:16px">還沒有算得出盈餘的已發包工項。</b><div class="sub" style="font-size:14px;margin-top:4px;line-height:1.5">開發者從 Excel「傳到App發包」傳一張有「合約」和「廠商」兩邊金額的表，那個工項標成已發包以後，這裡就會列出 合約 − 發包廠商 ＝ 盈餘。還沒發包的不算。</div></div></div>';
-  var own = 0, vendor = 0, extra = 0, n = 0, nc = 0; sites.forEach(function (s) { own += s.own; vendor += s.vendor; extra += s.extra; n += s.lines.length; nc += s.costs.length; });
-  var all = own - vendor - extra;
-  h += '<div class="card" style="background:#E9F7EF"><div class="row"><span class="grow"><span style="font-size:15px">全部工地的盈餘</span><span class="sub" style="display:block;font-size:12.5px">' + sites.length + ' 個工地・' + n + ' 個已發包的工項' + (nc ? '・' + nc + ' 筆費用' : '') + '</span></span>' +
-    '<span style="text-align:right"><b style="font-size:21px;color:' + col(all) + '">NT$ ' + money(all) + '</b><span class="sub" style="display:block;font-size:12.5px">' + profitRate(all, own) + '</span></span></div>' +
-    '<div class="sub" style="font-size:12.5px;margin-top:4px">合約 ' + money(own) + ' − 發包廠商 ' + money(vendor) + (extra > 0 ? ' − 費用 ' + money(extra) : '') + '。只算已發包的工項。</div></div>';
+  // 12/01g：這裡原本有一張「全部工地的盈餘」加總，拿掉（使用者：「專案盈餘要把每個案子分開來不可以合起來計算」）；每個工地各算各的
   sites.forEach(function (s) {
     h += '<div class="card"><div class="row"><b class="grow" style="font-size:18px">' + esc(s.site) + '</b><b style="font-size:16px;color:' + col(s.profit) + '">盈餘 ' + money(s.profit) + '</b></div>' +
       '<div class="pfr pfh"><span>工項</span><span class="r">合約</span><span class="r">廠商</span><span class="r">盈餘</span></div>';
