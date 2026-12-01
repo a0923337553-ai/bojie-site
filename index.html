@@ -578,7 +578,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01a';
+var WEB_VERSION = '12/01b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7102,6 +7102,8 @@ function profitCostHow(c) {
   if (c.price != null) return '單價 ' + cNum(c.price) + (c.unit ? ' / ' + c.unit : '');
   return '';
 }
+/** 名稱下面那一行：鋁門窗・2 樘 × 14,500（前面＝從報價明細選的材料是哪個工項的；沒有就只有後面） */
+function profitCostSub(c) { return [String(c.note || '').trim(), profitCostHow(c)].filter(Boolean).join('・'); }
 /** 複價＝數量 × 單價（四捨五入到元）；少一個＝null（自己打） */
 function profitCostAmount(q, p) { return q == null || p == null ? null : Math.round(q * p); }
 /** 存到雲端的那個檔（跟報價明細同一個格式：n 名稱、q 數量、u 單位、p 單價、a 複價、m 備註） */
@@ -7118,14 +7120,23 @@ function profitBuild(o) {
   Object.keys(S.pcost || {}).forEach(function (s) { names[s] = 1; });
   Object.keys(names).forEach(function (site) {
     if (site === '共用') return;
-    var ds = (o.cdetails && o.cdetails[site]) || [], lines = [];
+    var ds = (o.cdetails && o.cdetails[site]) || [], lines = [], mats = [], seen = {};
     contractBook((o.books && o.books[site]) || []).done.forEach(function (c) {
-      var best = null;
+      var best = null, any = null;
       ds.forEach(function (x) {
         if (x.cid !== c.id) return;
         var d = qdMake(x, { id: x.id, name: (x.pdf || '') + '.json', modifiedTime: x.modified, cid: x.cid, forId: x['for'], pick: x.pick });
-        if (d.own == null || !d.count) return;
+        if (!d.count) return;
+        if (!any || cmp(d.modified, any.modified) > 0) any = d;
+        if (d.own == null) return;
         if (!best || cmp(d.modified, best.modified) > 0) best = d;
+      });
+      // 新增費用時可以選的材料（12/01a，使用者「有時候會有材料超出合約的，所以也可以新增同樣的材料」）：這個工項最新那份明細裡有品名、有單價的每一列（運費、小計不算）
+      if (any) any.rows.forEach(function (r) {
+        var nm = String(r.name || '').trim(), u = String(r.unit || '').trim();
+        if (r.head || r.sum || r.freight || r.price == null || !nm) return;
+        var k = c.name + '\n' + nm + '\n' + u + '\n' + r.price; if (seen[k]) return; seen[k] = 1;
+        mats.push({ item: c.name, name: nm, unit: u, price: r.price });
       });
       if (!best) return;
       var cost = c.amount != null ? Number(c.amount) : best.total;
@@ -7135,7 +7146,7 @@ function profitBuild(o) {
     if (!lines.length && !costs.length) return;
     var own = 0, vendor = 0, extra = 0; lines.forEach(function (l) { own += l.own; vendor += l.cost; }); costs.forEach(function (c) { extra += c.amount; });
     // vendor＝發包廠商那一邊、extra＝費用、cost＝花出去的（兩個加起來）
-    out.push({ site: site, lines: lines, costs: costs, own: own, vendor: vendor, extra: extra, cost: vendor + extra, profit: own - vendor - extra });
+    out.push({ site: site, lines: lines, costs: costs, mats: mats, own: own, vendor: vendor, extra: extra, cost: vendor + extra, profit: own - vendor - extra });
   });
   return out.sort(function (a, b) { return (b.profit - a.profit) || cmp(a.site, b.site); });
 }
@@ -7169,7 +7180,7 @@ function renderProfit() {
       h += '<div class="pfc"><span>' + (canEdit && s.costs.length ? '費用（點一筆可以改）' : '費用') + '</span>' + (canEdit ? '<button data-act="pfcadd" data-v="' + esc(s.site) + '">＋ 新增費用</button>' : '') + '</div>';
       s.costs.forEach(function (c, i) {
         h += '<div class="pfr' + (canEdit ? ' pfk' : '') + '"' + (i ? '' : ' style="border-top:0"') + (canEdit ? ' data-act="pfcedit" data-v="' + esc(s.site + '|' + i) + '"' : '') + '>' +
-          '<span><b style="display:block;font-size:15.5px">' + esc(c.name) + '</b><span class="sub" style="font-size:12.5px">' + esc(profitCostHow(c) || '只填複價') + '</span></span>' +
+          '<span style="min-width:0"><b style="display:block;font-size:15.5px;line-height:1.3">' + esc(c.name) + '</b><span class="sub" style="font-size:12.5px">' + esc(profitCostSub(c) || '只填複價') + '</span></span>' +
           '<span class="r sub">—</span><span class="r">' + money(c.amount) + '</span><b class="r" style="color:var(--red)">−' + money(c.amount) + '</b></div>';
       });
       if (!s.costs.length) h += '<div class="sub" style="font-size:13px;padding:7px 8px">還沒有加費用。按「＋ 新增費用」加工資這一類的支出，會從盈餘扣掉。</div>';
@@ -7202,6 +7213,21 @@ function pfCostAmtHtml(m) {
   if (a != null) return '<div style="border-radius:10px;background:#FFF6EC;padding:9px 12px"><div style="font-size:12.5px;color:#B26A00">複價（自動算）</div><b style="font-size:18px">' + esc(cNum(pfNum(m.qty)) + ' × ' + cNum(pfNum(m.price)) + ' ＝ NT$ ' + money(a)) + '</b></div>';
   return '<input type="text" inputmode="numeric" maxlength="14" data-f="m.amount" value="' + esc(m.amount || '') + '" placeholder="複價（元）"><div class="sub" style="font-size:12px;margin-top:3px">數量、單價都填就自動算，不用打這格</div>';
 }
+/** 材料超出合約：從這個工地的報價明細選同樣的材料（名稱、單位、單價帶進來，只要打超出的數量）。沒有明細的工地＝沒有這一段 */
+function pfMatsHtml(m) {
+  var mats = m.mats || []; if (!mats.length) return '';
+  var h = '<button class="ghost" style="margin-top:6px;padding:8px;font-size:14px" data-act="mpfcmats">' + (m.showMats ? '▲ 收起' : '📋 從報價明細選材料（材料超出合約時）') + '</button>';
+  if (m.showMats) {
+    var last = null;
+    h += '<div style="margin-top:5px;max-height:230px;overflow:auto;border:1px solid #D5DEE6;border-radius:8px">' + mats.map(function (x, i) {
+      var head = x.item !== last ? '<div style="background:#EEF3FA;color:#6B7C8C;font-size:12.5px;font-weight:bold;padding:4px 8px">' + esc(x.item) + '</div>' : '';
+      var top = x.item === last ? 'border-top:1px solid #D5DEE6;' : ''; last = x.item;
+      return head + '<div style="' + top + 'display:flex;align-items:center;gap:8px;padding:7px 8px;cursor:pointer" data-act="mpfcmat" data-v="' + i + '"><span style="flex:1;min-width:0;font-size:14px;line-height:1.35">' + esc(x.name) + '</span>' +
+        '<b style="flex:none;font-size:14px;color:var(--navy)">' + esc(cNum(x.price) + (x.unit ? ' / ' + x.unit : '')) + '</b></div>';
+    }).join('') + '</div>';
+  } else if (m.picked && m.picked.name === String(m.name || '').trim()) h += '<div style="font-size:13px;color:#15804F;margin-top:5px">已帶入「' + esc(m.picked.item) + '」的材料：打超出合約的數量就好。</div>';
+  return h;
+}
 function pfCostModal(m) {
   if (m.ask) return '<h3>' + esc(m.site) + '：' + esc(m.orig.name) + '</h3><div style="font-size:16px;line-height:1.45">要刪掉「' + esc(m.orig.name) + '」這筆費用嗎？（' + money(m.orig.amount) + ' 元會加回盈餘）</div>' +
     '<button class="big" style="background:var(--red);margin-top:12px" data-act="mpfcdelok">刪除</button><button class="ghost" data-act="mpfcdelno">不要刪</button>';
@@ -7209,7 +7235,7 @@ function pfCostModal(m) {
     return '<div class="pfkeys" style="grid-template-columns:repeat(' + list.length + ',1fr)">' + list.map(function (t) { return '<button class="key' + (cur === t ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
   };
   return '<h3>' + esc(m.site) + '：' + (m.orig ? esc(m.orig.name) : '新增費用') + '</h3>' +
-    '<input type="text" maxlength="30" data-f="m.name" value="' + esc(m.name || '') + '" placeholder="名稱（例如：工資）">' + keys(PF_NAMES, 'mpfcname', String(m.name || '').trim()) +
+    '<input type="text" maxlength="80" data-f="m.name" value="' + esc(m.name || '') + '" placeholder="名稱（例如：工資）">' + keys(PF_NAMES, 'mpfcname', String(m.name || '').trim()) + pfMatsHtml(m) +
     '<div class="pf3"><input type="text" inputmode="decimal" maxlength="12" data-f="m.qty" value="' + esc(m.qty || '') + '" placeholder="數量">' +
     '<input type="text" maxlength="8" data-f="m.unit" value="' + esc(m.unit || '') + '" placeholder="單位">' +
     '<input type="text" inputmode="decimal" maxlength="12" data-f="m.price" value="' + esc(m.price || '') + '" placeholder="單價"></div>' + keys(PF_UNITS, 'mpfcunit', String(m.unit || '').trim()) +
@@ -7243,7 +7269,7 @@ function pfActs() {
     var s = profitBuild(S.office || {}).filter(function (x) { return x.site === site; })[0]; if (!s) return;
     var c = index >= 0 ? s.costs[index] : null; if (index >= 0 && !c) return;
     var auto = c ? profitCostAmount(c.qty, c.price) : null;
-    S.modal = { type: 'pfcost', site: site, index: index, orig: c, costs: s.costs, name: c ? c.name : '', qty: c && c.qty != null ? cNum(c.qty) : '', unit: c ? c.unit : '',
+    S.modal = { type: 'pfcost', site: site, index: index, orig: c, costs: s.costs, mats: s.mats || [], showMats: false, picked: null, name: c ? c.name : '', qty: c && c.qty != null ? cNum(c.qty) : '', unit: c ? c.unit : '',
       price: c && c.price != null ? cNum(c.price) : '', amount: c && auto == null ? money(c.amount) : '' };
     renderModal();
   };
@@ -7256,10 +7282,17 @@ function pfActs() {
   ACT.pfcedit = function (v) { v = String(v || ''); var i = v.lastIndexOf('|'); need(function () { open(v.slice(0, i), parseInt(v.slice(i + 1), 10)); }); };
   ACT.mpfcname = function (v) { var m = S.modal; if (!m || m.type !== 'pfcost') return; m.name = v; renderModal(); };
   ACT.mpfcunit = function (v) { var m = S.modal; if (!m || m.type !== 'pfcost') return; m.unit = v; renderModal(); };
+  ACT.mpfcmats = function () { var m = S.modal; if (!m || m.type !== 'pfcost') return; m.showMats = !m.showMats; renderModal(); };
+  ACT.mpfcmat = function (v) {
+    var m = S.modal; if (!m || m.type !== 'pfcost') return; var x = (m.mats || [])[parseInt(v, 10)]; if (!x) return;
+    m.name = x.name.slice(0, 80); m.unit = x.unit; m.price = cNum(x.price); m.picked = x; m.showMats = false; renderModal();
+  };
   ACT.mpfcsave = function () {
     var m = S.modal; if (!m || m.type !== 'pfcost' || pfCostProblem(m)) return;
     var q = pfNum(m.qty), p = pfNum(m.price);
-    var c = { name: String(m.name).trim(), qty: q, unit: String(m.unit || '').trim(), price: p, amount: pfCostAmt(m), note: m.orig ? m.orig.note : '' };
+    // 哪個工項的材料：這次從明細選的（名稱沒再改）記那個工項；改舊的、名稱沒動＝照舊；自己打的＝空的
+    var nm = String(m.name).trim(), note = m.picked && m.picked.name === nm ? m.picked.item : (m.orig && m.orig.name === nm ? m.orig.note : '');
+    var c = { name: nm, qty: q, unit: String(m.unit || '').trim(), price: p, amount: pfCostAmt(m), note: note };
     var list = m.index < 0 ? m.costs.concat([c]) : m.costs.map(function (x, i) { return i === m.index ? c : x; });
     closeModal();
     pfCostSave(m.site, list, '✅ ' + m.site + '「' + c.name + '」' + money(c.amount) + ' 元存好了，盈餘已經扣掉。老闆那邊過一兩分鐘也看得到。');
