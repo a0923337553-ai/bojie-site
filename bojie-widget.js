@@ -31,7 +31,9 @@
 // 11/19e（使用者試完三種：「固定用全螢幕」）：沒選過＝全螢幕（每個人都一樣，不再每次問）。
 //   自己選過的（Safari、清單、每次問我）照選的；清單最下面「👆 點小工具要打開什麼」一樣可以換。
 
-const VER = '11/19e';
+// 12/01（使用者 2026-12-01「記得小工具也都要改」「開始做」）：小工具也可以換成新版的樣子（跟 App、網頁一樣：選的顏色、米色／淺灰／白底）。
+//   清單最下面「🎨 小工具外觀」選；用全螢幕打開柏捷工地、在「我的」換了外觀，關掉以後小工具也跟著換。沒選過＝經典（原本的白底藍綠）。
+const VER = '12/01';
 const API = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
 const WEB = 'https://a0923337553-ai.github.io/bojie-site/';
 const SELF = WEB + 'bojie-widget.js';
@@ -44,7 +46,7 @@ const ORIGIN = 'https://a0923337553-ai.github.io';
 const TAP_NAME = { safari: '🌐 柏捷工地（用 Safari 打開）', full: '📱 柏捷工地 全螢幕', list: '📋 清單（待辦打勾）', ask: '❓ 每次問我' };
 // 這個檔的最後一行。自己更新的時候要看到這一行才換（半份寫進去小工具會壞掉）→ 以後每一版最後一行都要留著
 const END = '// END-' + 'BOJIE-WIDGET';
-const KC = 'bojie.widget.code', KD = 'bojie.widget.device', KU = 'bojie.widget.updated', KT = 'bojie.widget.tap';
+const KC = 'bojie.widget.code', KD = 'bojie.widget.device', KU = 'bojie.widget.updated', KT = 'bojie.widget.tap', KS = 'bojie.widget.skin';
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
 // ---------------- 顏色（深色模式也看得清楚） ----------------
@@ -85,6 +87,42 @@ function timeWord(ms, now) {
 
 // ---------------- 代碼、手機編號（鑰匙圈） ----------------
 const kget = k => (Keychain.contains(k) ? Keychain.get(k) : '');
+
+// ---------------- 外觀（12/01）：經典＝白底藍綠；新版＝選的顏色、背景（跟 App、網頁的「外觀」同一套） ----------------
+// 顏色：名字、放在顏色上的那個顏色（今天的格子、行程的點）、淺底上的字（日期標題）、深色模式的字
+const SKIN_COLORS = { sea: ['藍綠', '#2F80ED', '#2F80ED', '#6FA8FF'], navy: ['深海藍', '#16306B', '#16306B', '#8FA8E0'], teal: ['青綠', '#0E8F84', '#0E8F84', '#4FD1C5'],
+  sky: ['天空藍', '#1C6FE6', '#1C6FE6', '#6FA8FF'], orange: ['工地橘', '#F06A1F', '#F06A1F', '#FFA36B'], violet: ['靛紫', '#4B3BC4', '#4B3BC4', '#A89BFF'],
+  light: ['淺藍', '#4A9FEA', '#3776AD', '#8EC5FF'], pale: ['粉藍', '#6FB2F0', '#5284B1', '#A9D2FA'] };
+const SKIN_BGS = { beige: ['米色', '#FCF4E4'], gray: ['淺灰', '#F3F5F9'], white: ['白色', '#FFFFFF'] };
+/** 選的外觀；經典（沒選過）＝null */
+function skinGet() {
+  try { const o = JSON.parse(kget(KS) || '{}'); return o && o.style === 'modern' ? { color: SKIN_COLORS[o.color] ? o.color : 'light', bg: SKIN_BGS[o.bg] ? o.bg : 'beige' } : null; }
+  catch (e) { return null; }
+}
+/** 新版：小工具的底色、今天的格子、行程的點、日期標題換成選的（深色模式照舊深底） */
+function skinApply() {
+  const s = skinGet(); if (!s) return;
+  const c = SKIN_COLORS[s.color];
+  COL.bg = Color.dynamic(new Color(SKIN_BGS[s.bg][1]), new Color('#1C1C1E'));
+  COL.teal = new Color(c[1]);
+  COL.head = Color.dynamic(new Color(c[2]), new Color(c[3]));
+}
+function skinName() { const s = skinGet(); return s ? '新版・' + SKIN_COLORS[s.color][0] + '・' + SKIN_BGS[s.bg][0] : '經典（原本的）'; }
+/** 清單裡「🎨 小工具外觀」：經典／新版 → 顏色 → 背景 */
+async function pickSkin() {
+  const a = new Alert(); a.title = '小工具外觀'; a.message = '新版＝跟 App、網頁的新版一樣的顏色。現在：' + skinName();
+  a.addAction('經典（原本的）'); a.addAction('新版'); a.addCancelAction('取消');
+  const i = await a.presentSheet(); if (i < 0) return false;
+  if (i === 0) { Keychain.set(KS, JSON.stringify({ style: 'classic' })); return true; }
+  const ck = Object.keys(SKIN_COLORS), b = new Alert(); b.title = '顏色';
+  ck.forEach(k => b.addAction(SKIN_COLORS[k][0])); b.addCancelAction('取消');
+  const j = await b.presentSheet(); if (j < 0) return false;
+  const bk = Object.keys(SKIN_BGS), c = new Alert(); c.title = '背景';
+  bk.forEach(k => c.addAction(SKIN_BGS[k][0])); c.addCancelAction('取消');
+  const m = await c.presentSheet(); if (m < 0) return false;
+  Keychain.set(KS, JSON.stringify({ style: 'modern', color: ck[j], bg: bk[m] }));
+  return true;
+}
 function device() {
   let d = kget(KD);
   if (!d) {
@@ -677,6 +715,11 @@ async function openFull() {
       if (r === 'set') await wv.loadURL(FULL);   // 第一次（或換過代碼）：再載一次，網頁版就用這個代碼自己進去
     }
     await wv.present(true);
+    // 在網頁版「我的」換了外觀：關掉以後抄過來，小工具也跟著換（讀不到就算了）
+    try {
+      const sk = await wv.evaluateJavaScript('(function(){try{return localStorage.getItem("bojie.skin")||""}catch(e){return ""}})()', false);
+      if (sk && /"style"/.test(String(sk)) && String(sk) !== kget(KS)) Keychain.set(KS, String(sk));
+    } catch (e) { }
   } catch (e) {
     await say('全螢幕打不開', ((e && e.message) || String(e)) + '\n\n改用 Safari 打開。');
     Safari.open(OPEN);
@@ -764,6 +807,7 @@ async function appMain(show) {
     }
     head('其他');
     line('🔄 重新整理', COL.teal, '', async () => { d = await getData(true); fill(); t.reload(); });
+    line('🎨 小工具外觀', COL.teal, '現在：' + skinName(), async () => { if (await pickSkin()) { skinApply(); await say('換好了', '回到桌面，小工具下一次重畫就會換（等一下或點一下小工具）。'); fill(); t.reload(); } });
     line('👆 點小工具要打開什麼', COL.teal, '現在：' + TAP_NAME[tapMode()].replace(/^\S+\s/, '') + (kget(KT) ? '' : '（預設）'), async () => { if (await pickTap(true)) { fill(); t.reload(); } });
     line('📱 全螢幕打開柏捷工地', COL.teal, '在這裡面直接開，不用再輸入代碼', async () => { await openFull(); });
     line('🌐 打開柏捷工地網頁版', COL.teal, '用 Safari 打開；第一次要在 Safari 輸入一次代碼', () => Safari.open(WEB));
@@ -787,6 +831,7 @@ async function appMain(show) {
 }
 
 // ---------------- 開始 ----------------
+skinApply();   // 外觀（12/01）：新版的話換顏色
 const P = String(args.widgetParameter || '').trim();
 if (config.runsInWidget) {
   const d = await getData(false);
