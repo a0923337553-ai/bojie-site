@@ -562,6 +562,152 @@ img[data-cap] { cursor:zoom-in; }
 .pftot .l b { display:block; font-size:15px; }
 .pftot .l span { display:block; font-size:12px; color:#C9D2DC; line-height:1.4; }
 .pftot em { font-style:normal; font-size:20px; font-weight:800; margin-left:10px; white-space:nowrap; }
+/* ===== 新版外觀（12/01i；使用者 2026-12-01「其他使用者的可以修正了」「包含電腦版 跟蘋果」）=====
+   跟 App 的新版同一個樣子：底下一排分頁（首頁在正中間）、有顏色的圓角卡片；顏色、背景自己選（存在這支手機／這台電腦）。
+   只有首頁那一層（首頁、工地、待辦、我的）和行事曆是新版；點進去的每一頁照舊（跟 App 一樣）。 */
+body.ns { background:var(--nsBg); }
+.nsp { min-height:100vh; background:var(--nsBg); color:#18222E; padding-bottom:calc(104px + env(safe-area-inset-bottom)); }
+.nsw { max-width:960px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 14px 12px; }
+.nshd { display:flex; align-items:center; gap:8px; padding:4px 4px 10px; }
+.nshd h1 { flex:1; min-width:0; font-size:27px; font-weight:800; margin:0; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nschip { flex:none; border:0; border-radius:16px; background:var(--nsCard); box-shadow:0 1px 4px rgba(20,40,70,.12); font-size:13.5px; font-weight:bold; color:#445060; padding:7px 12px; max-width:210px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nsback { flex:none; border:0; background:none; color:var(--nsDeep); font-size:16px; font-weight:bold; padding:4px 10px 4px 0; }
+.nsstats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:9px; margin-top:2px; }
+.nsstat { background:var(--nsCard); border-radius:15px; box-shadow:0 2px 6px rgba(20,40,70,.08); text-align:center; padding:10px 6px; }
+.nsstat b { display:block; font-size:24px; line-height:28px; font-weight:800; }
+.nsstat span { display:block; font-size:12.5px; color:#6A7482; white-space:nowrap; }
+.nscells { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:11px; }
+.nscells.one { grid-template-columns:1fr; }
+.nscell { display:flex; align-items:center; text-align:left; border:0; border-radius:16px; background:var(--nsCard); box-shadow:0 2px 6px rgba(20,40,70,.08); padding:12px; min-width:0; }
+.nscell i { flex:none; width:42px; height:42px; border-radius:21px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:18px; margin-right:10px; }
+.nscell span { min-width:0; }
+.nscell b { display:block; font-size:17px; font-weight:800; white-space:nowrap; }
+.nscell em { display:block; font-style:normal; font-size:12.5px; color:#7A8492; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nssec { display:flex; align-items:center; padding:14px 6px 6px; font-size:14px; font-weight:800; color:#5A6676; }
+.nssec span { flex:1; }
+.nssec button { border:0; background:none; font-size:13px; font-weight:bold; padding:0; }
+.nscard { background:var(--nsCard); border-radius:16px; box-shadow:0 2px 6px rgba(20,40,70,.08); overflow:hidden; }
+.nscard.pad { padding:13px 14px; }
+.nsempty { font-size:15px; color:#7A8492; padding:14px; line-height:1.5; }
+.nsrow { display:flex; align-items:center; width:100%; min-height:46px; padding:7px 12px; border:0; border-top:1px solid #EEF1F5; background:none; text-align:left; font-size:15px; color:#18222E; }
+.nsrow:first-child { border-top:0; }
+.nsrow .nsico { flex:none; width:30px; height:30px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-right:11px; }
+.nsrow .tx { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nsrow.hot .tx { color:#D9541E; font-weight:bold; }
+.nsrow.new .tx { font-weight:bold; }
+.nsrow .val { flex:none; font-size:13.5px; color:#7A8492; margin-left:8px; white-space:nowrap; }
+.nsrow .nsgo { flex:none; font-size:19px; color:#C3C9D2; margin-left:7px; }
+.nsrow.big { min-height:56px; font-size:16.5px; font-weight:bold; }
+.nsrow.big small { display:block; font-size:13px; font-weight:normal; color:#7A8492; }
+/* 這週行程：一天一段（左邊日期，右邊那天的行程，前面一小條＝工地的顏色） */
+.nsday { display:flex; align-items:flex-start; width:100%; padding:9px 14px; border:0; border-top:1px solid #EEF1F5; background:none; text-align:left; color:#18222E; }
+.nsday:first-child { border-top:0; }
+.nsday .dt { flex:none; width:76px; }
+.nsday .dt b { display:block; font-size:15px; font-weight:800; }
+.nsday .dt em { display:block; font-style:normal; font-size:12px; color:#7A8492; }
+.nsday .ev { flex:1; min-width:0; display:block; }
+.nsday .ev span { display:flex; align-items:flex-start; font-size:15px; line-height:21px; margin-bottom:5px; }
+.nsday .ev span:last-child { margin-bottom:0; }
+.nsday .ev i { flex:none; width:4px; height:16px; border-radius:2px; margin:3px 8px 0 0; }
+/* 寬的螢幕（電腦、iPad 橫的）：首頁分兩欄，跟 Fold 打開一樣（左：三個數字、今日提醒、這週行程；右：專案盈餘、最新消息） */
+.nscols { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; align-items:start; }
+.nscols .nscells { margin-top:2px; }
+.nsbot { margin-top:14px; }
+.nsp .card { background:var(--nsCard); }
+.nsnewsp .scard { height:calc(100vh - 300px) !important; min-height:280px; }
+/* 兩格切換（在建工程｜已完工、還沒做｜做完） */
+.nsseg { display:grid; grid-template-columns:1fr 1fr; border-radius:11px; background:var(--nsSeg); padding:3px; }
+.nsseg button { border:0; border-radius:9px; background:none; font-size:14.5px; font-weight:bold; color:#5A6676; padding:7px 0; }
+.nsseg button.on { background:var(--nsCard); color:#18222E; box-shadow:0 1px 3px rgba(20,40,70,.12); }
+/* 工地：一個工地一張卡，寬的螢幕兩張一排 */
+.nssites { display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
+.nssite { display:flex; align-items:center; padding-right:8px; }
+.nssite .main { flex:1; min-width:0; border:0; background:none; text-align:left; padding:12px 6px 13px 14px; color:#18222E; }
+.nssite .nm { display:flex; align-items:center; }
+.nssite .nm b { font-size:18.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nssite .nm em { flex:none; font-style:normal; font-size:11.5px; font-weight:bold; color:var(--nsDeep); background:var(--nsSoft); border-radius:7px; padding:1px 7px; margin-left:8px; }
+.nssite .dy { display:block; font-size:13.5px; color:#7A8492; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nssite .pg { display:block; height:6px; border-radius:3px; background:var(--nsTrack); margin-top:8px; overflow:hidden; }
+.nssite .pg i { display:block; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--nsA), var(--nsB)); }
+.nssite .more { flex:none; border:0; background:none; font-size:22px; font-weight:bold; color:#7A8492; padding:4px 10px; border-radius:16px; }
+.nssite .nsgo { flex:none; font-size:20px; color:#C3C9D2; padding:0 4px 0 2px; }
+/* 待辦：工地名字在最前面那一欄，同一個工地只有第一列寫 */
+.nstodo { display:flex; align-items:flex-start; padding:9px 12px; border-top:1px solid #EEF1F5; }
+.nstodo:first-child { border-top:0; }
+.nstodo .st { flex:none; font-size:14px; font-weight:800; color:var(--nsDeep); padding-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nstodo .tbox { margin:1px 10px 0 8px; }
+.nstodo .tx { flex:1; min-width:0; font-size:15.5px; line-height:1.4; word-break:break-word; }
+.nstodo.done .tx { color:#98A2B3; text-decoration:line-through; }
+.nstodo .tx small { display:block; font-size:12.5px; color:#1E8E5A; font-weight:bold; text-decoration:none; }
+/* 外觀：樣子兩格、背景三格、顏色四格一排（都一樣大） */
+.nspick .lb { font-size:13.5px; font-weight:bold; color:#5A6676; margin:10px 0 6px; }
+.nspick .lb:first-child { margin-top:0; }
+.nspick .g { display:grid; gap:8px; }
+.nspick .g2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.nspick .g3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.nspick .g4 { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+.nspick button { border:1.5px solid #D5DBE3; border-radius:12px; background:#fff; color:#445060; font-size:14.5px; font-weight:bold; padding:9px 2px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nspick button.on { border-color:var(--nsDeep, #4A9FEA); box-shadow:0 0 0 2px var(--nsDeep, #4A9FEA) inset; color:#18222E; }
+.nspick button i { display:block; width:30px; height:30px; border-radius:15px; margin:0 auto 5px; border:1px solid rgba(0,0,0,.08); }
+/* 底下那一排分頁：首頁在正中間凸出來的圓鈕 */
+.nstab { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--nsBar); border-top:1px solid var(--nsBarLine); padding-bottom:env(safe-area-inset-bottom); }
+.nstab .in { position:relative; max-width:560px; margin:0 auto; display:flex; align-items:flex-end; height:62px; }
+.nstab .t { flex:1; border:0; background:none; font-size:11.5px; color:#8A93A0; padding:0 0 7px; }
+.nstab .t.on { color:var(--nsDeep); font-weight:800; }
+.nstab .ic { position:relative; display:block; width:24px; height:24px; margin:0 auto 3px; }
+.nstab .ic svg { display:block; width:24px; height:24px; }
+.nstab .ic .badge { position:absolute; left:14px; top:-6px; margin:0; }
+.nstab .sp { display:block; height:27px; }
+.nshome { position:absolute; left:50%; top:-26px; margin-left:-28px; width:56px; height:56px; border-radius:28px; border:0; padding:0; background:var(--nsBar); box-shadow:0 4px 10px var(--nsShadow); display:flex; align-items:center; justify-content:center; }
+.nshome i { width:48px; height:48px; border-radius:24px; background:linear-gradient(135deg, var(--nsA), var(--nsB)); color:var(--nsOn); display:flex; align-items:center; justify-content:center; }
+.nshome svg { width:24px; height:24px; }
+/* 行事曆（整個月的格子，行程直接寫在格子裡；一週最矮 88px，放不下就整頁上下滑） */
+.nscalhd { display:flex; align-items:center; padding:0 0 6px; }
+.nscalhd .ar { border:0; background:none; color:var(--nsDeep); font-size:27px; font-weight:bold; width:34px; padding:0; line-height:1; }
+.nscalhd .mo em { display:block; font-style:normal; font-size:11.5px; color:#7A8492; line-height:13px; text-align:center; }
+.nscalhd .mo b { display:block; font-size:27px; font-weight:800; line-height:31px; }
+.nscalhd .pl { border:0; border-radius:15px; background:rgba(0,0,0,.06); color:#445060; font-size:14px; font-weight:bold; padding:6px 11px; margin-left:6px; white-space:nowrap; }
+.nswk { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); text-align:center; font-size:12.5px; font-weight:bold; padding:6px 0; }
+.nswk .we { color:#D9453C; }
+.nsgrid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+.nsgrid .c { display:block; min-height:88px; border:1.6px solid transparent; border-radius:8px; padding:3px 2px; text-align:center; color:#18222E; min-width:0; overflow:hidden; cursor:pointer; }
+.nsgrid .c.sel { border-color:var(--nsDeep); }
+.nsgrid .c.out { opacity:.38; }
+.nsgrid .c > b { display:inline-block; width:24px; height:24px; line-height:24px; border-radius:7px; font-size:15px; }
+.nsgrid .c > b.we { color:#D9453C; }
+.nsgrid .c > b.td { background:var(--nsDeep); color:#fff; }
+.nsgrid .c > em { display:block; font-style:normal; font-size:9.5px; line-height:12px; color:#7A8492; white-space:nowrap; overflow:hidden; }
+.nsgrid .ch { display:block; margin-top:2px; font-size:10.5px; line-height:13px; text-align:left; color:#2B2B2B; overflow:hidden; word-break:break-all; }
+.nsgrid .ch.l1 { max-height:13px; }
+.nsgrid .ch.l2 { max-height:26px; }
+.nsgrid .ch.a { border-radius:4px; padding:1px 3px; box-sizing:content-box; }
+.nsgrid .ch.t { border-left:3px solid; border-radius:2px; padding-left:2px; }
+.nsgrid .mr { display:block; font-size:10px; line-height:12px; color:#7A8492; text-align:left; padding-left:3px; }
+.nscalday { padding:6px 0 4px; scroll-margin-bottom:170px; }
+.nscalday .hd { display:flex; align-items:center; padding:0 4px 6px; }
+.nscalday .hd b { font-size:14.5px; font-weight:800; }
+.nscalday .hd em { flex:1; font-style:normal; font-size:12px; color:#7A8492; margin-left:8px; }
+.nscalday .hd button { border:0; background:none; color:var(--nsDeep); font-size:13px; font-weight:bold; padding:3px 8px; }
+.nsev { display:flex; align-items:center; width:100%; border:0; border-radius:12px; text-align:left; padding:9px 12px; margin-bottom:6px; color:#18222E; }
+.nsev i { flex:none; width:4px; height:34px; border-radius:2px; margin-right:10px; }
+.nsev span { flex:1; min-width:0; }
+.nsev b { display:block; font-size:16px; line-height:1.3; }
+.nsev em { display:block; font-style:normal; font-size:13px; color:#5A6676; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nsev u { flex:none; text-decoration:none; font-size:19px; color:#9AA3AD; }
+.nslisthd { padding:14px 4px 6px; }
+.nslisthd b { font-size:15.5px; font-weight:800; }
+.nslisthd em { font-style:normal; font-size:12.5px; color:#7A8492; margin-left:8px; }
+.nsadd { position:fixed; left:50%; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; width:62%; max-width:420px; display:flex; align-items:center; border:1px solid var(--nsB); border-radius:26px; background:var(--nsCard); box-shadow:0 3px 9px rgba(20,40,70,.2); padding:10px 20px; font-size:16px; color:#18222E; }
+.nsadd span { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nsadd b { font-size:22px; line-height:24px; font-weight:normal; }
+.nscalp { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .nssites { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .nsgrid .c { min-height:104px; }
+  .nsgrid .ch { font-size:12px; line-height:15px; }
+  .nsgrid .ch.l1 { max-height:15px; }
+  .nsgrid .ch.l2 { max-height:30px; }
+}
 .pf3 input { min-width:0; }
 .pfkeys { display:grid; gap:6px; margin-top:5px; }
 .pfkeys .key { padding:7px 2px; font-size:14px; }
@@ -628,7 +774,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01h';
+var WEB_VERSION = '12/01i';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1140,6 +1286,7 @@ function render() {
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
     people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
+  nsApply();   // 外觀（經典／新版、顏色、背景；12/01i）
   $('app').innerHTML = h;
   if ($('gbtn')) mountGis();
   $('app').className = 'r-' + S.route;   // 電腦版：清單、表單那幾頁窄一點比較好讀
@@ -1160,7 +1307,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -1416,6 +1563,7 @@ function renderLogin() {
 
 // ===================== 首頁 =====================
 function renderHub() {
+  if (nsOn()) return nsHub();   // 外觀選「新版」（12/01i）：底下一排分頁那個樣子
   var s = S.s, f = S.feed, off = isOffice(), sites = feedSites(), news = shownNews();
   // 這週行程：辦公室的人；施工人員（收件服務第 35 版）只有管理者選了給他看的行程才有（一個都沒有＝收件服務給 null）
   var week = f && f.cal;
@@ -1446,6 +1594,8 @@ function renderHub() {
   var sub = S.feedErr || (!f && !S.feedBusy ? '讀不到最新消息：網路好了按上面「⟳ 更新」' : '');
   h += '<div class="a-foot"><div class="card"><button class="big" style="margin:0" data-act="sync">' + (S.feedBusy ? '更新中…' : '⟳ 更新') + '</button>' +
     (sub ? '<div class="sub" style="margin-top:6px">' + esc(sub) + '</div>' : '') + '</div>';
+  // 外觀（換皮膚；12/01i）：經典這邊從這裡進去選「新版」和顏色；新版在「我的」裡面
+  h += '<button class="ghost" data-act="nsskin">🎨 外觀（換皮膚：經典／新版）</button>';
   h += '<div class="sub" style="padding-left:4px">' + esc(s.name + (s.full ? '（' + s.full + '）' : '') + '・' + s.role) + '　' + (PCAPP ? '電腦版' : '網頁版') + ' ' + WEB_VERSION + '</div>';
   // iPhone 桌面小工具（使用者 2026-11-10 選「甲」：用免費的 Scriptable）
   // iPad 一樣；Mac 借 iPhone 的小工具（macOS 14 以上可以把 iPhone 的小工具放到 Mac 桌面）
@@ -4895,6 +5045,7 @@ function renderLogs() {
 
 // ===================== 行事曆（老闆、主任、公司） =====================
 function renderCal() {
+  if (nsOn()) return nsCal();   // 外觀選「新版」（12/01i）：整個月的格子
   var C = S.cal, t = todayYmd(), p = C.month.split('-');
   var h = topBar('行事曆', 'hub', C.loading ? '讀取中…' : '⟳ 更新', 'calreload') + '<div class="wrap">';
   if (C.err) h += '<div class="card" style="background:#FFF1F0;color:var(--red);font-size:14px;line-height:20px">' + esc(C.err) + '</div>';
@@ -10670,7 +10821,341 @@ setTimeout(webCheck, 20000);   // 打開 20 秒後先看一次（剛打開可能
 contractActs();   // 發包的按鈕（開發者改發包，2026-11-14）
 omatActs();   // 老闆、主任填材料／機具（收件服務第 36 版）
 staffActs();   // 👷 工作狀況（收件服務第 46 版）
-Object.keys(SITE_ACTS).forEach(function (k) { ACT[k] = SITE_ACTS[k]; });   // 開發者新增、改名、刪工地（使用者 2026-11-15 巡查 ⑤c）
+// ===================== 新版外觀（12/01i；使用者 2026-12-01「其他使用者的可以修正了」「包含電腦版 跟蘋果」） =====================
+// 跟 App 的新版外觀同一個樣子（ui/NewSkin.kt、NewCalendar.kt）：底下一排分頁 工地｜行事曆｜首頁（正中間的圓鈕）｜待辦｜我的（施工人員三格）、
+// 首頁＝三個數字、今日提醒、這週行程、最新消息；工地＝一個工地一張卡；行事曆＝整個月的格子；外觀（經典／新版、顏色、背景）自己選，
+// 存在這支手機／這台電腦（不跟帳號）。沒選過＝經典，畫面不會自己變。點進去的每一頁照舊（跟 App 一樣）。資料、動作都用原本那一組。
+var NS_COLORS = [['sea', '藍綠', '#14B0A3', '#2F80ED', '#FFFFFF', '#2F80ED'], ['navy', '深海藍', '#2A4F9C', '#16306B', '#FFFFFF', '#16306B'], ['teal', '青綠', '#1FB5A4', '#0E8F84', '#FFFFFF', '#0E8F84'],
+  ['sky', '天空藍', '#4AA3FF', '#1C6FE6', '#FFFFFF', '#1C6FE6'], ['orange', '工地橘', '#FF9A3D', '#F06A1F', '#FFFFFF', '#F06A1F'], ['violet', '靛紫', '#7A5CF0', '#4B3BC4', '#FFFFFF', '#4B3BC4'],
+  ['light', '淺藍', '#9AD3FF', '#6FB6F5', '#0F2F57', '#4A9FEA'], ['pale', '粉藍', '#DCEEFF', '#BBDDFB', '#0F2F57', '#6FB2F0']];   // id、名字、漸層兩個顏色、放在顏色上面的字、放在白底上的字
+var NS_BGS = [['beige', '米色', '#FCF4E4'], ['gray', '淺灰', '#F3F5F9'], ['white', '白色', '#FFFFFF']];
+function nsColor(id) { for (var i = 0; i < NS_COLORS.length; i++) if (NS_COLORS[i][0] === id) return NS_COLORS[i]; return NS_COLORS[6]; }   // 預設＝淺藍（他選的 G）
+function nsBg(id) { for (var i = 0; i < NS_BGS.length; i++) if (NS_BGS[i][0] === id) return NS_BGS[i]; return NS_BGS[0]; }                  // 預設＝米色
+var NS = (function () { var o = LS.getJSON('skin') || {}; return { modern: o.style === 'modern', color: nsColor(o.color)[0], bg: nsBg(o.bg)[0] }; })();
+function nsOn() { return !!(NS && NS.modern); }
+function nsSave() { LS.setJSON('skin', { style: NS.modern ? 'modern' : 'classic', color: NS.color, bg: NS.bg }); }
+/** 把選的顏色、背景放到整頁（每次重畫都叫一次）；只有首頁那一層和行事曆是新版，別頁照舊 */
+function nsApply() {
+  var b = document.body; if (!b || !NS) return;
+  var c = nsColor(NS.color), bg = nsBg(NS.bg), warm = bg[0] === 'beige', st = b.style;   // 米色背景配暖白（他選的 A）
+  st.setProperty('--nsA', c[2]); st.setProperty('--nsB', c[3]); st.setProperty('--nsOn', c[4]); st.setProperty('--nsDeep', c[5]);
+  st.setProperty('--nsSoft', hexA(c[2], 0.22)); st.setProperty('--nsShadow', hexA(c[5], 0.4));
+  st.setProperty('--nsBg', bg[2]); st.setProperty('--nsCard', warm ? '#FFFCF5' : '#FFFFFF'); st.setProperty('--nsBar', warm ? '#FFFAEF' : '#FFFFFF');
+  st.setProperty('--nsBarLine', warm ? '#E9DCC2' : '#E1E6EC'); st.setProperty('--nsTrack', warm ? '#EFE7D8' : '#E3E8EE'); st.setProperty('--nsSeg', warm ? '#EFE3CB' : 'rgba(0,0,0,.08)');
+  var on = nsOn() && !!S.s && !!S.s.today && (S.route === 'hub' || S.route === 'calendar');
+  if (b.classList) { if (on) b.classList.add('ns'); else b.classList.remove('ns'); }
+  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', on ? bg[2] : '#16A6A0');
+}
+var NS_ACTS = {};   // 開機時併進 ACT
+
+// ---------- 底下那一排分頁 ----------
+var NS_SVG_HEAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+var NS_SVG = {
+  site: NS_SVG_HEAD + '<rect x="5.5" y="3" width="13" height="18" rx="1.5"/><path d="M9.6 8h.01M14.4 8h.01M9.6 12h.01M14.4 12h.01M12 21v-4"/></svg>',
+  cal: NS_SVG_HEAD + '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5v4M16 2.5v4"/></svg>',
+  home: NS_SVG_HEAD + '<path d="M3.8 11.4 12 3.8l8.2 7.6v9.1H3.8zM12 20.5v-5.4"/></svg>',
+  todo: NS_SVG_HEAD + '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8 12.4l3 3 5-6"/></svg>',
+  me: NS_SVG_HEAD + '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.9-7.4 15.1-7.4 16 0"/></svg>'
+};
+function nsTabBar(sel) {
+  var off = isOffice(), badge = 0;
+  shownNews().forEach(function (n) { if (n.isNew && n.site) badge++; });
+  var tabs = off ? [['site', '工地'], ['cal', '行事曆'], ['home', '首頁'], ['todo', '待辦'], ['me', '我的']] : [['site', '工地'], ['home', '首頁'], ['me', '我的']];   // 施工人員三格
+  return '<div class="nstab"><div class="in">' + tabs.map(function (t) {
+    if (t[0] === 'home') return '<button class="t' + (sel === 'home' ? ' on' : '') + '" data-act="nstab" data-v="home"><span class="sp"></span>首頁</button>';
+    return '<button class="t' + (sel === t[0] ? ' on' : '') + '" data-act="nstab" data-v="' + t[0] + '"><span class="ic">' + NS_SVG[t[0]] + (t[0] === 'site' ? badgeHtml(badge) : '') + '</span>' + t[1] + '</button>';
+  }).join('') + '<button class="nshome" data-act="nstab" data-v="home" aria-label="首頁"><i>' + NS_SVG.home + '</i></button></div></div>';
+}
+NS_ACTS.nstab = function (v) {
+  S.nsNews = false;
+  if (v === 'cal') { ACT.calopen(''); return; }
+  S.nsTab = v;
+  if (S.route !== 'hub') go('hub'); else { render(); window.scrollTo(0, 0); }
+};
+
+// ---------- 首頁那一層 ----------
+function nsHub() {
+  var tab = S.nsTab || 'home';
+  if (tab === 'todo' && !isOffice()) tab = 'home';
+  var body = tab === 'site' ? nsSites() : tab === 'todo' ? nsTodo() : tab === 'me' ? nsMe() : S.nsNews ? nsNewsPage() : nsHome();
+  return '<div class="nsp' + (tab === 'home' && S.nsNews ? ' nsnewsp' : '') + '">' + body + '</div>' + nsTabBar(tab);
+}
+function nsSec(title, right, act, color) {
+  return '<div class="nssec"><span>' + esc(title) + '</span>' + (right ? '<button data-act="' + act + '" data-v="" style="color:' + (color || 'var(--nsDeep)') + '">' + esc(right) + '</button>' : '') + '</div>';
+}
+function nsStat(n, label, color) { return '<div class="nsstat"><b style="color:' + color + '">' + n + '</b><span>' + label + '</span></div>'; }
+/** 前面的小圖示（提醒、消息的字開頭那個符號）拿出來放進圓圈：[符號, 剩下的字, 圓圈的底色] */
+function nsLead(text, def) {
+  var m = /^\s*((?:[☀-➿⭐⭕️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+)\s*([\s\S]*)$/.exec(String(text || ''));
+  var ic = m ? m[1] : def, rest = m ? m[2] : String(text || '');
+  var col = /🚚|🚛/.test(ic) ? '#F5821F' : /📢|⚠|❗/.test(ic) ? '#F0552F' : /📅|🗓/.test(ic) ? '#3D8BFF' : /✅|☑/.test(ic) ? '#12A3A8' : '#1FA85F';
+  return [ic, rest, hexA(col, 0.18)];
+}
+function nsRemRows() {
+  var f = S.feed, list = (f && f.reminders) || [];
+  if (!f) return '<div class="nsempty">' + (S.feedBusy ? '讀取中…' : '讀不到：到「我的」按「⟳ 更新」') + '</div>';
+  if (!list.length) return '<div class="nsempty">今天沒有要特別注意的事 👍</div>';
+  return list.slice(0, 5).map(function (r, i) {
+    var ic = nsLead(r.text, r.kind === 'cal' ? '📅' : r.kind === 'notice' ? '📢' : '⏰'), click = r.site || r.kind === 'cal' || r.kind === 'notice';
+    return '<button class="nsrow' + (r.hot ? ' hot' : '') + '"' + (click ? ' data-act="rem" data-v="' + i + '"' : '') + '><span class="nsico" style="background:' + ic[2] + '">' + ic[0] + '</span>' +
+      '<span class="tx">' + esc(ic[1]) + '</span>' + (click ? '<span class="nsgo">›</span>' : '') + '</button>';
+  }).join('');
+}
+/** 這週行程：今天起 8 天，一天一段（跟經典、App 一樣）；前面那一小條＝那個工地在行事曆上的顏色 */
+function nsWeek(events) {
+  var t = todayYmd(), rows = '', names = siteNames();
+  for (var i = 0; i <= 7; i++) {
+    var d = addDays(t, i), list = eventsOn(events, d);
+    if (!list.length) continue;
+    rows += '<button class="nsday" data-act="calopen" data-v="' + d + '"><span class="dt"><b' + (i === 0 ? ' style="color:var(--nsDeep)"' : '') + '>' + (i === 0 ? '今天' : i === 1 ? '明天' : md(d)) + '</b><em>' + (i < 2 ? md(d) + ' ' : '') + weekday(d) + '</em></span><span class="ev">' +
+      list.map(function (e) {
+        return '<span><i style="background:' + nsCalColor(e, names)[1] + '"></i>' + esc(e.title + (e.site && e.title.indexOf(e.site) < 0 ? '（' + e.site + '）' : '') + (e.allDay || !e.start ? '' : '（' + ampm(e.start) + '）')) + '</span>';
+      }).join('') + '</span></button>';
+  }
+  return nsSec('這週行程', '行事曆 ›', 'calopen') + '<div class="nscard">' + (rows || '<div class="nsempty">這週沒有行程</div>') + '</div>';
+}
+function nsHome() {
+  var f = S.feed, off = isOffice(), news = shownNews(), now = new Date(), w = S.here, sites = feedSites();
+  var rem = (f && f.reminders) || [], hot = rem.filter(function (r) { return r.hot; }).length, fresh = news.filter(function (n) { return n.isNew; }).length;
+  var todos = off ? homeTodos() : null;
+  // 右上角：所在地的天氣；還不能顯示（沒允許位置）就寫那一句，點了去允許／重新抓
+  var chip = w ? [w.text || w.weather || '', hasTemp(w) ? Math.round(w.temp) + '°' : ''].filter(Boolean).join(' ') + ((w.town || w.county) ? '・' + (w.town || w.county) : '') : (S.hereHint || '');
+  var h = '<div class="nsw"><div class="nshd"><h1>' + hello(now) + ' 👷</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
+  if (S.feedErr) h += '<div class="box" style="font-size:14px">' + esc(S.feedErr) + '</div>';
+  // 經典首頁最上面那幾張：管理者的待處理、施工人員「派給你的工作」
+  if (isAdmin() && !S.asCode) h += adminCard();
+  if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
+  var stats = '<div class="nsstats">' + nsStat(hot, '今天要注意', '#F5821F') + nsStat(fresh, '新消息', 'var(--red)') +
+    (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)')) + '</div>';
+  // 專案盈餘（老闆、開發者）
+  var extra = profitSees() ? '<div class="nscells one"><button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>每個工地：合約 − 發包廠商（只算已發包的）</em></span></button></div>' : '';
+  // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
+  var remH = nsSec('今日提醒') + '<div class="nscard">' + nsRemRows() + '</div>';
+  var weekH = f && f.cal ? nsWeek(f.cal) : '';
+  var newsH = '';
+  if (news.length) newsH = nsSec('最新消息', fresh ? '新的 ' + fresh + ' 則 ›' : '全部 ›', 'nsnews', fresh ? 'var(--red)' : '#7A8492') + '<div class="nscard">' + news.slice(0, 3).map(function (n) {
+    var ic = NEWS_ICON[n.kind] || ['📱', '#1C5D99'];
+    return '<button class="nsrow' + (n.isNew ? ' new' : '') + '" data-act="news" data-v="' + esc(n.key) + '"><span class="nsico" style="background:' + hexA(ic[1], 0.18) + '">' + ic[0] + '</span><span class="tx">' + esc(n.text) + '</span>' +
+      '<span class="val">' + esc(String(timeWord(n.at) || '').replace(/^今天\s*/, '')) + '</span></button>';
+  }).join('') + '</div>';
+  else if (!f) newsH = nsSec('最新消息') + '<div class="nscard"><div class="nsempty">' + (S.feedBusy ? '讀取中…' : '讀不到：到「我的」按「⟳ 更新」') + '</div></div>';
+  // 寬的螢幕（電腦、iPad 橫的）：兩欄，跟 Fold 打開一樣
+  if (mq(900)) h += '<div class="nscols"><div>' + stats + remH + weekH + '</div><div>' + extra + newsH + '</div></div>';
+  else h += stats + (extra ? extra.replace('class="nscells one"', 'class="nscells one" style="margin-top:11px"') : '') + remH + weekH + newsH;
+  // 最下面：這週天氣、工作狀況、叫電腦同步日誌（跟 App 一樣放在最新消息的下面）
+  var bottom = (S.fc && S.fc.days && S.fc.days.length ? weekWeather(S.fc) : '');
+  if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } bottom += staffCard(); }
+  if (pcSyncSees()) bottom += pcSyncCard();
+  return h + (bottom ? '<div class="nsbot">' + bottom + '</div>' : '') + '</div>';
+}
+NS_ACTS.nsnews = function () { S.nsNews = true; render(); window.scrollTo(0, 0); };
+NS_ACTS.nsnewsback = function () { S.nsNews = false; render(); window.scrollTo(0, 0); };
+/** 最新消息全部（首頁那一塊右上「全部 ›」）：用原本那一張（分類、＋ 注意事項都在） */
+function nsNewsPage() {
+  return '<div class="nsw"><div class="nshd"><button class="nsback" data-act="nsnewsback">‹ 首頁</button><h1>最新消息</h1></div>' + newsCard(shownNews()) + '</div>';
+}
+
+// ---------- 工地：一個工地一張卡，點了進那個工地 ----------
+function nsSites() {
+  var sites = feedSites(), news = shownNews(), nDone = sites.filter(function (x) { return x.done; }).length, tabs = nDone > 0 || siteAdmin();
+  var doneTab = !!S.siteDoneTab;
+  function badge(n) { var c = 0; news.forEach(function (x) { if (x.site === n && x.isNew) c++; }); return c; }
+  var add = siteAdmin() ? 'siteadd' : workerSiteAdd() ? 'wsiteadd' : '';
+  var h = '<div class="nsw"><div class="nshd"><h1>工地</h1>' + (add ? '<button class="nschip" data-act="' + add + '">＋ 新增工地</button>' : '') + '</div>' +
+    (S.siteMsg ? '<div class="box">' + esc(S.siteMsg) + '</div>' : '');
+  // 有已完工的、或是可以編輯的人（開發者）才出現這兩格
+  if (tabs) h += '<div class="nsseg"><button class="' + (doneTab ? '' : 'on') + '" data-act="sitetab" data-v="0">在建工程 ' + (sites.length - nDone) + '</button>' +
+    '<button class="' + (doneTab ? 'on' : '') + '" data-act="sitetab" data-v="1">已完工 ' + nDone + '</button></div>';
+  var shown = tabs ? sites.filter(function (x) { return !!x.done === doneTab; }) : sites;
+  if (!shown.length) h += '<div class="nsempty">' + (doneTab ? '還沒有已完工的工地' + (siteAdmin() ? '（點工地右邊「⋯」→ 編輯，可以改成已完工）' : '') : '還沒有工地') + '</div>';
+  h += '<div class="nssites">' + shown.map(function (x) {
+    var p = siteProgress(x), t = siteDaysText(x) || (x.start === '' ? '開工日還沒填（開發者填）' : '');
+    return '<div class="nscard nssite"><button class="main" data-act="enter" data-v="' + esc(x.name) + '"><span class="nm"><b>' + esc(x.name) + '</b>' + badgeHtml(badge(x.name)) + (x.name === S.site ? '<em>上次看的</em>' : '') + '</span>' +
+      (t ? '<span class="dy">' + esc(t) + '</span>' : '') + (p != null ? '<span class="pg"><i style="width:' + Math.max(2, Math.round(p * 100)) + '%"></i></span>' : '') + '</button>' +
+      (siteAdmin() ? '<button class="more" data-act="siteedit" data-v="' + esc(x.name) + '" aria-label="編輯">⋯</button>' : '') + '<span class="nsgo">›</span></div>';
+  }).join('') + '</div>';
+  return h + '</div>';
+}
+
+// ---------- 待辦：工地名字放最前面那一欄，同一個工地只有第一列寫 ----------
+function nsTodo() {
+  var all = homeTodos(), h = '<div class="nsw"><div class="nshd"><h1>待辦</h1><button class="nschip" data-act="todoadd">＋ 新增</button></div>';
+  if (!all) return h + '<div class="nscard"><div class="nsempty">' + (S.feedBusy ? '讀取中…' : '讀不到：到「我的」按「⟳ 更新」') + '</div></div></div>';
+  var open = all.filter(function (t) { return !t.done; }).sort(function (a, b) { return a.at - b.at; }), done = all.filter(function (t) { return t.done; }).sort(function (a, b) { return b.doneAt - a.doneAt; });
+  var showDone = !!S.nsTodoDone, src = showDone ? done : open, order = [], by = {};
+  h += '<div class="nsseg"><button class="' + (showDone ? '' : 'on') + '" data-act="nstododone" data-v="0">還沒做 ' + open.length + '</button><button class="' + (showDone ? 'on' : '') + '" data-act="nstododone" data-v="1">做完 ' + done.length + '</button></div>';
+  src.forEach(function (t) { if (!by[t.site]) { by[t.site] = []; order.push(t.site); } by[t.site].push(t); });
+  // 工地那一欄一樣寬（照最長的名字，最多六個字），後面的字才會對齊
+  var wch = 2; order.forEach(function (s) { wch = Math.max(wch, Math.min(6, String(s).length)); });
+  var rows = '';
+  order.forEach(function (s) {
+    by[s].forEach(function (t, i) {
+      rows += '<div class="nstodo' + (t.done ? ' done' : '') + '"><span class="st" style="width:' + (wch * 14.5 + 2) + 'px" data-act="todoopen" data-v="' + esc(s) + '">' + (i ? '' : esc(s)) + '</span>' +
+        '<button class="tbox' + (t.done ? ' done' : '') + '" data-act="todotoggle" data-v="' + esc(t.id) + '">' + (t.done ? '✓' : '') + '</button>' +
+        '<span class="tx" data-act="todoopen" data-v="' + esc(s) + '">' + esc(t.text) + (t.done ? '<small>' + esc(t.doneBy || '有人') + ' 完成</small>' : '') + '</span></div>';
+    });
+  });
+  return h + '<div class="nscard" style="margin-top:10px">' + (rows || '<div class="nsempty">' + (showDone ? '還沒有做完的' : '都做完了 👍　按「＋ 新增」加待辦') + '</div>') + '</div></div>';
+}
+NS_ACTS.nstododone = function (v) { S.nsTodoDone = v === '1'; render(); };
+
+// ---------- 我的：更新、外觀、通知、小工具、版本（經典首頁最下面那幾樣搬到這裡） ----------
+function nsMe() {
+  var s = S.s, sub = S.feedErr || (!S.feed && !S.feedBusy ? '讀不到最新消息：網路好了按「⟳ 更新」' : '');
+  var h = '<div class="nsw"><div class="nshd"><h1>我的</h1></div>' +
+    '<div class="nscard pad"><div style="font-size:20px;font-weight:800">' + esc(s.name + (s.full ? '（' + s.full + '）' : '')) + '</div><div style="font-size:14px;color:#7A8492;margin-top:2px">' + esc(s.role) + '</div></div>';
+  h += nsSec('同步') + '<div class="nscard"><button class="nsrow big" data-act="sync"><span class="nsico" style="background:' + hexA('#12A3A8', 0.18) + '">⟳</span><span class="tx">' + (S.feedBusy ? '更新中…' : '更新') +
+    (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="nsgo">›</span></button></div>';
+  h += nsSec('外觀') + '<div class="nscard pad">' + nsPicker() + '<div class="note" style="margin-top:10px">選了馬上換；存在' + (PCAPP || (!IOS && !ANDROID) ? '這台電腦' : '這支手機') + '，每個人可以不一樣。</div></div>';
+  // 通知、桌面小工具（跟經典首頁最下面一樣的那幾顆）
+  h += nsSec('通知・小工具') + wpCard();
+  if ((IOS || MAC) && (S.code || S.saved || (S.gMode && isOwner()))) h += '<button class="ghost" data-act="widgethelp">' + (MAC ? '🖥️ 放到 Mac 桌面的小工具（教學）' : '📱 放到 ' + DEV + ' 桌面的小工具（教學）') + '</button>' +
+    '<div class="note" style="padding:0 4px">' + (wpOn() ? '開了通知，網頁關著也會跳；打開就會更新。' : '還沒開通知：網頁關著時不會跳；打開就會更新。') + '</div>';
+  else if (ANDROID && !PCAPP) h += '<button class="ghost" data-act="apkhelp">📲 下載 Android App（安裝檔）</button><div class="note" style="padding:0 4px">App 有桌面小工具，關著也會跳通知；網頁版要打開才會更新。</div>';
+  else h += '<div class="note" style="padding:0 4px">' + (wpOn() ? '開了通知，網頁關著也會跳（瀏覽器要開著或在背景）；打開就會更新。' : '網頁版沒有桌面小工具；開了通知才會在關著時跳。') + '</div>';
+  return h + '<div class="sub" style="padding:14px 4px 0">' + (PCAPP ? '電腦版' : '網頁版') + ' ' + WEB_VERSION + '</div></div>';
+}
+/** 外觀：樣子（經典｜新版）兩格、背景三格、顏色四格一排，都一樣大 */
+function nsPicker() {
+  var h = '<div class="nspick"><div class="lb">樣子</div><div class="g g2">' +
+    '<button class="' + (NS.modern ? '' : 'on') + '" data-act="nsstyle" data-v="classic">經典（原本的）</button><button class="' + (NS.modern ? 'on' : '') + '" data-act="nsstyle" data-v="modern">新版</button></div>';
+  if (NS.modern) h += '<div class="lb">背景</div><div class="g g3">' + NS_BGS.map(function (b) {
+    return '<button class="' + (NS.bg === b[0] ? 'on' : '') + '" data-act="nsbg" data-v="' + b[0] + '"><i style="background:' + b[2] + '"></i>' + b[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="lb">顏色</div><div class="g g4">' + NS_COLORS.map(function (c) {
+      return '<button class="' + (NS.color === c[0] ? 'on' : '') + '" data-act="nscolor" data-v="' + c[0] + '"><i style="background:linear-gradient(135deg,' + c[2] + ',' + c[3] + ')"></i>' + c[1] + '</button>'; }).join('') + '</div>';
+  return h + '</div>';
+}
+/** 經典那邊進「外觀」用的小視窗（新版在「我的」裡面就有） */
+function nsSkinModal() {
+  return '<h3>外觀（換皮膚）</h3>' + nsPicker() + '<div class="note" style="margin:10px 0">選了馬上換；存在' + (PCAPP || (!IOS && !ANDROID) ? '這台電腦' : '這支手機') + '，每個人可以不一樣。新版＝底下一排分頁（工地、行事曆、首頁、待辦、我的）。</div>' +
+    '<button class="ghost" data-act="mclose">關閉</button>';
+}
+function nsRepaint() { nsSave(); render(); if (S.modal && S.modal.type === 'skin') renderModal(); }
+NS_ACTS.nsskin = function () { S.modal = { type: 'skin' }; renderModal(); };
+NS_ACTS.nsstyle = function (v) { var was = NS.modern; NS.modern = v === 'modern'; if (NS.modern && !was && S.modal) { S.nsTab = 'home'; S.nsNews = false; } nsRepaint(); };
+NS_ACTS.nscolor = function (v) { NS.color = nsColor(v)[0]; nsRepaint(); };
+NS_ACTS.nsbg = function (v) { NS.bg = nsBg(v)[0]; nsRepaint(); };
+
+// ---------- 行事曆的顏色：同一個工地同一個顏色（App 的 CalSite、calColorsOf 同一套） ----------
+var NS_CAL = [['#FBE8A6', '#E2A900'], ['#CFE3FB', '#3D8BFF'], ['#D6F0DD', '#27B46A'], ['#FAD9CF', '#F0552F'], ['#E5DAF7', '#8D47D6'], ['#CDEEEF', '#12A3A8'], ['#FCD5E5', '#E0559A'], ['#D9DDF9', '#4C5BD8']];
+var NS_CAL_PLAIN = ['#E2DAD3', '#8A7B6E'];   // 認不出是哪個工地：咖啡色
+/**
+ * 行程是哪個工地的：App／網頁新增的有選工地（寫在 Google 日曆那個行程的「地點」）→ 照它；從 Google 共用日曆直接加的沒有 → 從標題認
+ * （最前面括號裡的工地名字、名字的開頭，不然標題裡有完整的工地名字）；地點寫的不是工地名字（地址…）也先從標題認。都認不出來＝空的。
+ */
+function calSiteOf(site, title, names) {
+  var loc = String(site || '').trim(), t = String(title || ''), i;
+  var ns = names.map(function (x) { return String(x || '').trim(); }).filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+  if (loc && (!ns.length || ns.indexOf(loc) >= 0)) return loc;
+  var m = /^\s*[（(【\[]\s*([^）)】\]]{1,20}?)\s*[）)】\]]/.exec(t), head = m ? m[1].trim() : '';
+  if (head) {
+    if (ns.indexOf(head) >= 0) return head;
+    if (head.length >= 2) for (i = 0; i < ns.length; i++) if (ns[i].indexOf(head) === 0 || head.indexOf(ns[i]) === 0) return ns[i];
+  }
+  for (i = 0; i < ns.length; i++) if (ns[i].length >= 2 && t.indexOf(ns[i]) >= 0) return ns[i];
+  if (loc) { for (i = 0; i < ns.length; i++) if (ns[i].length >= 2 && loc.indexOf(ns[i]) >= 0) return ns[i]; return loc; }
+  return '';
+}
+/** [淡色底, 深一點的線]：照工地清單的順序一個一個排（八個顏色輪）；清單裡沒有的名字才用名字去算 */
+function nsCalColor(e, names) {
+  var s = calSiteOf(e.site, e.title, names); if (!s) return NS_CAL_PLAIN;
+  var i = names.indexOf(s);
+  if (i < 0) { i = 0; for (var k = 0; k < s.length; k++) i = (i * 31 + s.charCodeAt(k)) >>> 0; }
+  return NS_CAL[i % NS_CAL.length];
+}
+// ---------- 農曆、節氣（只是格子裡的小字；算不出來就空白，不影響行程） ----------
+var NS_TERMS = [[['小寒', 5.4055], ['大寒', 20.12]], [['立春', 3.87], ['雨水', 18.73]], [['驚蟄', 5.63], ['春分', 20.646]], [['清明', 4.81], ['穀雨', 20.1]], [['立夏', 5.52], ['小滿', 21.04]], [['芒種', 5.678], ['夏至', 21.37]],
+  [['小暑', 7.108], ['大暑', 22.83]], [['立秋', 7.5], ['處暑', 23.13]], [['白露', 7.646], ['秋分', 23.042]], [['寒露', 8.318], ['霜降', 23.438]], [['立冬', 7.438], ['小雪', 22.36]], [['大雪', 7.18], ['冬至', 21.94]]];
+function nsTerm(ymd) {
+  var y4 = +ymd.slice(0, 4), mo = +ymd.slice(5, 7), dd = +ymd.slice(8, 10); if (y4 < 2001 || y4 > 2099) return '';
+  var y = y4 % 100, leap = Math.floor((mo <= 2 ? y - 1 : y) / 4), ts = NS_TERMS[mo - 1];
+  for (var i = 0; i < 2; i++) if (Math.floor(y * 0.2422 + ts[i][1]) - leap === dd) return ts[i][0];
+  return '';
+}
+var NS_LUNAR = {}, NS_LFMT = null, NS_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'], NS_LM = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+/** 這一天的農曆 [月, 日, 是不是閏月]；瀏覽器算不出來＝null */
+function nsLunarOf(ymd) {
+  if (NS_LUNAR[ymd] !== undefined) return NS_LUNAR[ymd];
+  var r = null;
+  if (NS_LFMT !== false) try {
+    if (!NS_LFMT) NS_LFMT = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' });
+    var m = '', d = '';
+    NS_LFMT.formatToParts(dateOf(ymd)).forEach(function (p) { if (p.type === 'month') m = String(p.value); if (p.type === 'day') d = String(p.value); });
+    var mn = parseInt(m.replace(/\D/g, ''), 10), dn = parseInt(d, 10);
+    if (mn >= 1 && mn <= 12 && dn >= 1 && dn <= 30) r = [mn, dn, /bis|閏/i.test(m)];
+  } catch (e) { NS_LFMT = false; }
+  NS_LUNAR[ymd] = r; return r;
+}
+function nsLunarDay(d) { return d <= 10 ? '初' + NS_NUM[d - 1] : d < 20 ? '十' + NS_NUM[d - 11] : d === 20 ? '二十' : d < 30 ? '廿' + NS_NUM[d - 21] : '三十'; }
+/** 格子裡日期下面那行小字：節氣那天寫節氣，初一寫幾月，其他寫農曆幾號 */
+function nsCellSub(ymd) { var t = nsTerm(ymd); if (t) return t; var l = nsLunarOf(ymd); if (!l) return ''; return l[1] === 1 ? (l[2] ? '閏' : '') + NS_LM[l[0] - 1] + '月' : nsLunarDay(l[1]); }
+function nsLunarFull(ymd) { var l = nsLunarOf(ymd), t = nsTerm(ymd); if (!l) return t; return '農 ' + (l[2] ? '閏' : '') + NS_LM[l[0] - 1] + '月' + nsLunarDay(l[1]) + (t ? ' ' + t : ''); }
+
+// ---------- 行事曆：整個月的格子，行程直接寫在格子裡（跟 App 的 NewMonthCalendar 一樣） ----------
+function nsEvCard(e, act, v, names) {
+  var c = nsCalColor(e, names), multi = e.endDate && e.endDate > e.date;
+  var time = multi ? md(e.date) + ' – ' + md(e.endDate) : e.allDay ? '整天' : (e.start || '') + (e.end ? ' – ' + e.end : '');
+  var w = isOffice() ? calWText(e.workers) : '';
+  return '<button class="nsev" style="background:' + hexA(c[0], 0.75) + '" data-act="' + act + '" data-v="' + esc(v) + '"><i style="background:' + c[1] + '"></i><span><b>' + esc(e.title || '（沒有標題）') + '</b>' +
+    '<em>' + esc([time, e.site || '', w ? '👷 ' + w : ''].filter(Boolean).join('　')) + '</em></span><u>›</u></button>';
+}
+function nsDayTitle(d) { var x = dateOf(d); return (x.getMonth() + 1) + '月 ' + x.getDate() + '日, ' + weekday(d); }
+function nsCal() {
+  var C = S.cal, t = todayYmd(), p = C.month.split('-'), names = siteNames(), off = isOffice();
+  var first = C.month + '-01', lead = dateOf(first).getDay(), len = +monthEnd(C.month).slice(8), weeks = Math.ceil((lead + len) / 7), start = addDays(first, -lead);
+  var h = '<div class="nsp nscalp"><div class="nsw"><div class="nscalhd"><button class="ar" data-act="calmonth" data-v="-1" aria-label="上個月">‹</button>' +
+    '<span class="mo"><em>' + (+p[0] - 1911) + ' 年</em><b>' + (+p[1]) + '月</b></span><button class="ar" data-act="calmonth" data-v="1" aria-label="下個月">›</button><span class="grow"></span>' +
+    '<button class="pl" data-act="nscaltoday">今天</button><button class="pl" data-act="nscallist">' + (C.list ? '月曆' : '清單') + '</button><button class="pl" data-act="calreload">' + (C.loading ? '…' : '⟳') + '</button></div>';
+  if (C.err) h += '<div class="card" style="background:#FFF1F0;color:var(--red);font-size:14px;line-height:20px">' + esc(C.err) + '</div>';
+  if (C.list) {
+    // 清單：從今天（看別的月份＝那個月 1 號）起，有行程的日子一天一組
+    var from = t.slice(0, 7) === C.month ? t : first, any = false;
+    for (var k = 0; k <= 45; k++) {
+      var d = addDays(from, k), list = eventsOn(C.events, d);
+      if (!list.length) continue;
+      any = true;
+      h += '<div class="nslisthd"><b>' + nsDayTitle(d) + (d === t ? '　今天' : '') + '</b><em>' + esc(nsLunarFull(d)) + '</em></div>' + list.map(function (e, i) { return nsEvCard(e, 'nscalev', d + '|' + i, names); }).join('');
+    }
+    if (!any) h += '<div class="nsempty">' + (C.loading ? '讀取中…' : '這段時間沒有行程') + '</div>';
+  } else {
+    h += '<div class="nswk">' + WEEK_HEAD.map(function (w, i) { return '<span' + (i === 0 || i === 6 ? ' class="we"' : '') + '>週' + w + '</span>'; }).join('') + '</div><div class="nsgrid">';
+    for (var n = 0; n < weeks * 7; n++) {
+      var day = addDays(start, n), inM = day.slice(0, 7) === C.month, evs = eventsOn(C.events, day), col = n % 7;
+      // 兩個以內：一條可以兩行字；再多：一條一行，最多三條，剩下寫 +n
+      var shown = evs.length <= 2 ? evs : evs.slice(0, 3), ln = evs.length <= 2 ? 'l2' : 'l1';
+      h += '<div class="c' + (day === C.sel ? ' sel' : '') + (inM ? '' : ' out') + '" data-act="nscalsel" data-v="' + day + '"><b class="' + (day === t ? 'td' : col === 0 || col === 6 ? 'we' : '') + '">' + (+day.slice(8)) + '</b><em>' + esc(nsCellSub(day)) + '</em>' +
+        shown.map(function (e) {
+          var c = nsCalColor(e, names);
+          return e.allDay ? '<span class="ch a ' + ln + '" style="background:' + c[0] + '">' + esc(e.title) + '</span>' : '<span class="ch t ' + ln + '" style="border-color:' + c[1] + '">' + esc(e.title) + '</span>';
+        }).join('') + (evs.length > shown.length ? '<span class="mr">+' + (evs.length - shown.length) + '</span>' : '') + '</div>';
+    }
+    h += '</div>';
+    // 點到的那一天有行程：列在格子下面（不擠格子，放不下就往下滑）；再點同一天、按「收起」＝縮回去
+    var sel = eventsOn(C.events, C.sel);
+    if (C.open !== false && sel.length) h += '<div class="nscalday" id="nscalday"><div class="hd"><b>' + nsDayTitle(C.sel) + '</b><em>' + esc(nsLunarFull(C.sel)) + '</em><button data-act="nscalclose">收起 ▲</button></div>' +
+      sel.map(function (e, i) { return nsEvCard(e, 'calev', String(i), names); }).join('') + '</div>';
+  }
+  h += '</div></div>';
+  // 施工人員只能看（管理者選了給他看的行程），沒有新增
+  if (off) { var sd = dateOf(C.sel); h += '<button class="nsadd" data-act="caladd"><span>於 ' + (sd.getMonth() + 1) + '月' + sd.getDate() + '日 新增</span><b>＋</b></button>'; }
+  return h + nsTabBar('cal');
+}
+NS_ACTS.nscalsel = function (v) {
+  var C = S.cal;
+  if (v.slice(0, 7) !== C.month) { C.month = v.slice(0, 7); C.sel = v; C.open = true; if (C.cache[C.month]) C.events = C.cache[C.month]; C.err = ''; render(); loadCal(); return; }   // 點到上個月、下個月的日子：換過去
+  C.open = v === C.sel ? C.open === false : true;   // 再點同一天＝下面那一塊收起來／再打開
+  C.sel = v; render();
+  if (C.open && eventsOn(C.events, v).length) setTimeout(function () { var el = $('nscalday'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 40);
+};
+NS_ACTS.nscalclose = function () { S.cal.open = false; render(); };
+NS_ACTS.nscaltoday = function () {
+  var C = S.cal, t = todayYmd(); C.sel = t; C.open = true;
+  if (C.month !== t.slice(0, 7)) { C.month = t.slice(0, 7); C.events = C.cache[C.month] || []; C.err = ''; render(); loadCal(); } else render();
+};
+NS_ACTS.nscallist = function () { S.cal.list = !S.cal.list; render(); window.scrollTo(0, 0); };
+NS_ACTS.nscalev = function (v) { var i = v.lastIndexOf('|'), d = v.slice(0, i), e = eventsOn(S.cal.events, d)[+v.slice(i + 1)]; if (e) { S.cal.sel = d; openCalEdit(e); } };
+Object.keys(SITE_ACTS).forEach(function (k) { ACT[k] = SITE_ACTS[k]; });
+Object.keys(NS_ACTS).forEach(function (k) { ACT[k] = NS_ACTS[k]; });   // 新版外觀（12/01i）   // 開發者新增、改名、刪工地（使用者 2026-11-15 巡查 ⑤c）
 wpActs();   // 🔔 開啟通知（網頁推播，第 33 版）
 // 記住的代碼：顯示鎖住的 ●●●●●●，按「登入」才進去（使用者 2026-11-08）
 S.saved = LS.get('code');
