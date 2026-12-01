@@ -3408,8 +3408,10 @@ function qdTable(d, rows, canPick) {
     }
     if (r.head && r.cols && r.cols.length) {
       head = r;
-      var nw = r.pk ? 84 : 170, cw = r.pk ? 76 : 84;   // 點選的複價那張小表（12/01e）：欄窄一點，窄手機少滑一點
-      var ws = r.cols.map(function (c, j) { return j === r.colName ? nw : /編號|項次|序號|^no\.?$/i.test(String(c).replace(/\s/g, '')) ? 44 : cw; });
+      // 點選的複價那張小表（12/01e）：金額那幾欄照數字多長決定多寬（60～110），品名用剩下的（最少 72）——6 位數三欄在窄手機剛好放得下
+      var nw = r.pk ? 72 : 170, pbody = []; if (r.pk) for (var q2 = i + 1; q2 < rows.length && !(rows[q2].head && rows[q2].cols && rows[q2].cols.length); q2++) pbody.push(rows[q2]);
+      var cw = function (j) { if (!r.pk) return 84; var mx = 0; pbody.forEach(function (b) { var s = qdPlain(b.cells[j]), n = 0; for (var k = 0; k < s.length; k++) n += s.charCodeAt(k) > 255 ? 2 : 1; if (n > mx) mx = n; }); return Math.max(60, Math.min(110, Math.floor(16 + mx * 7.6))); };
+      var ws = r.cols.map(function (c, j) { return j === r.colName ? nw : /編號|項次|序號|^no\.?$/i.test(String(c).replace(/\s/g, '')) ? 44 : cw(j); });
       tpl = ws.map(function (w, j) { return j === r.colName ? 'minmax(' + nw + 'px,1fr)' : w + 'px'; }).join(' ') + ';min-width:' + (ws.reduce(function (a, b) { return a + b; }, 0) + 6 * (ws.length - 1) + 8) + 'px';
       if (tables > 1 && r.name) h += '<span class="qdsec">' + esc(r.name) + '</span>';
       h += '<span class="qdg qdhead" style="grid-template-columns:' + tpl + '">' + r.cols.map(function (c, j) { return '<span' + (j === r.colName ? '' : ' class="c"') + '>' + esc(c) + '</span>'; }).join('') + '</span>';
@@ -3431,7 +3433,7 @@ function qdTable(d, rows, canPick) {
 function qdBlock(c, f, d, multi, uniq, ro) {   // ro＝只能看（老闆，11/30q）：不能點、不寫改金額那幾行
   var showAll = !!(S.qdAll && S.qdAll[d.id]), rows = d.rows, lim = d.hasRaw ? 24 : 8, many = rows.length > lim, canPick = d.count > 1 && !ro && rows.some(function (r) { return !r.head && !r.sum && r.price != null; });   // 點選的複價那種表沒有單價，沒有可以設的
   var rawOnly = d.hasRaw && !d.count, pickedOnly = d.hasRaw && d.count > 0 && !rows.some(function (r) { return !r.head && !r.sum && r.price != null; });
-  var h = '<span class="qd"><span class="qdh"><b>🔢 報價明細（' + (rawOnly ? '整張表' : pickedOnly ? d.count + ' 筆複價' : d.count + ' 列') + '）</b>' + (d.total > 0 ? '<b class="qdt">合計' + (d.tag ? '（' + esc(d.tag) + '）' : ' ') + money(d.total) + '</b>' : '') + '</span>';
+  var h = '<span class="qd"><span class="qdh"><b>🔢 報價明細（' + (rawOnly ? '整張表' : pickedOnly ? d.count + ' 筆' : d.count + ' 列') + '）</b>' + (d.total > 0 ? '<b class="qdt">合計' + (d.tag ? '（' + esc(d.tag) + '）' : ' ') + money(d.total) + '</b>' : '') + '</span>';
   if (d.own != null && d.total > 0) h += '<span class="qdown ' + (d.own - d.total < 0 ? 'neg' : 'pos') + '">合約 ' + money(d.own) + ' − ' + esc(d.tag || '廠商') + ' ' + money(d.total) + ' ＝ 盈餘 ' + money(d.own - d.total) + '</span>';
   if (d.freight > 0) h += '<span class="qdfr">運費 ' + money(d.freight) + ' 另計（不算在合計裡）</span>';
   if (multi) h += '<span class="qdf">' + esc(cfBase(f.name)) + '</span>';
