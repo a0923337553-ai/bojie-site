@@ -126,6 +126,8 @@ button { font-family:inherit; cursor:pointer; color:inherit; }
 .pgst.sub { padding-left:28px !important; } .pgst.sub b { width:72px; font-size:14px; } .pgst .ar { width:auto; margin-right:2px; font-size:11px; }
 .pgpr input { margin:0; padding:6px; font-size:14px; min-width:0; width:100%; box-sizing:border-box; height:40px; letter-spacing:0; }
 .pgx { border:0; background:none; color:var(--muted); font-size:16px; padding:0; margin:0; width:22px; }
+.tg.sdtg { grid-template-columns:repeat(2, minmax(0, 1fr)); margin-top:6px; } .tg.sdtg .tc { min-height:44px; }   /* 在建工程｜已完工：兩格一樣大（12/01f） */
+.donepill { flex:none; margin-left:6px; font-size:12px; font-weight:bold; color:#6B7C8C; background:#E9EEF2; border-radius:8px; padding:2px 8px; }
 .tg.extg { grid-template-columns:repeat(3, minmax(0, 1fr)); margin-top:4px; }   /* 工地展延：三格一樣大（不展延／展延 1 次／展延 2 次） */
 .tg.extg .tc { min-height:54px; } .tg.extg .tc span { font-size:13px; } .tg.extg .tc:disabled { color:var(--line); }
 .tc.on { background:var(--teal); border-color:var(--teal); color:#fff; } .tc.on span { color:#fff; }
@@ -586,7 +588,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01e';
+var WEB_VERSION = '12/01f';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -937,7 +939,7 @@ function hasFeed() { return !!S.s && Number(S.s.version) >= 7; }
 function feedSites() {
   var f = S.feed;
   // 第 66 版：展延（ext＝幾次、end0＝原本的竣工日；end 已經是展延後的）
-  if (f && f.sites && f.sites.length) return f.sites.map(function (x) { return typeof x === 'string' ? { name: x } : { name: x.name, start: x.start || '', end: x.end || '', ext: Math.min(2, Number(x.ext) || 0), end0: x.end0 || '' }; });
+  if (f && f.sites && f.sites.length) return f.sites.map(function (x) { return typeof x === 'string' ? { name: x } : { name: x.name, start: x.start || '', end: x.end || '', ext: Math.min(2, Number(x.ext) || 0), end0: x.end0 || '', done: x.done === true }; });   // 12/01f：done＝已完工（收件服務第 90 版）
   return (S.s ? S.s.sites : []).map(function (n) { return { name: n }; });
 }
 function siteNames() { return feedSites().map(function (x) { return x.name; }); }
@@ -1444,16 +1446,25 @@ function siteCard(sites, news) {
     (S.siteMsg ? '<div class="box" style="margin-top:6px">' + esc(S.siteMsg) + '</div>' : '');
   h += '<div class="row" style="margin-top:6px"><button class="sitebox grow" data-act="siteopen"><div class="row" style="gap:4px">' +
     '<span style="font-size:21px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(cur ? cur.name : '還沒有工地') + '</span>' +
-    (cur ? badgeHtml(badge(cur.name)) : '') + '<span class="grow"></span><span class="chev">' + (S.siteOpen ? '▲' : '▼') + '</span></div>' + (cur ? progressHtml(cur) : '') + '</button>';
+    (cur ? badgeHtml(badge(cur.name)) : '') + (cur && cur.done ? '<span class="donepill">已完工</span>' : '') + '<span class="grow"></span><span class="chev">' + (S.siteOpen ? '▲' : '▼') + '</span></div>' + (cur ? progressHtml(cur) : '') + '</button>';
   if (cur) h += '<button class="enter" data-act="enter" data-v="' + esc(cur.name) + '">進入 ›</button>';
   h += '</div>';
   if (S.siteOpen) {
     h += '<div style="margin-top:8px;border-top:1px solid #EAF0F4">';
-    sites.forEach(function (x) {
+    // 在建工程｜已完工（12/01f，使用者 2026-12-01 圈工地選單：「幫我做可以分類為在建工程跟已完工」）：最上面兩格一樣大，按哪一格下面只列那一類。
+    // 有已完工的工地才分；開發者一律有這兩格（要知道去哪裡把工地改成已完工）。每次打開先停在現在這個工地那一類
+    var nDone = sites.filter(function (x) { return x.done; }).length, tabs = nDone > 0 || siteAdmin();
+    var doneTab = S.siteDoneTab == null ? !!(cur && cur.done) : !!S.siteDoneTab;
+    if (tabs) h += '<div class="tg sdtg"><button class="tc' + (doneTab ? '' : ' on') + '" data-act="sitetab" data-v="0"><b>在建工程 ' + (sites.length - nDone) + '</b></button>' +
+      '<button class="tc' + (doneTab ? ' on' : '') + '" data-act="sitetab" data-v="1"><b>已完工 ' + nDone + '</b></button></div>';
+    var shown = tabs ? sites.filter(function (x) { return !!x.done === doneTab; }) : sites;
+    if (!shown.length) h += '<div class="note" style="margin:10px 4px">' + (doneTab ? '還沒有已完工的工地' + (siteAdmin() ? '。在建的工地按「✎ 編輯」可以改成已完工。' : '') : '沒有在建的工地') + '</div>';
+    shown.forEach(function (x) {
       var row = '<button class="siteopt" data-act="enter" data-v="' + esc(x.name) + '"' + (siteAdmin() ? ' style="flex:1"' : '') + '><div style="font-size:18px;font-weight:bold">' + esc(x.name) + badgeHtml(badge(x.name)) + '</div>' + progressHtml(x) + '</button>';
       h += siteAdmin() ? '<div style="display:flex;align-items:center;gap:6px">' + row + '<button class="key" style="flex:none" data-act="siteedit" data-v="' + esc(x.name) + '">✎ 編輯</button></div>' : row;
     });
-    if (siteAdmin()) h += '<button class="siteopt" data-act="siteadd" style="color:var(--navy);font-weight:bold;font-size:17px">＋ 新增工地</button><div class="note" style="margin:2px 4px 0">開發者：✎ 編輯可以改名字、開工／竣工日期、刪除（跟摺疊機一樣）。</div>';
+    if (tabs && doneTab) { /* 已完工那一格不放「＋ 新增工地」 */ }
+    else if (siteAdmin()) h += '<button class="siteopt" data-act="siteadd" style="color:var(--navy);font-weight:bold;font-size:17px">＋ 新增工地</button><div class="note" style="margin:2px 4px 0">開發者：✎ 編輯可以改名字、開工／竣工日期、改成已完工、刪除（跟摺疊機一樣）。</div>';
     else if (workerSiteAdd()) h += '<button class="siteopt" data-act="wsiteadd" style="color:var(--navy);font-weight:bold;font-size:17px">＋ 新增工地</button>';
     h += '</div>';
   }
@@ -1473,7 +1484,7 @@ SITE_ACTS.siteedit = function (n) {
   // 展延（使用者 2026-11-23）：視窗裡的竣工日期寫原本的，ext＝已經展延幾次
   var ext = st.ext > 0 && dateOf(st.end) ? st.ext : 0;
   var end = ext ? (dateOf(st.end0) ? st.end0 : ymdAddMonths(st.end, -EXT_MONTHS * ext)) : (st.end || '');
-  S.modal = { type: 'siteedit', old: n, name: n, start: st.start || '', end: end, ext: ext, busy: '', err: '', ask: false }; renderModal();
+  S.modal = { type: 'siteedit', old: n, name: n, start: st.start || '', end: end, ext: ext, done: !!st.done, done0: !!st.done, busy: '', err: '', ask: false }; renderModal();
 };
 // ---------- 展延（使用者 2026-11-23「我想在下面可以新增展延的功能，總共可以展延兩次，一次是半年」；跟摺疊機 Site.of 一樣） ----------
 // 手機新增.json 的 sites：end＝展延後的竣工日（剩餘天數、進度條、收件服務都照這個），end0＝原本的，ext＝幾次（0 就不寫這兩欄）
@@ -1486,11 +1497,19 @@ function ymdAddMonths(ymd, n) {
   return ymdOf(t);
 }
 /** 要存進 手機新增.json 的那一筆 */
-function siteRec(name, start, end, ext) {
+function siteRec(name, start, end, ext, done) {
   ext = dateOf(end) ? Math.max(0, Math.min(EXT_MAX, Number(ext) || 0)) : 0;
-  if (!ext) return { name: name, start: start, end: end || '' };
-  return { name: name, start: start, end: ymdAddMonths(end, EXT_MONTHS * ext), end0: end, ext: ext };
+  var r = ext ? { name: name, start: start, end: ymdAddMonths(end, EXT_MONTHS * ext), end0: end, ext: ext } : { name: name, start: start, end: end || '' };
+  if (done) r.done = true;   // 12/01f：已完工（在建工程不寫這一欄，跟摺疊機 Site.toJson 一樣）
+  return r;
 }
+/** 編輯工地：在建工程｜已完工，兩格一樣大（12/01f，使用者 2026-12-01「幫我做可以分類為在建工程跟已完工」；跟摺疊機 DonePicker 一樣） */
+function siteDoneHtml(m) {
+  return '<div class="label" style="margin-top:8px">這個工地現在是</div><div class="tg sdtg">' +
+    '<button class="tc two' + (m.done ? '' : ' on') + '" data-act="sitedone" data-v="0"' + (m.busy ? ' disabled' : '') + '><b>在建工程</b></button>' +
+    '<button class="tc two' + (m.done ? ' on' : '') + '" data-act="sitedone" data-v="1"' + (m.busy ? ' disabled' : '') + '><b>已完工</b></button></div>';
+}
+SITE_ACTS.sitedone = function (v) { var m = S.modal; if (!m || m.type !== 'siteedit' || m.busy) return; m.done = v === '1'; m.err = ''; renderModal(); };
 function siteExtHtml(m) {
   var ok = !!dateOf(m.end), h = '<div class="label" style="margin-top:8px">' + (ok ? '展延（一次半年，最多兩次）' : '展延：要先填竣工日期') + '</div><div class="tg extg">';
   for (var k = 0; k <= EXT_MAX; k++) {
@@ -1525,7 +1544,7 @@ function siteEditModal(m) {
     '<div class="label">工地名稱</div><input type="text" id="sitename" data-f="m.name" maxlength="30" autocomplete="off" value="' + esc(m.name) + '">' +
     '<div class="row2" style="margin-top:8px"><div><div class="label">開工日期</div><input type="date" data-f="m.start" value="' + esc(m.start) + '"></div>' +
     '<div><div class="label">' + (m.old && m.ext > 0 ? '原本的竣工日期' : '竣工日期（可以空著）') + '</div><input type="date" id="siteend" data-f="m.end" value="' + esc(m.end) + '"></div></div>' +
-    (m.old ? '<div id="siteextbox">' + siteExtHtml(m) + '</div>' : '') +
+    (m.old ? '<div id="siteextbox">' + siteExtHtml(m) + '</div>' + siteDoneHtml(m) : '') +
     '<div class="note" id="mmsg" style="margin-top:6px">' + esc(m.err || siteEditNote(m)) + '</div>' +
     '<button class="big" style="margin-top:12px" id="msave" data-act="siteeditok"' + (p || m.busy ? ' disabled' : '') + '>' + esc(m.busy || (m.old ? '存檔' : '加入')) + '</button>' +
     (m.old ? '<button class="ghost red" data-act="sitedelask"' + (m.busy ? ' disabled' : '') + '>刪除這個工地</button>' : '') +
@@ -1535,6 +1554,7 @@ function siteEditNote(m) {
   var p = siteEditProblem(m); if (p) return p;
   if (m.worker) return '只要打名稱，開工日由開發者填。加了以後大家的工地清單都會有。';
   if (m.old && String(m.name || '').trim() !== m.old) return '改名：雲端的資料夾、施工人員傳的、注意事項、待辦、派工都一起改成新名字（跟摺疊機一樣）。改之前摺疊機最好先同步好（首頁沒有「還有幾筆等網路上傳」）。';
+  if (m.old && !!m.done !== !!m.done0) return m.done ? '改成已完工：大家的工地選單會排到「已完工」那一格，資料都還在、照樣看得到。' : '改回在建工程。';
   if (m.old && m.ext > 0 && dateOf(m.end)) return '竣工日期照展延後的 ' + rocDate(ymdAddMonths(m.end, EXT_MONTHS * m.ext)) + ' 算（剩餘天數、進度條、日誌表頭）。';
   return m.old ? '只改日期。' : '加好之後摺疊機同步就會有；電腦 Excel 按「從手機匯入」建日誌。';
 }
@@ -1563,7 +1583,7 @@ SITE_ACTS.siteeditok = function () {
     return;
   }
   var name = String(m.name).trim(), start = m.start, end = m.end || '', old = m.old;
-  var rec = m.rec = siteRec(name, start, end, old ? m.ext : 0);   // 展延（使用者 2026-11-23）：end 寫展延後的，end0、ext 另外記
+  var rec = m.rec = siteRec(name, start, end, old ? m.ext : 0, old ? m.done : false);   // 展延（使用者 2026-11-23）：end 寫展延後的，end0、ext 另外記
   m.err = '';
   dLogin(function () {
     if (!old || name === old) {   // 新增，或只改日期：手機新增.json 的 sites（跟摺疊機 addSite／editSiteDates 一樣）
@@ -6518,7 +6538,8 @@ var ACT = {
   // 首頁
   sync: function () { loadFeed(true); },
   here: function () { askGeo(function () { loadFeed(false); }); },
-  siteopen: function () { S.siteOpen = !S.siteOpen; render(); },
+  siteopen: function () { S.siteOpen = !S.siteOpen; S.siteDoneTab = null; render(); },
+  sitetab: function (v) { S.siteDoneTab = v === '1'; render(); },   // 12/01f：在建工程｜已完工
   enter: function (v) {
     markSeen(shownNews().filter(function (n) { return n.site === v && n.isNew; }).map(function (n) { return n.key; }));
     setSite(v); S.siteOpen = false;
