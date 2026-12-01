@@ -504,7 +504,12 @@ img[data-cap] { cursor:zoom-in; }
 .qdr.on { background:#E3F6F4; font-weight:bold; }
 .qdr.fr { color:#C2620C; }   /* 運費那幾列：另計，不算在合計裡 */
 .qdfr { display:block; text-align:right; font-size:12.5px; color:#C2620C; }
-.qdown { display:block; text-align:right; font-size:12.5px; color:#15804F; }
+.qdown { display:block; text-align:right; font-size:12.5px; font-weight:bold; color:#1565C0; }
+.qdown.neg { color:var(--red); }
+/* 報價明細「合約 − 廠商」那一欄（12/01c）：特粗；負的紅、正的藍 */
+.qdg .df { font-weight:800; }
+.qdg .df.pos { color:#1565C0; }
+.qdg .df.neg { color:var(--red); }
 /* 專案盈餘（11/30s）：工項｜合約｜廠商｜盈餘，三欄一樣寬對齊 */
 .pfr { display:grid; grid-template-columns:1fr 84px 84px 84px; gap:0 6px; align-items:center; padding:7px 8px; border-top:1px solid #D5DEE6; font-size:14.5px; }
 .pfr .r { text-align:right; }
@@ -578,7 +583,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01b';
+var WEB_VERSION = '12/01c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3366,6 +3371,14 @@ function qdApply(c, f) {
 /** 一格的字：是數字就加千分位（37180 → 37,180），不是數字照原樣 */
 function qdCell(s) { s = String(s == null ? '' : s); var t = s.replace(/,/g, '').trim(); return /^-?\d+(\.\d+)?$/.test(t) ? cNum(Number(t)) : esc(s); }
 function qdIsNum(s) { return /^-?[\d,]+(\.\d+)?$/.test(String(s == null ? '' : s).trim()); }
+/** 是不是「合約 − 廠商」那一欄（12/01c，使用者圈「(合約-川弘)複價」和 -600：「合約減廠商字體粗一些 若是負的用紅字，減出來是正的用藍色」）：欄名有減號而且提到合約（業主、預算），或寫 差額／價差／差價。跟 App 的 QuoteDetail.isDiffCol 一樣 */
+function qdIsDiff(label) { var k = String(label == null ? '' : label).replace(/[\s　]+/g, ''); return /差額|價差|差價/.test(k) || (/[-－−–—﹣‐減]/.test(k) && /合約|業主|預算/.test(k)); }
+/** 那一格的數字：正的 1、負的 -1、0 或不是數字 0（-600、−600、(600)、△600 都算負的） */
+function qdSign(s) {
+  var t = String(s == null ? '' : s).replace(/[,\s　]+/g, ''); if (!t) return 0;
+  var neg = /^[-－−﹣‐△▲]/.test(t) || /^[(（].*[)）]$/.test(t), v = Number(t.replace(/^[-－−﹣‐△▲(（+＋]+|[)）]+$/g, ''));
+  return !isFinite(v) || v === 0 || /^[-－−﹣‐△▲(（+＋]*$/.test(t) ? 0 : neg ? -1 : 1;
+}
 /** 整張表（未發包看的）：表頭有字的每一欄都列；編號窄、品名寬、其他一樣寬，放不下就左右滑。ro＝只能看 */
 function qdTable(d, rows, canPick) {
   var h = '<span class="qdx">', head = null, tpl = '', tables = rows.filter(function (r) { return r.head && r.cols && r.cols.length; }).length;
@@ -3384,7 +3397,8 @@ function qdTable(d, rows, canPick) {
     h += '<span class="qdg' + (on ? ' on' : '') + (r.sum ? ' sum' : '') + (r.freight ? ' fr' : '') + '" style="grid-template-columns:' + tpl + (can ? ';cursor:pointer' : '') + '"' + (can ? ' data-act="qdpick" data-v="' + esc(d.id + '|' + i) + '"' : '') + '>' +
       head.cols.map(function (c, j) {
         var s = r.cells[j] == null ? '' : String(r.cells[j]), nm = j === head.colName;
-        return '<span class="' + (nm ? 'n' : qdIsNum(s) ? 'r' : 'c') + (j === head.colAmount ? ' b' : '') + '">' + (nm ? (on ? '★ ' : '') + esc(s) + (r.freight ? '（另計）' : '') : qdCell(s)) + '</span>';
+        var df = !nm && j !== head.colAmount && qdIsDiff(c), sg = df ? qdSign(s) : 0;   // 合約 − 廠商那一欄：特粗，負的紅、正的藍
+        return '<span class="' + (nm ? 'n' : (qdIsNum(s) || sg) ? 'r' : 'c') + (j === head.colAmount ? ' b' : '') + (df ? ' df' + (sg < 0 ? ' neg' : sg > 0 ? ' pos' : '') : '') + '">' + (nm ? (on ? '★ ' : '') + esc(s) + (r.freight ? '（另計）' : '') : qdCell(s)) + '</span>';
       }).join('') + '</span>';
   });
   return h + '</span>';
@@ -3393,7 +3407,7 @@ function qdTable(d, rows, canPick) {
 function qdBlock(c, f, d, multi, uniq, ro) {   // ro＝只能看（老闆，11/30q）：不能點、不寫改金額那幾行
   var showAll = !!(S.qdAll && S.qdAll[d.id]), rows = d.rows, many = rows.length > 8, canPick = d.count > 1 && !ro;
   var h = '<span class="qd"><span class="qdh"><b>🔢 報價明細（' + d.count + ' 列）</b>' + (d.total > 0 ? '<b class="qdt">合計' + (d.tag ? '（' + esc(d.tag) + '）' : ' ') + money(d.total) + '</b>' : '') + '</span>';
-  if (d.own != null && d.total > 0) h += '<span class="qdown">合約 ' + money(d.own) + ' − ' + esc(d.tag || '廠商') + ' ' + money(d.total) + ' ＝ 盈餘 ' + money(d.own - d.total) + '</span>';
+  if (d.own != null && d.total > 0) h += '<span class="qdown ' + (d.own - d.total < 0 ? 'neg' : 'pos') + '">合約 ' + money(d.own) + ' − ' + esc(d.tag || '廠商') + ' ' + money(d.total) + ' ＝ 盈餘 ' + money(d.own - d.total) + '</span>';
   if (d.freight > 0) h += '<span class="qdfr">運費 ' + money(d.freight) + ' 另計（不算在合計裡）</span>';
   if (multi) h += '<span class="qdf">' + esc(cfBase(f.name)) + '</span>';
   // 未發包：整張表每一欄都列；已發包：只列廠商那一邊的 品名｜數量｜單位｜單價｜金額（使用者 2026-11-30「已發包就是取廠商的單價數量跟複價」）
@@ -7012,7 +7026,7 @@ document.addEventListener('input', function (ev) {
     if (mm && m.type === 'pouredit') { m.err = ''; mm.textContent = pourEditNote(m); }
     var un = $('mcunitnote'); if (un && m.type === 'contract') un.textContent = cUnitNote(m);   // 單價×數量（第 43 版）
     if (mm && m.type === 'cfdir') mm.textContent = String(m.name || '').trim() ? cfDirProblem(m.name) : '';   // 發包：新增資料夾的名字哪裡不行
-    if (m.type === 'pfcost') { if (mm) mm.textContent = pfCostNote(m); var pa = $('pfcamt'); if (pa && k !== 'm.amount') pa.innerHTML = pfCostAmtHtml(m); }   // 專案盈餘的費用：複價跟著數量、單價算（正在打複價那一格時不換）
+    if (m.type === 'pfcost') { if (mm) mm.textContent = pfCostNote(m); var pa = $('pfcamt'); if (pa) pa.innerHTML = pfCostAmtHtml(m); }   // 專案盈餘的費用：複價跟著數量、單價算（正在打複價那一格時不換）
     if (mm && m.type === 'omat') mm.textContent = modalOk(m) ? '' : '要填廠商或數量';
     if (mm && m.type === 'smatr') mm.textContent = rebarModalMiss(m);   // 現場材料數量・鋼筋：還差什麼
     var fg = $('smrfig'); if (fg && m.type === 'smatr') fg.innerHTML = rebarFigSvg(m.shape, [m.d0, m.d1, m.d2]);   // 圖上的數字跟著換
@@ -7195,23 +7209,24 @@ function renderProfit() {
 function pfNum(s) { s = String(s == null ? '' : s).replace(/[,\s]/g, ''); if (!s) return null; var n = Number(s); return isFinite(n) ? n : NaN; }
 /** 自動算的複價（數量、單價都是不小於 0 的數字才有） */
 function pfCostAuto(m) { var q = pfNum(m.qty), p = pfNum(m.price); return q != null && p != null && q >= 0 && p >= 0 ? profitCostAmount(q, p) : null; }
-function pfCostAmt(m) { var a = pfCostAuto(m); if (a != null) return a; var d = String(m.amount || '').replace(/[^\d]/g, ''); return d ? Number(d) : null; }
+/** 複價鎖起來、不能打（12/01c，使用者圈複價那一格：「這格直接鎖起來就不會輸入了」）：只會是 數量 × 單價，所以數量、單價都要填 */
+function pfCostAmt(m) { return pfCostAuto(m); }
 function pfCostProblem(m) {
   var q = pfNum(m.qty), p = pfNum(m.price);
   if (!String(m.name || '').trim()) return '請輸入名稱（例如：工資）';
   if (String(m.qty || '').trim() && (q == null || isNaN(q) || q < 0)) return '數量只能打數字';
   if (String(m.price || '').trim() && (p == null || isNaN(p) || p < 0)) return '單價只能打數字';
-  if (pfCostAuto(m) == null && /[^\d,\s]/.test(String(m.amount || ''))) return '複價只能打數字';
-  if (pfCostAmt(m) == null) return '數量和單價都填（複價自動算），或直接打複價';
+  if (!String(m.qty || '').trim()) return '請填數量';
+  if (!String(m.price || '').trim()) return '請填單價';
   return '';
 }
 /** 還沒開始打字就不寫紅字 */
-function pfCostNote(m) { return (String(m.name || '').trim() || String(m.qty || '').trim() || String(m.price || '').trim() || String(m.amount || '').trim()) ? pfCostProblem(m) : ''; }
-/** 複價那一塊：自動算＝一行算式（不能打）；算不出來＝一格自己打 */
+function pfCostNote(m) { return (String(m.name || '').trim() || String(m.qty || '').trim() || String(m.price || '').trim()) ? pfCostProblem(m) : ''; }
+/** 複價那一塊：鎖起來的（不是輸入格）；數量、單價填了就寫出算式，還沒填＝灰色 */
 function pfCostAmtHtml(m) {
   var a = pfCostAuto(m);
-  if (a != null) return '<div style="border-radius:10px;background:#FFF6EC;padding:9px 12px"><div style="font-size:12.5px;color:#B26A00">複價（自動算）</div><b style="font-size:18px">' + esc(cNum(pfNum(m.qty)) + ' × ' + cNum(pfNum(m.price)) + ' ＝ NT$ ' + money(a)) + '</b></div>';
-  return '<input type="text" inputmode="numeric" maxlength="14" data-f="m.amount" value="' + esc(m.amount || '') + '" placeholder="複價（元）"><div class="sub" style="font-size:12px;margin-top:3px">數量、單價都填就自動算，不用打這格</div>';
+  if (a != null) return '<div style="border-radius:10px;background:#FFF6EC;padding:9px 12px"><div style="font-size:12.5px;color:#B26A00">🔒 複價（自動算，不用打）</div><b style="font-size:18px">' + esc(cNum(pfNum(m.qty)) + ' × ' + cNum(pfNum(m.price)) + ' ＝ NT$ ' + money(a)) + '</b></div>';
+  return '<div style="border-radius:10px;background:#EEF1F4;padding:9px 12px"><div style="font-size:12.5px;color:#6B7C8C">🔒 複價（自動算，不用打）</div><span style="font-size:18px;color:#6B7C8C">數量 × 單價</span></div>';
 }
 /** 材料超出合約：從這個工地的報價明細選同樣的材料（名稱、單位、單價帶進來，只要打超出的數量）。沒有明細的工地＝沒有這一段 */
 function pfMatsHtml(m) {
