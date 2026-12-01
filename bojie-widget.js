@@ -33,7 +33,8 @@
 
 // 12/01（使用者 2026-12-01「記得小工具也都要改」「開始做」）：小工具也可以換成新版的樣子（跟 App、網頁一樣：選的顏色、米色／淺灰／白底）。
 //   清單最下面「🎨 小工具外觀」選；用全螢幕打開柏捷工地、在「我的」換了外觀，關掉以後小工具也跟著換。沒選過＝經典（原本的白底藍綠）。
-const VER = '12/01';
+// 12/01b（使用者看了對照圖選 B）：選新版外觀時，小工具也換成新版的樣子——大的月份、白色圓角卡片、這週行程一天一段＋前面一條工地的顏色、待辦工地名字放前面（跟 Android 一樣）。
+const VER = '12/01b';
 const API = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
 const WEB = 'https://a0923337553-ai.github.io/bojie-site/';
 const SELF = WEB + 'bojie-widget.js';
@@ -374,7 +375,7 @@ function monthGrid(w, f) {
   WEEK.forEach((n, i) => {
     if (i) hr.addSpacer();
     const c = hr.addStack(); c.size = new Size(CW, 13); c.centerAlignContent();
-    txt(c, n, 9.5, i === 0 ? COL.sun : COL.muted, { semi: true, scale: 1 });
+    txt(c, n, 9.5, i === 0 || (i === 6 && skinGet()) ? COL.sun : COL.muted, { semi: true, scale: 1 });
   });
   for (let r = 0; r < cells.length / 7; r++) {
     const row = w.addStack(); row.layoutHorizontally();
@@ -386,7 +387,7 @@ function monthGrid(w, f) {
       const ds = y + '-' + pad(m + 1) + '-' + pad(n), isT = ds === today;
       if (isT) { c.backgroundColor = COL.teal; c.cornerRadius = 6; }
       c.addSpacer();
-      txt(c, n, 10.5, isT ? COL.white : ds < today ? COL.past : i === 0 ? COL.sun : COL.text, { bold: isT, scale: 1 });
+      txt(c, n, 10.5, isT ? COL.white : ds < today ? COL.past : i === 0 || (i === 6 && skinGet()) ? COL.sun : COL.text, { bold: isT, scale: 1 });
       const k = marks[ds] || [], dots = [];
       if (k.indexOf('cal') >= 0) dots.push(COL.teal);
       if (k.indexOf('pour') >= 0 || k.indexOf('notice') >= 0) dots.push(COL.orange);
@@ -396,13 +397,150 @@ function monthGrid(w, f) {
       c.addSpacer();
     }
   }
-  // 圖例
+  // 圖例（新版不寫，跟 Android 新版一樣）
+  if (skinGet()) return cells.length / 7;
   w.addSpacer(2);
   const lg = w.addStack(); lg.layoutHorizontally(); lg.centerAlignContent();
   const anyCal = Object.keys(marks).some(d => (marks[d] || []).indexOf('cal') >= 0);
   if (anyCal) { txt(lg, '●', 7, COL.teal); txt(lg, ' 行程　', 9, COL.muted); }
   txt(lg, '●', 7, COL.orange); txt(lg, ' 灌漿／注意事項', 9, COL.muted);
   return cells.length / 7;
+}
+
+// ---------------- 新版的樣子（12/01b） ----------------
+// 行事曆的工地顏色（跟 App、網頁一樣：照工地頁的順序、八個顏色輪；認不出是哪個工地＝咖啡色）
+const NS_BARS = ['#E2A900', '#3D8BFF', '#27B46A', '#F0552F', '#8D47D6', '#12A3A8', '#E0559A', '#4C5BD8'], NS_PLAIN = '#8A7B6E';
+/** 行程是哪個工地的：有記工地就用它；沒有（Google 日曆直接加的）就從標題前面的（工地）認 */
+function nsSiteOf(site, title, names) {
+  const loc = String(site || '').trim(), t = String(title || '');
+  const ns = names.map(x => String(x || '').trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  if (loc && (!ns.length || ns.indexOf(loc) >= 0)) return loc;
+  const m = /^\s*[（(【\[]\s*([^）)】\]]{1,20}?)\s*[）)】\]]/.exec(t), head = m ? m[1].trim() : '';
+  if (head) {
+    if (ns.indexOf(head) >= 0) return head;
+    if (head.length >= 2) for (const x of ns) if (x.indexOf(head) === 0 || head.indexOf(x) === 0) return x;
+  }
+  for (const x of ns) if (x.length >= 2 && t.indexOf(x) >= 0) return x;
+  if (loc) { for (const x of ns) if (x.length >= 2 && loc.indexOf(x) >= 0) return x; return loc; }
+  return '';
+}
+function nsHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h & 0x7FFFFFFF; }
+function nsBar(site, title, names) { const s = nsSiteOf(site, title, names); if (!s) return NS_PLAIN; const i = names.indexOf(s); return NS_BARS[(i >= 0 ? i : nsHash(s)) % NS_BARS.length]; }
+/** 這週行程一天一段：day＝今天／明天／12/4，sub＝12/1 週二／週五；每個行程前面那條顏色（灌漿橘、注意事項紅、行程＝工地的顏色） */
+function nsDays(f) {
+  const names = (f.sites || []).map(s => s.name || ''), today = ymd(new Date()), ev = weekEvents(f), out = [];
+  for (let i = 0; i <= 7; i++) {
+    const ds = addDays(today, i);
+    const evs = ev.filter(e => e.date <= ds && e.end >= ds).sort((a, b) =>
+      a.o - b.o || (a.allDay === b.allDay ? 0 : a.allDay ? -1 : 1) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+    if (!evs.length) continue;
+    const d = dateOf(ds), md = (d.getMonth() + 1) + '/' + d.getDate(), wk = '週' + WEEK[d.getDay()];
+    out.push({ day: i === 0 ? '今天' : i === 1 ? '明天' : md, sub: i < 2 ? md + ' ' + wk : wk, today: i === 0, items: evs.map(e => {
+      const site = e.site ? '（' + e.site + '）' : '';
+      if (e.o === 0) return { t: '🚚 ' + site + e.title, hot: true, bar: '#F5821F' };
+      if (e.o === 1) return { t: '📢 ' + site + e.title, hot: true, bar: '#F0552F' };
+      return { t: e.title + (e.site && e.title.indexOf(e.site) < 0 ? site : '') + (e.allDay || !e.start ? '' : '（' + ampm(e.start) + '）'), hot: false, bar: nsBar(e.site, e.title, names) };
+    }) });
+  }
+  return out;
+}
+/** 白色圓角卡片（米色背景配暖白；深色模式深灰） */
+function nsCard(parent) {
+  const s = skinGet(), c = parent.addStack(); c.layoutVertically();
+  c.backgroundColor = Color.dynamic(new Color(s && s.bg === 'beige' ? '#FFFCF5' : '#FFFFFF'), new Color('#2C2C2E'));
+  c.cornerRadius = 12; c.setPadding(6, 9, 6, 9);
+  return c;
+}
+function nsCardHead(c, title, right) {
+  const h = c.addStack(); h.layoutHorizontally(); h.centerAlignContent();
+  txt(h, title, 11.5, Color.dynamic(new Color('#5A6676'), new Color('#AEB6C2')), { bold: true });
+  h.addSpacer();
+  if (right) txt(h, right, 10, right === '點一下打勾' ? COL.muted : COL.teal, { bold: right !== '點一下打勾' });
+  c.addSpacer(3);
+}
+/** 標題：「12月」大字＋「115 年」小字、右邊幾點更新 */
+function nsMonthTitle(w, d, size) {
+  const now = new Date(), h = w.addStack(); h.layoutHorizontally(); h.bottomAlignContent();
+  txt(h, (now.getMonth() + 1) + '月', size, COL.text, { bold: true, scale: 1 });
+  h.addSpacer(5);
+  txt(h, (now.getFullYear() - 1911) + ' 年', Math.round(size * 0.5), COL.muted, { scale: 1 });
+  h.addSpacer();
+  const s = stamp(d); if (s) txt(h, VER + '版　' + s.t, 9.5, s.old ? COL.orange : COL.muted);
+  w.addSpacer(3);
+}
+/** 這週行程（卡片裡）：左邊日期、一條顏色、行程；最多 max 個行程 */
+function nsWeek(c, f, max, size, oneLine) {
+  const days = nsDays(f);
+  if (!days.length) { txt(c, weekEmpty(f), size, COL.muted); return; }
+  let all = 0, used = 0;
+  days.forEach(dd => { all += dd.items.length; });
+  for (const dd of days) {
+    if (used >= max) break;
+    const row = c.addStack(); row.layoutHorizontally(); row.topAlignContent();
+    const dc = row.addStack(); dc.layoutVertically(); dc.size = new Size(Math.round(size * (oneLine ? 5.2 : 4.6)), 0);
+    if (oneLine) txt(dc, dd.day + (dd.day.indexOf('/') > 0 ? '（' + dd.sub.replace('週', '') + '）' : ''), size - 0.5, dd.today ? COL.teal : COL.text, { bold: true });
+    else { txt(dc, dd.day, size, dd.today ? COL.teal : COL.text, { bold: true }); txt(dc, dd.sub, size - 2.5, COL.muted); }
+    const ic = row.addStack(); ic.layoutVertically(); ic.spacing = 2;
+    for (const it of dd.items) {
+      if (used >= max) break;
+      const r = ic.addStack(); r.layoutHorizontally(); r.centerAlignContent();
+      const bar = r.addStack(); bar.size = new Size(3, size + 1); bar.backgroundColor = new Color(it.bar); bar.cornerRadius = 1.5;
+      r.addSpacer(5);
+      txt(r, it.t, size, it.hot ? COL.hot : COL.text);
+      used++;
+    }
+    c.addSpacer(oneLine ? 2 : 4);
+  }
+  if (all > used) txt(c, '還有 ' + (all - used) + ' 則（點一下看全部）', size - 1, COL.muted);
+}
+/** 待辦（卡片裡）：工地名字放最前面（同一個工地只有第一列寫）、☐、內容 */
+function nsTodo(c, todos, max, size) {
+  const open = todos.filter(t => !t.done);
+  if (!open.length) { txt(c, '都做完了 👍', size, COL.muted); return; }
+  open.slice(0, max).forEach((t, i) => {
+    const r = c.addStack(); r.layoutHorizontally(); r.centerAlignContent();
+    const sc = r.addStack(); sc.size = new Size(Math.round(size * 5.2), 0);
+    txt(sc, i && open[i - 1].site === t.site ? '' : t.site, size - 0.5, COL.head, { bold: true });
+    txt(r, '☐ ' + t.text, size);
+  });
+  if (open.length > max) txt(c, '還有 ' + (open.length - max) + ' 項（點一下看全部）', size - 1, COL.muted);
+}
+/** 大、特大（新版）：大的月份、月曆、卡片「這週行程」「待辦」；開發者多「今日提醒」（特大再多「最新消息」） */
+function nsLarge(w, f, d, fam, todos, dev) {
+  const open = todos ? todos.filter(t => !t.done).length : 0, wt = weekTitle(f).replace('📅 ', '');
+  if (fam === 'extraLarge') {
+    nsMonthTitle(w, d, 22);
+    const row = w.addStack(); row.layoutHorizontally(); row.topAlignContent();
+    const c1 = row.addStack(); c1.layoutVertically(); c1.size = new Size(262, 0);
+    const weeks = monthGrid(c1, f);
+    c1.addSpacer(6);
+    const rc = nsCard(c1); nsCardHead(rc, '今日提醒'); rows(rc, remRows(f), weeks >= 6 ? 5 : 6, 11.5);
+    c1.addSpacer();
+    row.addSpacer(14);
+    const c2 = row.addStack(); c2.layoutVertically();
+    const wc = nsCard(c2); nsCardHead(wc, wt, '行事曆 ›'); nsWeek(wc, f, todos ? 8 : 13, 11.5);
+    if (todos) { c2.addSpacer(7); const tc = nsCard(c2); nsCardHead(tc, '待辦 ' + open, '點一下打勾'); nsTodo(tc, todos, dev ? 3 : 4, 11.5); }
+    if (dev) { c2.addSpacer(7); const nc = nsCard(c2); nsCardHead(nc, '最新消息'); newsRows(nc, f, 3, 11, true); }
+    c2.addSpacer();
+    return;
+  }
+  nsMonthTitle(w, d, 20);
+  const weeks = monthGrid(w, f);
+  w.addSpacer(5);
+  if (dev) { const rc = nsCard(w); nsCardHead(rc, '今日提醒'); rows(rc, remRows(f), 2, 11); w.addSpacer(5); }
+  const wc = nsCard(w); nsCardHead(wc, wt, '行事曆 ›'); nsWeek(wc, f, (dev ? 2 : 5) - (weeks >= 6 ? 1 : 0) + (todos ? 0 : 3), 11, true);
+  if (todos) { w.addSpacer(5); const tc = nsCard(w); nsCardHead(tc, '待辦 ' + open, '點一下打勾'); nsTodo(tc, todos, dev ? 2 : 3, 11); }
+}
+/** 小、中（新版）：標題＋一張卡片（今日提醒／最新消息） */
+function nsList(w, f, d, fam, kind) {
+  const small = fam === 'small', h = w.addStack(); h.layoutHorizontally(); h.centerAlignContent();
+  txt(h, kind === 'news' ? '最新消息' : '今日提醒', small ? 14 : 16, COL.text, { bold: true });
+  h.addSpacer();
+  const s = stamp(d); if (s) txt(h, (small ? '' : VER + '版　') + s.t, 9.5, s.old ? COL.orange : COL.muted);
+  w.addSpacer(4);
+  const c = nsCard(w);
+  if (kind === 'news') newsRows(c, f, small ? 2 : 3, small ? 11 : 12, small);
+  else rows(c, remRows(f), small ? 3 : 4, small ? 11.5 : 12.5, small ? 2 : 1);
 }
 
 function newsRows(w, f, max, size, small) {
@@ -479,6 +617,9 @@ function buildWidget(d, fam, p) {
   const show = kind || (big ? 'cal' : 'rem');
   const dev = isDev(f);
   const Y = new Date().getFullYear(), M = new Date().getMonth() + 1;
+  // 新版外觀（12/01b）：大、特大＝月曆＋卡片；小、中的今日提醒、最新消息＝標題＋卡片
+  if (skinGet() && big && (show === 'cal' || show === 'rem')) { nsLarge(w, f, d, fam, todos, dev); w.addSpacer(); return w; }
+  if (skinGet() && !big && (show === 'rem' || show === 'news')) { nsList(w, f, d, fam, show); w.addSpacer(); return w; }
 
   if (fam === 'extraLarge' && dev && (show === 'cal' || show === 'rem')) {
     // 開發者 iPad 特大：跟摺疊機「全部資料」一樣三欄（多了今天的日誌）
