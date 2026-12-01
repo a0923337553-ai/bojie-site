@@ -522,6 +522,46 @@ img[data-cap] { cursor:zoom-in; }
 .pfc button { margin-left:auto; border:0; border-radius:8px; background:#F2994A; color:#fff; font-size:14px; font-weight:bold; padding:6px 12px; }
 .pfr.pfk { cursor:pointer; }
 .pf3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+/* 專案盈餘（12/01h，使用者「這以後會有很多工項你要怎麼讓使用者一看就知道」，看了做法圖回「好」）：每個工地一張小卡 → 點進去看工項（賠錢的排最上面、小橫條、先列 5 項、合計黏在最下面） */
+.pfnote { border:1.5px solid #F0D48A; border-radius:12px; background:#FFF8E6; color:#8A5A00; font-size:13.5px; font-weight:bold; line-height:1.5; padding:8px 12px; margin-bottom:12px; }
+.pfsum { cursor:pointer; }
+.pfsum.loss { border:2px solid #F0B4AE; }
+.pfbar { display:flex; height:9px; border-radius:5px; background:#E3E8EE; overflow:hidden; margin:8px 0 5px; }
+.pfbar i { display:block; height:9px; }
+.pfbar .c { background:#7FB8F5; }
+.pfbar .g { background:#34C77B; }
+.pfbar .n { background:#E5645A; }
+.pfmeta { display:flex; align-items:center; font-size:13px; color:#6B7C8C; margin-top:6px; }
+.pfmeta span { margin-right:10px; white-space:nowrap; }
+.pfmeta .dot { display:inline-block; width:9px; height:9px; border-radius:5px; margin-right:4px; }
+.pf3s { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+.pf3s div { background:#fff; border-radius:14px; box-shadow:0 1px 3px rgba(24,59,86,.10); text-align:center; padding:9px 6px; min-width:0; }
+.pf3s small { display:block; font-size:12px; color:#6B7C8C; }
+.pf3s b { display:block; font-size:17px; line-height:1.4; white-space:nowrap; }
+.pf3s span { display:block; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pff { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:10px; }
+.pff button { border:0; border-radius:14px; background:#fff; color:#6B7C8C; font-size:14px; font-weight:bold; padding:8px 0; }
+.pff button.on { background:#183B56; color:#fff; }
+.pfl { display:flex; align-items:center; padding:9px 2px; border-top:1px solid #D5DEE6; }
+.pfl.k { cursor:pointer; }
+.pfl.first { border-top:0; }
+.pfl .tx { flex:1; min-width:0; }
+.pfl .tx b { display:block; font-size:15.5px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; }
+.pfl .tx b.one { white-space:nowrap; }
+.pfl .tx span { display:block; font-size:12.5px; color:#6B7C8C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pfl .num { font-size:15.5px; font-weight:800; margin-left:8px; white-space:nowrap; }
+.pfl .mb { width:58px; height:8px; border-radius:4px; background:#EEF1F5; margin-left:8px; display:flex; overflow:hidden; flex:none; }
+.pfl .mb.neg { justify-content:flex-end; }
+.pfl .mb i { display:block; height:8px; border-radius:4px; }
+.pfd { display:grid; grid-template-columns:repeat(3,1fr); border-radius:10px; background:#F4F7FB; padding:7px 0; margin:0 2px 9px; text-align:center; }
+.pfd small { display:block; font-size:12px; color:#6B7C8C; }
+.pfd b { font-size:14.5px; }
+.pfmore { display:block; width:100%; border:0; border-top:1px solid #D5DEE6; background:none; color:#1C5D99; font-size:14.5px; font-weight:800; padding:11px 0 3px; }
+.pftot { position:sticky; bottom:10px; display:flex; align-items:center; border-radius:14px; background:#183B56; color:#fff; padding:9px 14px; margin-top:12px; box-shadow:0 3px 10px rgba(0,0,0,.22); }
+.pftot .l { flex:1; min-width:0; }
+.pftot .l b { display:block; font-size:15px; }
+.pftot .l span { display:block; font-size:12px; color:#C9D2DC; line-height:1.4; }
+.pftot em { font-style:normal; font-size:20px; font-weight:800; margin-left:10px; white-space:nowrap; }
 .pf3 input { min-width:0; }
 .pfkeys { display:grid; gap:6px; margin-top:5px; }
 .pfkeys .key { padding:7px 2px; font-size:14px; }
@@ -588,7 +628,7 @@ img[data-cap] { cursor:zoom-in; }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01g';
+var WEB_VERSION = '12/01h';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7219,37 +7259,116 @@ function profitCard() {
   return '<div class="card"><div class="row"><span class="ttl grow">💰 專案盈餘</span><button class="pill" data-act="profitopen">看 ›</button></div>' +
     '<div class="sub" style="font-size:12.5px">每個工地已發包的工項：合約金額 − 發包廠商 ＝ 盈餘</div></div>';
 }
+// ---- 工項很多也一眼看懂（12/01h；使用者 2026-12-01「這以後會有很多工項你要怎麼讓使用者一看就知道」，看了做法圖回「好」）----
+// 跟 App 的 ProjectProfitScreen 同一個排法：先看每個工地一張小卡（賺賠多少、幾項賺幾項賠），點進去才列工項——賠錢的排最上面、紅色，
+// 右邊小橫條＝賺賠多少，先列 PF_TOP 項、其他按「看全部」才展開；點一項看 合約｜廠商｜盈餘；合計黏在最下面。每個工地各算各的，沒有全部工地的總數。
+var PF_TOP = 5;
+/** 前面帶正負號：＋312,000／－22,000／0 */
+function pfSigned(n) { return n > 0 ? '＋' + money(n) : n < 0 ? '－' + money(-n) : '0'; }
+/** 短的寫法（重點那三格用）：＋15 萬、－3.2 萬、＋8,000、＋1.2 億 */
+function pfShort(n) {
+  var a = Math.abs(n), one = function (v) { return v.toFixed(1).replace(/\.0$/, ''); };
+  return (n > 0 ? '＋' : n < 0 ? '－' : '') + (a >= 1e8 ? one(a / 1e8) + ' 億' : a >= 1e4 ? one(a / 1e4) + ' 萬' : money(a));
+}
+/** 工項怎麼排：賠錢的排最上面（賠最多的第一個），再來賺錢的（賺最多的先），持平的最後；一樣的照原本的順序 */
+function pfSorted(lines) {
+  var grp = function (p) { return p < 0 ? 0 : p > 0 ? 1 : 2; }, key = function (p) { return p < 0 ? p : -p; };
+  return lines.map(function (l, i) { return { l: l, i: i }; })
+    .sort(function (a, b) { return (grp(a.l.profit) - grp(b.l.profit)) || (key(a.l.profit) - key(b.l.profit)) || (a.i - b.i); })
+    .map(function (x) { return x.l; });
+}
+/** 小卡上那一條怎麼分（整條＝合約金額）：[花掉的那一段, 賺的或賠的那一段]，加起來是 1；合約是 0＝null */
+function pfBar(own, cost) {
+  if (!(own > 0)) return null;
+  var s = Math.max(0, Math.min(1, cost <= own ? cost / own : own / cost));
+  return [s, 1 - s];
+}
+function pfCol(p) { return p > 0 ? '#15804F' : p < 0 ? 'var(--red)' : '#6B7C8C'; }
 function renderProfit() {
-  var o = S.office, h = topBar('💰 專案盈餘', 'hub', S.officeBusy ? '更新中…' : '⟳ 更新', 'profitreload') + '<div class="wrap">';
-  if (!o) return h + '<div class="card sub">' + esc(S.officeErr || '讀取中…') + '</div></div>';
-  var sites = profitBuild(o), col = function (p) { return p >= 0 ? '#15804F' : 'var(--red)'; };
-  var canEdit = isOwner() && !S.pfBusy;   // 只有開發者能加、改費用
-  if (S.profitMsg) h += '<div class="card" style="font-size:14px;line-height:1.45;color:' + (S.pfFail ? 'var(--red)' : S.pfBusy ? '#6B7C8C' : '#15804F') + '">' + esc(S.profitMsg) + '</div>';
+  var o = S.office;
+  if (!o) return topBar('💰 專案盈餘', 'hub', S.officeBusy ? '更新中…' : '⟳ 更新', 'profitreload') + '<div class="wrap"><div class="card sub">' + esc(S.officeErr || '讀取中…') + '</div></div>';
+  var sites = profitBuild(o), canEdit = isOwner() && !S.pfBusy;   // 只有開發者能加、改費用
+  var msg = S.profitMsg ? '<div class="card" style="font-size:14px;line-height:1.45;color:' + (S.pfFail ? 'var(--red)' : S.pfBusy ? '#6B7C8C' : '#15804F') + '">' + esc(S.profitMsg) + '</div>' : '';
+  var cur = null;
+  if (S.pfOpen) sites.forEach(function (s) { if (s.site === S.pfOpen) cur = s; });
+  if (cur) return renderProfitSite(cur, canEdit, msg);
+  var h = topBar('💰 專案盈餘', 'hub', S.officeBusy ? '更新中…' : '⟳ 更新', 'profitreload') + '<div class="wrap">' + msg;
   if (!sites.length) return h + '<div class="card"><b style="font-size:16px">還沒有算得出盈餘的已發包工項。</b><div class="sub" style="font-size:14px;margin-top:4px;line-height:1.5">開發者從 Excel「傳到App發包」傳一張有「合約」和「廠商」兩邊金額的表，那個工項標成已發包以後，這裡就會列出 合約 − 發包廠商 ＝ 盈餘。還沒發包的不算。</div></div></div>';
-  // 12/01g：這裡原本有一張「全部工地的盈餘」加總，拿掉（使用者：「專案盈餘要把每個案子分開來不可以合起來計算」）；每個工地各算各的
+  // 這裡不放「全部工地的盈餘」加總（使用者：「專案盈餘要把每個案子分開來不可以合起來計算」）
+  h += '<div class="pfnote">每個工地各算各的，不把全部工地加在一起（只算已發包的工項）。點一個工地看每個工項。</div>';
   sites.forEach(function (s) {
-    h += '<div class="card"><div class="row"><b class="grow" style="font-size:18px">' + esc(s.site) + '</b><b style="font-size:16px;color:' + col(s.profit) + '">盈餘 ' + money(s.profit) + '</b></div>' +
-      '<div class="pfr pfh"><span>工項</span><span class="r">合約</span><span class="r">廠商</span><span class="r">盈餘</span></div>';
-    s.lines.forEach(function (l, i) {
-      h += '<div class="pfr"' + (i ? '' : ' style="border-top:0"') + '><span><b style="display:block;font-size:15.5px">' + esc(l.item) + '</b><span class="sub" style="font-size:12.5px">' + esc(l.vendor || '（沒填廠商）') + '</span></span>' +
-        '<span class="r">' + money(l.own) + '</span><span class="r">' + money(l.cost) + '</span><b class="r" style="color:' + col(l.profit) + '">' + money(l.profit) + '</b></div>';
-    });
-    if (!s.lines.length) h += '<div class="sub" style="font-size:13px;padding:7px 8px">這個工地現在沒有算得出盈餘的已發包工項，只有下面的費用（要有已發包的工項才能再加）。</div>';
-    // 費用（開發者自己加的；老闆只看）：有費用、或可以加的時候才有這一段
-    if (s.costs.length || canEdit) {
-      h += '<div class="pfc"><span>' + (canEdit && s.costs.length ? '費用（點一筆可以改）' : '費用') + '</span>' + (canEdit && s.lines.length ? '<button data-act="pfcadd" data-v="' + esc(s.site) + '">＋ 新增費用</button>' : '') + '</div>';
-      s.costs.forEach(function (c, i) {
-        h += '<div class="pfr' + (canEdit ? ' pfk' : '') + '"' + (i ? '' : ' style="border-top:0"') + (canEdit ? ' data-act="pfcedit" data-v="' + esc(s.site + '|' + i) + '"' : '') + '>' +
-          '<span style="min-width:0"><b style="display:block;font-size:15.5px;line-height:1.3">' + esc(c.name) + '</b><span class="sub" style="font-size:12.5px">' + esc(profitCostSub(c) || '只填複價') + '</span></span>' +
-          '<span class="r sub">—</span><span class="r">' + money(c.amount) + '</span><b class="r" style="color:var(--red)">−' + money(c.amount) + '</b></div>';
-      });
-      if (!s.costs.length) h += '<div class="sub" style="font-size:13px;padding:7px 8px">還沒有加費用。按「＋ 新增費用」加工資這一類的支出，會從盈餘扣掉。</div>';
-    }
-    h += '<div class="pfr pfs"><span><b style="display:block">合計</b><span class="sub" style="font-size:12.5px">' + (profitRate(s.profit, s.own) ? '盈餘佔合約 ' + profitRate(s.profit, s.own) : '') + '</span></span>' +
-      '<b class="r">' + money(s.own) + '</b><b class="r">' + money(s.cost) + '</b><b class="r" style="color:' + col(s.profit) + '">' + money(s.profit) + '</b></div>' +
-      (s.extra > 0 ? '<div class="sub" style="font-size:12.5px;padding:5px 8px 0">廠商那一欄的合計＝發包廠商 ' + money(s.vendor) + ' ＋ 費用 ' + money(s.extra) + '</div>' : '') + '</div>';
+    var loss = s.profit < 0, bar = pfBar(s.own, s.cost), gain = 0, lose = 0;
+    s.lines.forEach(function (l) { if (l.profit > 0) gain++; else if (l.profit < 0) lose++; });
+    var even = s.lines.length - gain - lose;
+    h += '<div class="card pfsum' + (loss ? ' loss' : '') + '" data-act="pfsite" data-v="' + esc(s.site) + '"><div class="row"><b class="grow" style="font-size:18px">' + esc(s.site) + '</b>' +
+      '<b style="font-size:18px;white-space:nowrap;color:' + pfCol(s.profit) + '">' + pfSigned(s.profit) + '</b></div>';
+    if (bar) {
+      var rest = bar[1] > 0 ? Math.max(bar[1], 0.02) : 0;   // 太細的那一段至少留一點，看得到顏色
+      h += '<div class="pfbar"><i class="c" style="width:' + ((1 - rest) * 100).toFixed(1) + '%"></i>' + (rest ? '<i class="' + (loss ? 'n' : 'g') + '" style="width:' + (rest * 100).toFixed(1) + '%"></i>' : '') + '</div>' +
+        '<div class="row" style="font-size:13px;font-weight:bold"><span class="grow" style="color:#2F7FD6">' + (s.extra > 0 ? '廠商＋費用 ' : '付給廠商 ') + profitRate(s.cost, s.own) + '</span>' +
+        '<span style="color:' + pfCol(s.profit) + '">' + (loss ? '賠 ' : '賺 ') + profitRate(Math.abs(s.profit), s.own) + '</span></div>';
+    } else h += '<div class="sub" style="font-size:13px;margin-top:6px">沒有算得出盈餘的已發包工項，只有費用</div>';
+    h += '<div class="pfmeta"><span><i class="dot" style="background:#34C77B"></i>賺 ' + gain + ' 項</span><span' + (lose ? ' style="color:var(--red)"' : '') + '><i class="dot" style="background:#E5645A"></i>賠 ' + lose + ' 項</span>' +
+      (even > 0 ? '<span>持平 ' + even + ' 項</span>' : '') + (s.costs.length ? '<span style="color:#B26A00">費用 ' + s.costs.length + ' 筆</span>' : '') +
+      '<span style="margin-left:auto;margin-right:0;font-size:20px;line-height:1;color:#B3BCC8">›</span></div></div>';
   });
-  return h + '<div class="note" style="margin-top:4px">怎麼算：盈餘＝合約金額 − 發包廠商的金額 − 費用，只算已發包的工項。合約金額＝報價明細合約那一欄的合計；廠商金額＝發包金額（還沒填的用明細裡廠商的合計）。費用＝開發者自己加的（工資…），複價＝數量 × 單價。運費另計、不算在裡面；稅算在裡面。表裡沒有合約欄的工項算不出來，不列。</div></div>';
+  h += '<div class="note">那一條整條＝這個工地的合約金額：藍色＝付給廠商的（有費用也算進去）、綠色＝賺的、紅色＝賠的。賠錢的工地外面一圈紅框。</div>';
+  return h + '<div class="note" style="margin-top:8px">怎麼算：盈餘＝合約金額 − 發包廠商的金額 − 費用，只算已發包的工項。合約金額＝報價明細合約那一欄的合計；廠商金額＝發包金額（還沒填的用明細裡廠商的合計）。費用＝開發者自己加的（工資…），複價＝數量 × 單價。運費另計、不算在裡面；稅算在裡面。表裡沒有合約欄的工項算不出來，不列。</div></div>';
+}
+/** 點進一個工地：三個重點、三格「全部｜賠錢｜賺錢」、工項（賠錢的排最上面，先列幾項）、費用、合計（黏在最下面） */
+function renderProfitSite(s, canEdit, msg) {
+  var h = '<div class="top"><button class="back" data-act="pfback">‹</button><h1>' + esc(s.site) + '</h1>' +
+    (canEdit && s.lines.length ? '<button data-act="pfcadd" data-v="' + esc(s.site) + '">＋ 費用</button>' : '') + '</div><div class="wrap">' + msg;
+  var all = pfSorted(s.lines), nLoss = 0, nGain = 0, maxAbs = 1, best = null, worst = null;
+  s.lines.forEach(function (l) {
+    if (l.profit < 0) nLoss++; else if (l.profit > 0) nGain++;
+    maxAbs = Math.max(maxAbs, Math.abs(l.profit));
+    if (l.profit > 0 && (!best || l.profit > best.profit)) best = l;
+    if (l.profit < 0 && (!worst || l.profit < worst.profit)) worst = l;
+  });
+  var f = S.pfFilter || 0, shown = all.filter(function (l) { return f === 1 ? l.profit < 0 : f === 2 ? l.profit > 0 : true; });
+  var top = (S.pfMore || shown.length <= PF_TOP + 1) ? shown : shown.slice(0, PF_TOP);   // 只多一項就直接全部列出來
+  if (s.lines.length) {
+    var rate = profitRate(s.profit, s.own);
+    h += '<div class="pf3s"><div><small>賺最多</small><b style="color:' + (best ? '#15804F' : '#6B7C8C') + '">' + (best ? pfShort(best.profit) : '—') + '</b><span>' + esc(best ? best.item : '沒有賺的') + '</span></div>' +
+      '<div><small>賠最多</small><b style="color:' + (worst ? 'var(--red)' : '#6B7C8C') + '">' + (worst ? pfShort(worst.profit) : '沒有') + '</b><span>' + esc(worst ? worst.item : '都沒賠') + '</span></div>' +
+      '<div><small>盈餘率</small><b' + (s.profit < 0 ? ' style="color:var(--red)"' : '') + '>' + (rate || '—') + '</b><span>' + s.lines.length + ' 個工項</span></div></div>';
+    h += '<div class="pff">' + ['全部 ' + s.lines.length, '賠錢 ' + nLoss, '賺錢 ' + nGain].map(function (t, i) {
+      return '<button' + (f === i ? ' class="on"' : '') + ' data-act="pffilter" data-v="' + i + '">' + t + '</button>'; }).join('') + '</div>';
+  }
+  h += '<div class="card" style="padding-top:4px;padding-bottom:6px">';
+  top.forEach(function (l, n) {
+    var k = all.indexOf(l), loss = l.profit < 0, frac = Math.max(0.06, Math.min(1, Math.abs(l.profit) / maxAbs));
+    h += '<div class="pfl k' + (n ? '' : ' first') + '" data-act="pfrow" data-v="' + k + '"><span class="tx"><b class="one"' + (loss ? ' style="color:var(--red)"' : '') + '>' + esc(l.item) + '</b><span>' + esc(l.vendor || '（沒填廠商）') + '</span></span>' +
+      '<span class="num" style="color:' + pfCol(l.profit) + '">' + pfSigned(l.profit) + '</span>' +
+      '<span class="mb' + (loss ? ' neg' : '') + '">' + (l.profit ? '<i style="width:' + (frac * 100).toFixed(0) + '%;background:' + (loss ? '#E5645A' : '#34C77B') + '"></i>' : '') + '</span></div>';
+    // 點開：合約｜廠商｜盈餘 三個數字（三格一樣寬）
+    if (S.pfRow === k) h += '<div class="pfd"><span><small>合約</small><b>' + money(l.own) + '</b></span><span><small>廠商</small><b>' + money(l.cost) + '</b></span>' +
+      '<span><small>盈餘</small><b style="color:' + pfCol(l.profit) + '">' + pfSigned(l.profit) + '</b></span></div>';
+  });
+  if (!top.length) h += '<div class="sub" style="font-size:13.5px;padding:10px 2px;line-height:1.5">' +
+    (!s.lines.length ? '這個工地現在沒有算得出盈餘的已發包工項，只有下面的費用（要有已發包的工項才能再加）。' : f === 1 ? '沒有賠錢的工項。' : '沒有賺錢的工項。') + '</div>';
+  if (shown.length > PF_TOP + 1) h += '<button class="pfmore" data-act="pfmore">' + (S.pfMore ? '收起 ▲' : '看全部 ' + shown.length + ' 項 ›') + '</button>';
+  h += '</div>';
+  if (s.lines.length) h += '<div class="note" style="margin:-4px 0 12px">賠錢的排最上面。點一項看 合約｜廠商｜盈餘 三個數字；右邊小橫條＝賺賠多少。</div>';
+  // 費用（開發者自己加的；老闆只看）：有費用、或可以加的時候才有這一段
+  if (s.costs.length || canEdit) {
+    h += '<div class="card" style="padding-bottom:6px"><div class="pfc" style="padding-right:10px"><span>費用' + (s.costs.length ? '（' + s.costs.length + ' 筆' + (canEdit ? '，點一筆可以改' : '') + '）' : '') + '</span>' +
+      '<b style="margin-left:auto;font-size:15.5px;color:' + (s.extra > 0 ? 'var(--red)' : '#6B7C8C') + '">' + (s.extra > 0 ? '－' + money(s.extra) : '0') + '</b></div>';
+    var cs = (S.pfCostMore || s.costs.length <= 4) ? s.costs : s.costs.slice(0, 3);
+    cs.forEach(function (c, i) {
+      h += '<div class="pfl' + (canEdit ? ' k' : '') + (i ? '' : ' first') + '"' + (canEdit ? ' data-act="pfcedit" data-v="' + esc(s.site + '|' + i) + '"' : '') + '>' +
+        '<span class="tx"><b>' + esc(c.name) + '</b><span>' + esc(profitCostSub(c) || '只填複價') + '</span></span><span class="num" style="color:var(--red)">－' + money(c.amount) + '</span></div>';
+    });
+    if (s.costs.length > 4) h += '<button class="pfmore" data-act="pfcmore">' + (S.pfCostMore ? '收起 ▲' : '看全部 ' + s.costs.length + ' 筆 ›') + '</button>';
+    // 要有已發包的工項才能加（使用者「要有已發包才能加」）；只剩費用的工地：已經有的照樣可以改、刪，不能再加
+    if (!s.costs.length) h += '<div class="sub" style="font-size:13px;padding:8px 2px;line-height:1.5">' + (s.lines.length ? '還沒有加費用。按右上角「＋ 費用」加工資這一類的支出，會從盈餘扣掉。' : '要有已發包的工項才能加費用。') + '</div>';
+    h += '</div>';
+  }
+  var r2 = profitRate(s.profit, s.own);
+  h += '<div class="pftot"><span class="l"><b>合計' + (r2 ? '（盈餘 ' + r2 + '）' : '') + '</b><span>合約 ' + money(s.own) + ' − 廠商 ' + money(s.vendor) + (s.extra > 0 ? ' − 費用 ' + money(s.extra) : '') + '</span></span>' +
+    '<em style="color:' + (s.profit >= 0 ? '#7EE2A8' : '#FF9A8F') + '">' + pfSigned(s.profit) + '</em></div>';
+  return h + '</div>';
 }
 // ---- 費用的視窗（12/01a）：名稱、數量｜單位｜單價（三格一樣寬）、複價。數量和單價都填＝複價自動算；少一個＝複價自己打 ----
 function pfNum(s) { s = String(s == null ? '' : s).replace(/[,\s]/g, ''); if (!s) return null; var n = Number(s); return isFinite(n) ? n : NaN; }
@@ -7443,8 +7562,15 @@ function staffPdf(y) {
 }
 function staffActs() {
   ACT.staffopen = function () { S.staffMsg = ''; go('staff'); staffLoad(false); };
-  ACT.profitopen = function () { S.profitMsg = ''; S.pfFail = false; go('profit'); loadOffice(); };   // 專案盈餘：每次進去都重新讀一次
+  ACT.profitopen = function () { S.profitMsg = ''; S.pfFail = false; S.pfOpen = ''; go('profit'); loadOffice(); };   // 專案盈餘：每次進去都重新讀一次
   ACT.profitreload = function () { if (!S.officeBusy) loadOffice(); };
+  // 專案盈餘（12/01h）：點一個工地進去／‹ 回每個工地一張小卡那一頁；三格「全部｜賠錢｜賺錢」；看全部／收起；點一項看三個數字
+  ACT.pfsite = function (v) { S.pfOpen = String(v || ''); S.pfFilter = 0; S.pfMore = false; S.pfRow = -1; S.pfCostMore = false; render(); window.scrollTo(0, 0); };
+  ACT.pfback = function () { S.pfOpen = ''; render(); window.scrollTo(0, 0); };
+  ACT.pffilter = function (v) { S.pfFilter = parseInt(v, 10) || 0; S.pfMore = false; S.pfRow = -1; render(); };
+  ACT.pfmore = function () { S.pfMore = !S.pfMore; render(); };
+  ACT.pfrow = function (v) { var k = parseInt(v, 10); S.pfRow = S.pfRow === k ? -1 : k; render(); };
+  ACT.pfcmore = function () { S.pfCostMore = !S.pfCostMore; render(); };
   ACT.staffreload = function () { S.staffMsg = ''; staffLoad(true); render(); };
   ACT.stafftog = function (v) { var y = Number(v); S.staffOpen = S.staffOpen || {}; S.staffOpen[y] = !S.staffOpen[y]; render(); };
   ACT.staffpdf = function (v) {
