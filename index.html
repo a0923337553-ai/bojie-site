@@ -700,6 +700,16 @@ body.ns { background:var(--nsBg); }
 .nsadd { position:fixed; left:50%; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; width:62%; max-width:420px; display:flex; align-items:center; border:1px solid var(--nsB); border-radius:26px; background:var(--nsCard); box-shadow:0 3px 9px rgba(20,40,70,.2); padding:10px 20px; font-size:16px; color:#18222E; }
 .nsadd span { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .nsadd b { font-size:22px; line-height:24px; font-weight:normal; }
+/* 點進去的每一頁也換（12/01j；使用者 2026-12-01「開始做」）：整頁的藍綠、深藍、淺底色都看選的；標題列變成跟那一頁同一個淺色底、深色字 */
+html.nsx { --grad:linear-gradient(120deg, var(--nsGA), var(--nsGB)); --teal:var(--nsDeep); --navy:var(--nsText); --bg:var(--nsBg); --tealsoft:var(--nsSoft); --bluesoft:var(--nsSoft); background:var(--nsBg); }
+html.nsx body { background:var(--nsBg); }
+html.nsx .top { background:var(--nsBg); color:#18222E; border-bottom:1px solid rgba(0,0,0,.05); }
+html.nsx .top h1 { font-weight:800; }
+html.nsx .top button { color:var(--nsText); }
+html.nsx .top .back { color:var(--nsDeep); font-weight:bold; }
+html.nsx .top button:not(.back) { background:var(--nsSoft); border-radius:16px; padding:5px 11px; margin-right:4px; }
+html.nsx .card { background:var(--nsCard); }
+html.nsx .ghost { background:var(--nsCard); }
 .nscalp { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) {
   .nssites { grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -774,7 +784,7 @@ body.ns { background:var(--nsBg); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01i';
+var WEB_VERSION = '12/01j';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -10837,14 +10847,18 @@ function nsSave() { LS.setJSON('skin', { style: NS.modern ? 'modern' : 'classic'
 /** 把選的顏色、背景放到整頁（每次重畫都叫一次）；只有首頁那一層和行事曆是新版，別頁照舊 */
 function nsApply() {
   var b = document.body; if (!b || !NS) return;
-  var c = nsColor(NS.color), bg = nsBg(NS.bg), warm = bg[0] === 'beige', st = b.style;   // 米色背景配暖白（他選的 A）
+  var c = nsColor(NS.color), bg = nsBg(NS.bg), warm = bg[0] === 'beige', st = document.documentElement.style;   // 米色背景配暖白（他選的 A）；放在 <html> 整頁都看得到
+  var light = c[4] !== '#FFFFFF', dk = function (h) { var n = parseInt(h.slice(1), 16), f = function (v) { return ('0' + Math.round(v * 0.74).toString(16)).slice(-2); }; return '#' + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); };
+  // 白字的按鈕：淺藍、粉藍白字看不清楚 → 用深一點的那一系；放在淺底上的字、框線：淺的顏色也用深一點的
+  st.setProperty('--nsGA', light ? c[5] : c[2]); st.setProperty('--nsGB', light ? dk(c[5]) : c[3]); st.setProperty('--nsText', light ? dk(c[5]) : c[5]);
   st.setProperty('--nsA', c[2]); st.setProperty('--nsB', c[3]); st.setProperty('--nsOn', c[4]); st.setProperty('--nsDeep', c[5]);
   st.setProperty('--nsSoft', hexA(c[2], 0.22)); st.setProperty('--nsShadow', hexA(c[5], 0.4));
   st.setProperty('--nsBg', bg[2]); st.setProperty('--nsCard', warm ? '#FFFCF5' : '#FFFFFF'); st.setProperty('--nsBar', warm ? '#FFFAEF' : '#FFFFFF');
   st.setProperty('--nsBarLine', warm ? '#E9DCC2' : '#E1E6EC'); st.setProperty('--nsTrack', warm ? '#EFE7D8' : '#E3E8EE'); st.setProperty('--nsSeg', warm ? '#EFE3CB' : 'rgba(0,0,0,.08)');
-  var on = nsOn() && !!S.s && !!S.s.today && (S.route === 'hub' || S.route === 'calendar');
+  var all = nsOn() && !!S.s && !!S.s.today && S.route !== 'login', on = all && (S.route === 'hub' || S.route === 'calendar');
   if (b.classList) { if (on) b.classList.add('ns'); else b.classList.remove('ns'); }
-  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', on ? bg[2] : '#16A6A0');
+  var de = document.documentElement; if (de.classList) { if (all) de.classList.add('nsx'); else de.classList.remove('nsx'); }   // 點進去的每一頁也換（12/01j）
+  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', all ? bg[2] : '#16A6A0');
 }
 var NS_ACTS = {};   // 開機時併進 ACT
 
@@ -11152,6 +11166,16 @@ NS_ACTS.nscaltoday = function () {
   var C = S.cal, t = todayYmd(); C.sel = t; C.open = true;
   if (C.month !== t.slice(0, 7)) { C.month = t.slice(0, 7); C.events = C.cache[C.month] || []; C.err = ''; render(); loadCal(); } else render();
 };
+// 整個月的格子左右滑＝換月（跟 App 一樣；往右滑＝上個月）
+(function () {
+  var x0 = null, y0 = 0;
+  document.addEventListener('touchstart', function (e) { var g = e.target && e.target.closest ? e.target.closest('.nsgrid') : null; x0 = g && e.touches.length === 1 ? e.touches[0].clientX : null; if (x0 != null) y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 == null || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && S.route === 'calendar' && nsOn() && ACT.calmonth) ACT.calmonth(dx > 0 ? '-1' : '1');
+  }, { passive: true });
+})();
 NS_ACTS.nscallist = function () { S.cal.list = !S.cal.list; render(); window.scrollTo(0, 0); };
 NS_ACTS.nscalev = function (v) { var i = v.lastIndexOf('|'), d = v.slice(0, i), e = eventsOn(S.cal.events, d)[+v.slice(i + 1)]; if (e) { S.cal.sel = d; openCalEdit(e); } };
 Object.keys(SITE_ACTS).forEach(function (k) { ACT[k] = SITE_ACTS[k]; });
