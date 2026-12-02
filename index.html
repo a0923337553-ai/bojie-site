@@ -784,7 +784,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/01j';
+var WEB_VERSION = '12/02a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1120,6 +1120,16 @@ function hoursInputs(d) {
 /** 「放樣工程｜全天」；工數空的（公司、施工人員看別人的，收件服務拿掉了；使用者 2026-11-10）就只有大項 */
 function catHours(c, h) { var l = hoursLabel(h); return l ? c + '｜' + l : c; }
 function matText(m) { return m.vendor + '-' + m.qty + m.unit; }
+/* 材料/機具：Excel J 欄的工作內容（note）＋深藍色字（blue＝從會計日報表讀的、記過工數的廠商）（使用者 2026-12-02「材料機具只有上傳廠商跟單位沒有工作內容」「鐵筋有輸入過的沒有反藍色」） */
+var MAT_BLUE = '#002060';
+function matNote(m) { return String((m && m.note) || '').trim(); }
+function matSum(m) { return [m.vendor, String(m.qty || '') + (m.unit || '')].filter(Boolean).join(' ') + (matNote(m) ? '（' + matNote(m) + '）' : ''); }
+function matSumHtml(mats) { return mats.map(function (m) { var t = esc(matSum(m)); return m.blue ? '<span style="color:' + MAT_BLUE + ';font-weight:700">' + t + '</span>' : t; }).join('、'); }
+function matLineHtml(m, by) {
+  var st = m.blue ? 'color:' + MAT_BLUE + ';font-weight:700;' : '';
+  return '<div style="font-size:15px;' + st + '">' + esc(m.vendor + '　' + m.qty + ' ' + (m.unit || '') + (by && m.by ? '（' + m.by + ' 填的）' : '')) + '</div>' +
+    (matNote(m) ? '<div style="font-size:14px;padding-left:1em;margin-bottom:2px;' + (m.blue ? st : 'color:var(--muted);') + '">' + esc(matNote(m)) + '</div>' : '');
+}
 function reqLabel(s) { return s === '待確認' ? '改過了：等管理者同意' : s === '已同意' ? '改過了：管理者已同意' : s === '不同意' ? '改過了：管理者沒同意（維持原本的）' : s; }
 function reqColor(s) { return s === '待確認' ? 'var(--warn)' : s === '不同意' ? 'var(--red)' : 'var(--green)'; }
 function wxNote(w) {
@@ -4972,9 +4982,9 @@ function renderLogsLead() {
   var mats = ((log && log.materials) || []).filter(function (m) { return String(m.vendor || '').trim() || String(m.qty || '').trim(); });
   var disc = String((log && log.discussion) || '').trim();
   h += '</div><div><div class="card lcard">' +
-    '<button class="lrow' + (mats.length ? ' done' : '') + '"' + (mats.length ? ' data-act="logx" data-v="材料"' : ' style="cursor:default"') + '><b>材料/機具</b><span class="v">' + esc(mats.map(function (m) { return [m.vendor, m.qty + (m.unit || '')].filter(Boolean).join(' '); }).join('、') || '─') + '</span>' +
+    '<button class="lrow' + (mats.length ? ' done' : '') + '"' + (mats.length ? ' data-act="logx" data-v="材料"' : ' style="cursor:default"') + '><b>材料/機具</b><span class="v">' + (mats.length ? matSumHtml(mats) : '─') + '</span>' +
     (mats.length && log.materialsSrc === '電腦' ? '<span>🖥</span>' : '') + '<span class="ck">' + (mats.length ? '✓' : '') + '</span></button>' +
-    (mats.length && open[key('材料')] ? '<div style="padding:0 8px 6px 14px">' + mats.map(function (m) { return '<div style="font-size:15px">' + esc(m.vendor + '　' + m.qty + ' ' + (m.unit || '') + (m.by ? '（' + m.by + ' 填的）' : '')) + '</div>'; }).join('') + '</div>' : '') +
+    (mats.length && open[key('材料')] ? '<div style="padding:0 8px 6px 14px">' + mats.map(function (m) { return matLineHtml(m, true); }).join('') + '</div>' : '') +
     omatBlock(L, log) +
     '<div class="lsep"></div>' +
     '<button class="lrow wide' + (disc ? ' done' : '') + '"' + (disc ? ' data-act="logx" data-v="討論"' : ' style="cursor:default"') + '><b>與業主、建築師討論</b><span class="v">' + esc(disc || '─') + '</span>' +
@@ -5037,7 +5047,7 @@ function renderLogs() {
     h += '</div>';
   });
   var mats = ((log && log.materials) || []).filter(function (m) { return String(m.vendor || '').trim() || String(m.qty || '').trim(); });
-  if (mats.length) h += '<div class="card"><div class="ttl">材料／機具' + (log.materialsSrc === '電腦' ? PC_TAG : '') + '</div>' + mats.map(function (m) { return '<div style="font-size:15px">' + esc(m.vendor + '　' + m.qty + ' ' + m.unit) + '</div>'; }).join('') + '</div>';
+  if (mats.length) h += '<div class="card"><div class="ttl">材料／機具' + (log.materialsSrc === '電腦' ? PC_TAG : '') + '</div>' + mats.map(function (m) { return matLineHtml(m, false); }).join('') + '</div>';
   if (log && String(log.discussion || '').trim()) h += '<div class="card"><div class="ttl">與業主、建築師討論' + (log.discussionSrc === '電腦' ? PC_TAG : '') + '</div><div style="font-size:15px;line-height:21px;white-space:pre-wrap">' + esc(log.discussion) + '</div></div>';
   // 施工人員工作狀況（開發者記；收件服務只給開發者、老闆、主任，使用者 2026-11-11）
   var sn = ((log && log.staffNotes) || []).filter(function (n) { return n && String(n.text || '').trim(); });
@@ -8932,7 +8942,7 @@ function dlItemKey(i) {
   var all = dlTidy(i), lm = all.some(function (l) { return +l.people > 0; }), m = dlMain(i);
   return JSON.stringify([i.category, m.v, m.u || '工', lm ? '' : String(i.qtyText || ''),
     all.map(function (l) { var o = dlOther(m, l); return [String(l.text || '').trim(), l.workers || [], +l.people || 0, +l.people > 0 ? String(l.hours || '1') : '', o ? dlLV(l) : '', o ? String(l.unit || '').trim() : '']; })]);
-}function dlMats(a) { return (a || []).filter(function (m) { return String(m.vendor || '').trim() || String(m.qty || '').trim(); }).map(function (m) { return { vendor: String(m.vendor || '').trim(), qty: String(m.qty || '').trim(), unit: String(m.unit || '').trim() }; }); }
+}function dlMats(a) { return (a || []).filter(function (m) { return String(m.vendor || '').trim() || String(m.qty || '').trim(); }).map(function (m) { var o = { vendor: String(m.vendor || '').trim(), qty: String(m.qty || '').trim(), unit: String(m.unit || '').trim() }; if (m.oid) o.oid = m.oid; if (m.by) o.by = m.by; if (matNote(m)) o.note = matNote(m); if (m.blue) o.blue = true; return o; }); }
 function dlPhotoKey(p) { return JSON.stringify([p.file, p.category, p.line || '', p.taken || '', p.src || '', p.vendor || '', p.kind || '']); }
 /** 這台改的記時間：改到的大項、天氣、材料、討論、照片；清空的大項、刪掉的照片記在 gone */
 function dlStamp(before, after, now) {
@@ -9332,8 +9342,8 @@ function dlHead(dl, title, sub) {
   var cam = !sub && dl && dl.loaded ?'<button class="camb" data-act="dlview" data-v="photos">📷 拍照記錄</button>' : '';
   return '<div class="top">' + back + '<h1' + (cam ? ' style="flex:0 1 auto"' : '') + '>' + esc(title) + '</h1>' + cam + '</div>';
 }
-function dlRow(act, v, name, val, done, photos, pc, wide) {
-  return '<button class="lrow' + (done ? ' done' : '') + (wide ? ' wide' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"><b>' + esc(name) + '</b><span class="v">' + esc(val || '─') + '</span>' +
+function dlRow(act, v, name, val, done, photos, pc, wide, html) {   // html＝已經組好的（材料/機具的深藍色字）
+  return '<button class="lrow' + (done ? ' done' : '') + (wide ? ' wide' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"><b>' + esc(name) + '</b><span class="v">' + (html || esc(val || '─')) + '</span>' +
     (photos ? '<span class="pn">📷' + photos + '</span>' : '') + (pc ? '<span>🖥</span>' : '') + '<span class="ck">' + (done ? '✓' : '›') + '</span></button>';
 }
 function renderDlog() {
@@ -9391,7 +9401,7 @@ function renderDlog() {
   h += '</div>';
   // 4. 材料／機具、討論（右邊那一欄從這裡開始）
   var mats = dlMats(e.materials), disc = String(e.discussion || '').trim();
-  h += '</div><div><div class="card lcard">' + dlRow('dlview', 'mats', '材料/機具', mats.map(function (m) { return [m.vendor, m.qty + m.unit].filter(Boolean).join(' '); }).join('、'), mats.length > 0, 0, mats.length > 0 && e.materialsSrc === '電腦', false) +
+  h += '</div><div><div class="card lcard">' + dlRow('dlview', 'mats', '材料/機具', mats.map(matSum).join('、'), mats.length > 0, 0, mats.length > 0 && e.materialsSrc === '電腦', false, mats.length ? matSumHtml(mats) : '') +
     '<div class="lsep"></div>' + dlRow('dlview', 'mats', '與業主、建築師討論', disc, !!disc, 0, !!disc && e.discussionSrc === '電腦', true) + '</div>';
   // 5. 🔒 施工人員工作狀況（開發者記）
   var sn = e.staffNotes || [];
@@ -9549,6 +9559,9 @@ function dlMatsPage(dl) {
     h += '<div class="mat"><input type="text" style="flex:1.5" data-df="mat.' + i + '.vendor" value="' + esc(m.vendor) + '" placeholder="廠商">' +
       '<input type="text" style="flex:.8" inputmode="decimal" data-df="mat.' + i + '.qty" value="' + esc(m.qty) + '" placeholder="數量">' +
       '<input type="text" style="flex:.7" data-df="mat.' + i + '.unit" value="' + esc(m.unit) + '" placeholder="單位"></div>' +
+      // Excel 的工作內容、深藍色字（2026-12-02）：照 Excel 顯示，要改在 Excel 改
+      (m.blue ? '<div style="color:' + MAT_BLUE + ';font-weight:700;font-size:13px;margin:-2px 0 4px">■ 深藍色字（會計日報表）</div>' : '') +
+      (matNote(m) ? '<div style="font-size:15px;background:#F3F6FA;border-radius:8px;padding:6px 10px;margin-bottom:6px;' + (m.blue ? 'color:' + MAT_BLUE + ';font-weight:700' : '') + '">工作內容：' + esc(matNote(m)) + '</div>' : '') +
       '<div class="chips" style="margin-bottom:4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
       '<div class="chips">' + L.units.map(function (u) { return dlChip('dlmu', i + '|' + u, u, m.unit === u, 'units'); }).join('') + dlAddChip('units', 'mu.' + i) + '</div>' +
       '<button class="link red" data-act="dlmdel" data-v="' + i + '">刪掉這筆</button>';
@@ -10112,7 +10125,7 @@ function lpSplit(it) {
   };
 }
 function lpItem(log, cat) { return (log.items || []).filter(function (x) { return canonCat(x.category) === cat; })[0] || { category: cat, vendor: '柏捷', unit: '工', people: 0, hours: '1', lines: [{ text: '' }] }; }
-function lpMats(a) { return (a || []).map(function (m) { return { vendor: String(m.vendor || ''), qty: String(m.qty || ''), unit: String(m.unit || '') }; }).filter(function (m) { return m.vendor.trim() || m.qty.trim(); }); }
+function lpMats(a) { return (a || []).map(function (m) { return { vendor: String(m.vendor || ''), qty: String(m.qty || ''), unit: String(m.unit || ''), note: matNote(m), blue: !!m.blue }; }).filter(function (m) { return m.vendor.trim() || m.qty.trim(); }); }
 // ---- 施工人員傳的（收件服務 export；照片在 files） ----
 function lpW(x) {
   var ok = x.ok === true || (typeof x.ok === 'number' && x.ok !== 0) || (typeof x.ok === 'string' && x.ok.trim() && x.ok !== '0');
@@ -10218,7 +10231,7 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
   var heads = {}; rows.forEach(function (r) { heads[r.category] = r.head; });
   var seen = {}, mats = lpMats(log.materials).concat([].concat.apply([], ws.map(function (w) { return w.materials; }))).filter(function (m) { var k = m.vendor.trim() + '|' + m.qty.trim() + '|' + m.unit.trim(); if (seen[k]) return false; seen[k] = 1; return true; });
   var lps = log.photos || [], receipts = lps.filter(function (p) { return p.category === LPD.RECEIPT; });
-  var notes = mats.map(function (m) { var v = m.vendor.trim(); return !v ? '' : uniq(receipts.filter(function (p) { return String(p.vendor || '').trim() === v; }).map(function (p) { return String(p.line || '').trim(); }).filter(Boolean)).join('、'); });
+  var notes = mats.map(function (m) { var v = m.vendor.trim(); return uniq([matNote(m)].concat(!v ? [] : receipts.filter(function (p) { return String(p.vendor || '').trim() === v; }).map(function (p) { return String(p.line || '').trim(); })).filter(Boolean)).join('、'); });   // Excel 的工作內容在前、單據的施作位置在後（2026-12-02）
   function rhead(p) { var v = String(p.vendor || '').trim(); if (!v) return ''; var m = mats.filter(function (x) { return x.vendor.trim() === v; })[0]; return !m ? v : !m.qty.trim() ? v : v + '-' + m.qty + m.unit; }
   var roc = lpRoc(date), order = cats.concat([LPD.UNCLS]);
   var oi = function (c) { var i = order.indexOf(c); return i < 0 ? 999 : i; };
@@ -10288,7 +10301,7 @@ function lpRender(L, pages) {
     for (var i = 0; i < 3; i++) { var red = row.ot && i === row.lines.length; c(r + i, 9, r + i, 18, red ? row.ot : (row.lines[i] || ''), { align: 0, color: red ? LPD.RED : null }); }
   });
   c(40, 3, 48, 3, '材料/機具');
-  for (var i = 0; i < 9; i++) { var m = L.materials[i], r = 40 + i; c(r, 4, r, 5, m ? m.vendor : ''); c(r, 6, r, 6, m ? m.unit : ''); c(r, 7, r, 8, m ? m.qty : ''); c(r, 9, r, 18, L.notes[i] || '', { align: 0 }); }
+  for (var i = 0; i < 9; i++) { var m = L.materials[i], r = 40 + i, mc = m && m.blue ? MAT_BLUE : null; c(r, 4, r, 5, m ? m.vendor : '', { color: mc }); c(r, 6, r, 6, m ? m.unit : '', { color: mc }); c(r, 7, r, 8, m ? m.qty : '', { color: mc }); c(r, 9, r, 18, L.notes[i] || '', { align: 0, color: mc }); }
   c(49, 3, 51, 3, '與業主、建築師討論'); c(49, 4, 51, 18, L.discussion, { size: 18, align: 0, valign: 0 });
   var x1 = X[0], x2 = X[19], y1 = g[0], y2 = g[52];
   P.line(x1, y1, x2, y1, LPD.THICK, LPD.BLACK); P.line(x1, y2, x2, y2, LPD.THICK, LPD.BLACK); P.line(x1, y1, x1, y2, LPD.THICK, LPD.BLACK); P.line(x2, y1, x2, y2, LPD.THICK, LPD.BLACK);
