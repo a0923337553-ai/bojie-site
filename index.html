@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/02c';
+var WEB_VERSION = '12/02d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -7384,7 +7384,11 @@ function staffSees() { return !!S.s && (isLead() || isOwner()) && Number(S.s.ver
 function staffLoad(fresh) {
   if (!staffSees() || S.staffBusy) return;
   S.staffBusy = true;
-  api('staffall', { fresh: !!fresh }).then(function (r) { S.staff = r.items || []; S.staffErr = ''; S.staffBusy = false; renderSoft(); },
+  api('staffall', { fresh: !!fresh }).then(function (r) {
+    S.staff = r.items || []; S.staffErr = ''; S.staffBusy = false;
+    // 正在改的那一筆（12/02）：清單換了就換成新清單裡一樣的那一筆，找不到就收起來
+    var d = S.staffEd; if (d && !d.busy) { var x = S.staff.filter(function (y) { return y.site === d.x.site && y.date === d.x.date && y.who === d.x.who && y.text === d.x.text; })[0]; if (x) d.x = x; else S.staffEd = null; }
+    renderSoft(); },
     function (e) { S.staffBusy = false; if (!S.staff) S.staffErr = '讀不到：' + (failMsg(e) || errText(e)); renderSoft(); });
 }
 // ---------- 💰 專案盈餘（11/30s；使用者 2026-11-30「發包匯整旁邊新增專案盈餘」「盈餘就是合約金額減發包廠商」「只算已發包的」「老闆也要看得到專案盈餘」） ----------
@@ -7696,10 +7700,76 @@ function pfActs() {
 }
 function staffYear(d) { return Number(String(d).slice(0, 4)) - 1911; }
 function staffMd(d) { var p = String(d).split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) + '（' + weekday(d).replace('週', '') + '）' : d; }
-function staffRow(x, compact) {
-  return '<div style="display:flex;gap:10px;padding:' + (compact ? 4 : 7) + 'px 0;border-top:1px solid #EAF0F4"><div style="flex:none;width:' + (compact ? 92 : 108) + 'px"><b style="font-size:14px">' + esc(staffMd(x.date)) + '</b>' +
-    '<div class="sub" style="font-size:12.5px">' + esc(x.site) + '</div></div><div style="flex:1;color:#C62828;font-size:14.5px;line-height:20px">' + esc((x.who ? x.who + '：' : '') + x.text) + '</div></div>';
+/** idx 不是 null（開發者）：點這一筆在原地打開改、刪（12/02；使用者 2026-12-02「開發者這裡可以讓他編輯或刪除嗎」，跟 App 0.9.209 一樣） */
+function staffRow(x, compact, idx) {
+  var ed = idx != null;
+  return '<div' + (ed ? ' data-act="staffed" data-v="' + idx + '"' : '') + ' style="display:flex;gap:10px;padding:' + (compact ? 4 : 7) + 'px 0;border-top:1px solid #EAF0F4' + (ed ? ';cursor:pointer' : '') + '"><div style="flex:none;width:' + (compact ? 92 : 108) + 'px"><b style="font-size:14px">' + esc(staffMd(x.date)) + '</b>' +
+    '<div class="sub" style="font-size:12.5px">' + esc(x.site) + '</div></div><div style="flex:1;color:#C62828;font-size:14.5px;line-height:20px">' + esc((x.who ? x.who + '：' : '') + x.text) + '</div>' +
+    (ed ? '<b style="flex:none;color:var(--navy);font-size:15px;padding:0 4px">✎</b>' : '') + '</div>';
 }
+// ---------- 開發者改、刪一筆（12/02）：存的時候先抓雲端那天的日誌，找到一樣的那一筆（誰＋狀況）換掉／拿掉，記時間、跟雲端合併再存回去（跟打勾寫一行 dlAppendLine 同一套）----------
+S.staffEd = null; S.staffNames = null;
+var STAFF_NAMES = ['王', '吉', '姊夫', '豪', '哲'];
+function staffEdHtml(d) {
+  var names = uniq((S.staffNames || STAFF_NAMES).concat(d.who));
+  var h = '<div style="border-top:1px solid #EAF0F4;padding:8px 0 4px"><b style="font-size:14px">' + esc(staffMd(d.x.date) + '　' + d.x.site) + '</b></div>' +
+    '<div style="background:#FFF5F5;border:1.5px solid #F2B8B8;border-radius:14px;padding:12px;margin-bottom:6px">' +
+    '<div class="ttl" style="font-size:17px">改這筆工作狀況</div>';
+  h += '<div class="label">誰（可以不選；可以選好幾個）</div><div class="chips">' + names.map(function (n) { return chip('staffnw', n, n, d.who.indexOf(n) >= 0, true); }).join('') + '</div>';
+  h += '<input type="text" data-sf="other" value="' + esc(d.other) + '" maxlength="40" placeholder="其他人（自己打；好幾個用「、」分開）" style="margin-top:6px">';
+  h += '<div class="label" style="margin-top:10px">狀況</div><textarea data-sf="text" maxlength="200" placeholder="例：15:00 提早下班">' + esc(d.text) + '</textarea>';
+  h += '<div class="chips" style="margin-top:6px">' + DL_QUICK.map(function (q) { return chip('staffnq', q, '＋' + q, false, true); }).join('') + '</div>';
+  if (d.err) h += '<div class="err">' + esc(d.err) + '</div>';
+  var dis = d.busy ? ' disabled' : '';
+  h += '<div class="row2" style="margin-top:12px"><button class="ghost" style="margin:0" data-act="staffedx"' + dis + '>取消</button>' +
+    '<button class="ghost" style="margin:0;background:var(--navy);color:#fff" data-act="staffsave"' + dis + '>' + esc(d.busy || '存') + '</button></div>';
+  h += '<button class="ghost red" style="margin:10px 0 0" data-act="staffdel"' + dis + '>🗑 刪除這筆</button>';
+  return h + '</div>';
+}
+/** 存到雲端：n＝改成的（null＝刪掉）。回傳 Promise：找不到那一筆＝{ missing:true } */
+function staffWrite(x, n) {
+  var same = function (a) { return String(a.who || '').trim() === String(x.who || '').trim() && String(a.text || '').trim() === String(x.text || '').trim(); };
+  return dlReadDay(x.site, x.date).then(function (day) {
+    var before = day.log, after = dlCopy(before), now = dlNow(), list = (after.staffNotes || []).slice(), k = -1;
+    list.some(function (a, j) { if (a && same(a)) { k = j; return true; } return false; });
+    if (!day.id || k < 0) return { missing: true };
+    if (n) list[k] = n; else list.splice(k, 1);
+    after.staffNotes = list;
+    var merged = dlMerge(before, dlStamp(before, after, now));
+    merged.version = merged.version || 1; merged.site = x.site; merged.date = x.date; merged.savedAt = now;
+    ['items', 'materials', 'photos'].forEach(function (key) { if (!merged[key]) merged[key] = []; });
+    var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
+    return dUpdate(day.id, 'application/json', blob).then(function () {
+      delete LOGCACHE[logKey(x.site, x.date)]; delete LOGCACHE[logKey(x.site, null)]; webPing('log', x.site); return { missing: false };
+    });
+  });
+}
+function staffSaveEd(del) {
+  var d = S.staffEd; if (!d || d.busy) return;
+  var n = null;
+  if (!del) {
+    if (!d.text.trim()) { d.err = '要寫狀況（例：15:00 提早下班）'; render(); return; }
+    var names = uniq((S.staffNames || STAFF_NAMES).concat(d.who)), who = names.filter(function (m) { return d.who.indexOf(m) >= 0; }).concat(dlSplitWho(d.other));
+    n = { who: uniq(who).join('、'), text: d.text.trim(), at: dlNow() };
+    if (n.who === String(d.x.who || '').trim() && n.text === String(d.x.text || '').trim()) { S.staffEd = null; render(); return; }   // 沒改
+  } else if (!confirm('刪除這筆工作狀況？\n' + staffMd(d.x.date) + ' ' + d.x.site + '：' + (d.x.who ? d.x.who + '：' : '') + d.x.text)) return;
+  d.busy = del ? '刪除中…' : '存…'; d.err = ''; render();
+  dLogin(function () {
+    staffWrite(d.x, n).then(function (r) {
+      if (S.staffEd !== d) return;
+      if (r.missing) { d.busy = ''; d.err = '雲端那天的日誌找不到這一筆（可能已經被改過）：按右上角「⟳ 更新」再試一次'; render(); return; }
+      var i = (S.staff || []).indexOf(d.x);
+      if (i >= 0) { if (n) S.staff[i] = Object.assign({}, d.x, { who: n.who, text: n.text }); else S.staff.splice(i, 1); }
+      S.staffEd = null;
+      S.staffMsg = (n ? '✅ 改好了：' : '✅ 刪掉了：') + d.x.site + ' ' + staffMd(d.x.date) + '（施工日誌那天也一樣；摺疊機同步後就看得到）';
+      render();
+    }, function (e) { if (S.staffEd !== d) return; d.busy = ''; d.err = '沒有存到：' + dlErrText(e); render(); });
+  }, function (msg) { if (S.staffEd !== d) return; d.busy = ''; d.err = msg || '沒連上 Google 雲端'; render(); });
+}
+document.addEventListener('input', function (ev) {
+  var k = ev.target.getAttribute && ev.target.getAttribute('data-sf'), d = S.staffEd; if (!k || !d) return;
+  if (k === 'text') { d.text = ev.target.value; d.err = ''; } else if (k === 'other') d.other = ev.target.value;
+});
 function staffCard() {
   var L = S.staff, h = '<div class="card"><div class="row"><span class="ttl grow">👷 工作狀況</span><button class="pill" data-act="staffopen">全部 ›</button></div>' +
     '<div class="sub" style="font-size:12.5px">所有工地記的（提早下班、請假…），舊的在上、新的在下；按「全部」看每個年度、匯出 PDF</div>';
@@ -7711,7 +7781,7 @@ function staffCard() {
 }
 function renderStaff() {
   var L = S.staff, h = topBar('👷 工作狀況', 'hub', S.staffBusy ? '更新中…' : '⟳ 更新', 'staffreload') + '<div class="wrap">' +
-    '<div class="label">所有工地 ・ 每個年度一段，舊的在前、新的在後；只有開發者、老闆、主任看得到</div>';
+    '<div class="label">所有工地 ・ 每個年度一段，舊的在前、新的在後；只有開發者、老闆、主任看得到' + (isOwner() ? '。點一筆可以改、刪' : '') + '</div>';
   if (S.staffMsg) h += '<div class="box">' + esc(S.staffMsg) + '</div>';
   if (!L) return h + '<div class="card sub">' + esc(S.staffErr || '讀取中…') + '</div></div>';
   if (!L.length) return h + '<div class="card sub" style="font-size:15px">還沒有記工作狀況。開發者在施工日誌「🔒 工作狀況」記了以後，這裡就會有。</div></div>';
@@ -7723,7 +7793,10 @@ function renderStaff() {
     h += '<div class="card"><div class="row"><b style="font-size:19px">' + y + ' 年</b><span class="sub grow">　' + by[y].length + ' 筆</span>' +
       '<button class="key" style="flex:none;margin:0" data-act="staffpdf" data-v="' + y + '">📄 匯出 PDF</button>' +
       '<button class="link" style="flex:none;font-size:18px" data-act="stafftog" data-v="' + y + '">' + (open ? '▴' : '▾') + '</button></div>' +
-      (open ? by[y].map(function (x) { return staffRow(x, false); }).join('') : '<div class="sub" style="font-size:13px">按 ▾ 打開</div>') + '</div>';
+      (open ? by[y].map(function (x) {
+        var i = L.indexOf(x);
+        return S.staffEd && S.staffEd.x === x ? staffEdHtml(S.staffEd) : staffRow(x, false, isOwner() ? i : null);
+      }).join('') : '<div class="sub" style="font-size:13px">按 ▾ 打開</div>') + '</div>';
   });
   return h + '</div>';
 }
@@ -7779,7 +7852,21 @@ function staffActs() {
   ACT.pfmore = function () { S.pfMore = !S.pfMore; render(); };
   ACT.pfrow = function (v) { var k = parseInt(v, 10); S.pfRow = S.pfRow === k ? -1 : k; render(); };
   ACT.pfcmore = function () { S.pfCostMore = !S.pfCostMore; render(); };
-  ACT.staffreload = function () { S.staffMsg = ''; staffLoad(true); render(); };
+  ACT.staffreload = function () { S.staffMsg = ''; S.staffEd = null; staffLoad(true); render(); };
+  // 開發者點一筆：在原地打開改、刪（12/02）
+  ACT.staffed = function (v) {
+    if (!isOwner()) return;
+    var x = (S.staff || [])[+v]; if (!x || (S.staffEd && S.staffEd.busy)) return;
+    S.staffEd = { x: x, who: dlSplitWho(x.who), other: '', text: String(x.text || ''), err: '', busy: '' }; S.staffMsg = '';
+    loadGis(function () { });
+    if (!S.staffNames && dHasToken()) dlLists().then(function (l) { S.staffNames = (l.workers || []).filter(function (w) { return w !== '人力'; }); if (S.staffEd) render(); }).catch(function () { });
+    render();
+  };
+  ACT.staffedx = function () { if (S.staffEd && !S.staffEd.busy) { S.staffEd = null; render(); } };
+  ACT.staffnw = function (v) { var d = S.staffEd; if (!d) return; var k = d.who.indexOf(v); if (k >= 0) d.who.splice(k, 1); else d.who.push(v); render(); };
+  ACT.staffnq = function (v) { var d = S.staffEd; if (!d) return; d.text = d.text.trim() ? d.text.trim() + '，' + v : v; d.err = ''; render(); };
+  ACT.staffsave = function () { staffSaveEd(false); };
+  ACT.staffdel = function () { staffSaveEd(true); };
   ACT.stafftog = function (v) { var y = Number(v); S.staffOpen = S.staffOpen || {}; S.staffOpen[y] = !S.staffOpen[y]; render(); };
   ACT.staffpdf = function (v) {
     var y = Number(v); S.staffMsg = '產生 ' + y + ' 年的 PDF…'; render();
