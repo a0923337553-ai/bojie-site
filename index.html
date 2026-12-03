@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/03d';
+var WEB_VERSION = '12/03e';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -8103,7 +8103,7 @@ ACT.awday = function (v) {
 // ---- 匯出 Excel／PDF（跟 App AddedXlsx／AddedPdf 一樣的欄位）----
 function awCells(r) {
   var p = r.date.split('-');
-  return [(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(r.date).replace('週', '') + '）', r.vendor, r.place, r.qty, r.unit, AW_KINDS[r.kind] || '', r.whole ? '整個大項' : ''];
+  return [(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(r.date).replace('週', '') + '）', r.vendor, r.place, r.qty, String(r.unit || '').trim(), AW_KINDS[r.kind] || '', r.whole ? '整個大項' : ''];
 }
 function awInfo(f, n) { var d = new Date(); return '篩選：' + awFDesc(f) + '　共 ' + n + ' 筆　匯出 ' + rocDate(todayYmd()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function awFileName(site, ext) { return ('追加項目_' + site + '_' + rocDate(todayYmd()) + '.' + ext).replace(/[\\\/:*?"<>|]/g, '_'); }
@@ -8131,36 +8131,59 @@ function awZip(files) {
   u32(out, 0x06054B50); u16(out, 0); u16(out, 0); u16(out, files.length); u16(out, files.length); u32(out, dir.length); u32(out, start); u16(out, 0);
   return new Uint8Array(out);
 }
-/** 追加項目的 .xlsx（App AddedXlsx.make 同一份樣子：表頭篩選只放在兩種以上不同資料的欄、最後照單位合計） */
+/**
+ * 追加項目的 .xlsx（App AddedXlsx.make 同一份樣子）：表頭每一欄都有 ▼；最後照單位合計，只加篩選後看得到的列
+ * （使用者 2026-12-03「匯出的excel也有篩選功能」：藏起來的 H 欄＝SUBTOTAL(103,A列)，合計 SUMIFS 加 H＝1 的列，筆數也跟著變）
+ */
 function awXlsx(site, rows, info) {
   var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   var HEAD = ['日期', '廠商', '施作位置', '數量', '單位', '種類', '備註'], WID = [16, 16, 44, 10, 8, 12, 12];
   function xe(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function col(i) { var s = '', n = i + 1; while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - 1 - r) / 26; } return s; }
   var x = [];
-  function cell(ref, v, st, num) { x.push(num ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>'); }
+  function cell(ref, v, st, num) {
+    if (num) x.push('<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>');
+    else if (v == null || v === '') x.push('<c r="' + ref + '" s="' + st + '"/>');   // 真的空白（合計「沒寫單位」那一列才比得到）
+    else x.push('<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>');
+  }
+  /** 公式格；v＝先算好的值（不重算的看圖軟體直接顯示它） */
+  function fcell(ref, f, v, st, num) { x.push('<c r="' + ref + '" s="' + st + '"' + (num ? '' : ' t="str"') + '><f>' + xe(f) + '</f><v>' + xe(v) + '</v></c>'); }
   function row(r, ht, body) { x.push('<row r="' + r + '"' + (ht ? ' ht="' + ht + '" customHeight="1"' : '') + '>'); body(); x.push('</row>'); }
   var isNum = function (v) { return /^-?\d+(\.\d+)?$/.test(String(v).trim()); };
   row(1, 26, function () { cell('A1', '追加項目　' + site, 2); });
   row(2, 0, function () { cell('A2', info, 5); });
   row(3, 22, function () { HEAD.forEach(function (h, i) { cell(col(i) + '3', h, 1); }); });
   var r = 3, table = rows.map(awCells);
-  table.forEach(function (c) { r++; row(r, 0, function () { c.forEach(function (v, i) { if (i === 3 && isNum(v)) cell(col(i) + r, awFmt(Number(v)), 6, true); else cell(col(i) + r, v, i === 3 ? 6 : 3); }); }); });
+  table.forEach(function (c) {
+    r++;
+    row(r, 0, function () {
+      c.forEach(function (v, i) { if (i === 3 && isNum(v)) cell(col(i) + r, awFmt(Number(v)), 6, true); else cell(col(i) + r, v, i === 3 ? 6 : 3); });
+      fcell('H' + r, 'SUBTOTAL(103,A' + r + ')', '1', 0, true);   // 看得到＝1（藏起來的欄）
+    });
+  });
   var last = r, tot = awTotals(rows);
   if (tot.length) {
-    r++;
+    r++;   // 空一列，合計不在篩選範圍裡
+    var dR = '$D$4:$D$' + last, eR = '$E$4:$E$' + last, hR = '$H$4:$H$' + last;
     tot.forEach(function (t, k) {
       r++; var q = t.split(' ')[0], u = t.slice(q.length + 1);
-      row(r, 0, function () { cell('A' + r, k ? '' : '合計', 4); cell('B' + r, '', 4); cell('C' + r, k ? '' : '上面這 ' + rows.length + ' 筆照單位加起來', 4); cell('D' + r, q, 7, isNum(q)); cell('E' + r, u, 4); cell('F' + r, '', 4); cell('G' + r, '', 4); });
+      // SUMIFS 條件：「=單位」＝一模一樣才算；沒寫單位＝「=」＝空白格；~ * ? 是萬用字元要加 ~
+      var crit = '=' + (u === '（沒寫單位）' ? '' : u.replace(/~/g, '~~').replace(/\*/g, '~*').replace(/\?/g, '~?')).replace(/"/g, '""');
+      row(r, 0, function () {
+        cell('A' + r, k ? '' : '合計', 4); cell('B' + r, '', 4);
+        if (!k) fcell('C' + r, '"上面這 "&SUM(' + hR + ')&" 筆照單位加起來"', '上面這 ' + rows.length + ' 筆照單位加起來', 4, false); else cell('C' + r, '', 4);
+        if (isNum(q)) fcell('D' + r, 'SUMIFS(' + dR + ',' + eR + ',"' + crit + '",' + hR + ',1)', q, 7, true); else cell('D' + r, q, 7);
+        cell('E' + r, u, 4); cell('F' + r, '', 4); cell('G' + r, '', 4);
+      });
     });
   }
-  var multi = HEAD.map(function (h, i) { return uniq(table.map(function (c) { return c[i] || '\u0001'; })).length > 1; });
-  var filter = rows.length > 0 && multi.some(Boolean);
+  var filter = rows.length > 0;   // 有資料就每一欄都放 ▼
   var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-    '<sheetFormatPr defaultRowHeight="18"/><cols>' + WID.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+    '<sheetFormatPr defaultRowHeight="18"/><cols>' + WID.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
+    '<col min="8" max="8" width="4" hidden="1" customWidth="1"/></cols>' +
     '<sheetData>' + x.join('') + '</sheetData>' +
-    (filter ? '<autoFilter ref="A3:G' + last + '">' + multi.map(function (m, i) { return m ? '' : '<filterColumn colId="' + i + '" hiddenButton="1"/>'; }).join('') + '</autoFilter>' : '') +
+    (filter ? '<autoFilter ref="A3:G' + last + '"/>' : '') +
     '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
   var names = (filter ? '<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'追加項目\'!$A$3:$G$' + last + '</definedName>' : '') +
     '<definedName name="_xlnm.Print_Titles" localSheetId="0">\'追加項目\'!$1:$3</definedName>';
