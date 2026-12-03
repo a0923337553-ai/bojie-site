@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/03b';
+var WEB_VERSION = '12/03c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -926,7 +926,7 @@ var API_GAP_BY = { login: 12000, gauth: 12000, feed: 10000, logs: 10000, pdf: 10
 function apiResend(action, body) {
   if (!API_READ[action]) return false;
   var op = body && body.op != null ? String(body.op) : '';
-  if (action === 'progress') return op === 'sum' || op === 'get';
+  if (action === 'progress') return op === 'sum' || op === 'get' || op === 'added';   // added（第 93 版追加項目）也是只讀
   if (action === 'cal' || action === 'smat' || action === 'snote' || action === 'task' || action === 'todo') return !!API_READ_OP[op];
   return !op || !!API_READ_OP[op];
 }
@@ -7990,7 +7990,7 @@ function awLoad(site, fresh) {
     }, function (e) { c.busy = ''; c.err = '讀不到：' + dlErrText(e); render(); });
   }, function (msg) { c.busy = ''; c.err = msg || '沒連上 Google 雲端'; render(); });
 }
-function openAdded() { if (!isOwner() && !awServer()) return; S.awOpen = null; S.awDone = ''; go('added'); awLoad(S.site, false); }
+function openAdded() { if (!isOwner() && !awServer()) return; S.awOpen = null; S.awDone = ''; S.awPc = ''; go('added'); awLoad(S.site, false); }
 // ---- 篩選（使用者 2026-12-03「然後要有篩選功能」）：種類、廠商、年度（格子一樣大）＋找字；跟 App AddedWork.Filter 一樣 ----
 var AW_KINDS = ['工作內容', '材料／機具', '單據照片'];
 S.awF = {};
@@ -8073,6 +8073,7 @@ function renderAdded() {
   h += '<div class="tg two itbtn" style="margin-top:10px"><button class="tc" data-act="awx" data-v="xlsx"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 Excel</b></button>' +
     '<button class="tc" data-act="awx" data-v="pdf"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 PDF</b></button></div>';
   h += '<div class="sub" id="awxnote" style="font-size:12px;margin-top:4px">' + esc(S.awBusy || (S.awDone ? '已匯出：' + S.awDone : awFActive(f) ? '匯出的是篩選後的這 ' + shown.length + ' 筆' : '匯出全部 ' + L.length + ' 筆；要只匯出某一家、某一年，先在上面篩選')) + '</div>';
+  if (awPcOn()) h += '<div class="sub" id="awpc" style="font-size:12px;margin-top:2px;color:' + awPcColor() + '">' + esc(awPcText(S.site)) + '</div>';
   h += '</div><div id="awlist">' + awListHtml(shown, f) + '</div>';
   return h + '</div>';
 }
@@ -8230,17 +8231,37 @@ function awPdf(site, rows, info) {
     return new Uint8Array(doc.output('arraybuffer'));
   });
 }
+// 匯出的檔傳一份給電腦（收件服務第 93 版 pcfile put；使用者 2026-12-03「匯出的excel跟pdf除了可用line傳，也會一併匯出至這台筆電的工作用資料夾」）：
+// 電腦上的「日誌同步待命」每分鐘來拿，放到 桌面\工作用\工地\<工地>\追加項目\<檔名>。開發者（Google 登入）、老闆、主任都會傳。
+function awPcOn() { return isOwner() || awServer(); }
+function awPcText(site) { return S.awPc || ('電腦也會放一份：桌面\\工作用\\工地\\' + site + '\\追加項目'); }
+function awPcColor() { return !S.awPc ? '' : /^電腦那一份沒/.test(S.awPc) ? '#C62828' : '#2E7D4F'; }
+function awPcShow() { var el = document.getElementById('awpc'); if (el) { el.textContent = awPcText(S.site); el.style.color = awPcColor(); } }
+function awToPc(site, name, bytes) {
+  if (!awPcOn()) return;
+  S.awPc = '電腦那一份：傳上去中…'; awPcShow();
+  var bin = '';
+  for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  api('pcfile', { op: 'put', site: site, kind: 'added', name: name, data: btoa(bin) }).then(function (r) {
+    var at = '工作用\\工地\\' + site + '\\追加項目';
+    S.awPc = r && r.pcOnline ? '電腦那一份：筆電開著，1 分鐘內會放進 ' + at : '電腦那一份：已經傳上去；筆電現在沒開，下次開機會自己放進 ' + at;
+    awPcShow();
+  }, function (e) { var m = errText(e); S.awPc = '電腦那一份沒傳成：' + (/不認得/.test(m) ? '收件服務還沒更新' : m); awPcShow(); });
+}
 ACT.awx = function (v) {
   var site = S.site, c = S.aw[site] || {}, f = awFilter(site), rows = awApply(c.rows || [], f); if (S.awBusy || !rows.length) return;
   var info = awInfo(f, rows.length);
+  S.awPc = '';
   if (v !== 'pdf') {
-    try { var name = awFileName(site, 'xlsx'); saveBlob(new Blob([awXlsx(site, rows, info)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name); S.awDone = name; }
-    catch (e) { S.awDone = ''; S.awBusy = ''; c.err = '沒有匯出：' + (e && e.message || e); }
-    render(); return;
+    var xb = null;
+    try { var name = awFileName(site, 'xlsx'); xb = awXlsx(site, rows, info); saveBlob(new Blob([xb], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name); S.awDone = name; }
+    catch (e) { xb = null; S.awDone = ''; S.awBusy = ''; c.err = '沒有匯出：' + (e && e.message || e); }
+    render(); if (xb) awToPc(site, name, xb); return;
   }
   S.awBusy = '做 PDF 中…'; S.awDone = ''; render();
   awPdf(site, rows, info).then(function (bytes) {
     var name = awFileName(site, 'pdf'); S.awBusy = ''; S.awDone = name;
+    awToPc(site, name, bytes);
     openPdfDoc({ id: 'added:' + site + ':' + Date.now(), modified: String(Date.now()), site: site, name: name }, { title: '➕ 追加項目', save: name, from: 'added',
       load: function () { return Promise.resolve(bytes); } });
   }).catch(function (e) { S.awBusy = ''; c.err = '沒有匯出：' + errText(e); render(); });
