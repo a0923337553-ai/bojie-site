@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/03c';
+var WEB_VERSION = '12/03d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -8069,11 +8069,13 @@ function renderAdded() {
   h += '<div class="label" style="margin-top:8px">找字（廠商、施作位置）</div><input type="text" data-aw="text" maxlength="30" placeholder="例：車道、汙水池" value="' + esc(f.text) + '">';
   h += '<div id="awsum" style="border-top:1px solid #EAF0F4;margin-top:10px;padding-top:8px;font-weight:bold;font-size:14.5px;line-height:20px">' + esc(awSumText(L, shown, f)) + '</div>';
   if (shown.some(function (r) { return r.whole; })) h += '<div class="sub" style="font-size:12px">「整個大項」的那幾筆是整個大項的數量（那一行分不出人數），也算在合計裡</div>';
-  // 匯出（使用者「以及可以繪出pdf跟excel」）：篩選後的那幾筆，這台電腦／手機自己做
-  h += '<div class="tg two itbtn" style="margin-top:10px"><button class="tc" data-act="awx" data-v="xlsx"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 Excel</b></button>' +
-    '<button class="tc" data-act="awx" data-v="pdf"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 PDF</b></button></div>';
-  h += '<div class="sub" id="awxnote" style="font-size:12px;margin-top:4px">' + esc(S.awBusy || (S.awDone ? '已匯出：' + S.awDone : awFActive(f) ? '匯出的是篩選後的這 ' + shown.length + ' 筆' : '匯出全部 ' + L.length + ' 筆；要只匯出某一家、某一年，先在上面篩選')) + '</div>';
-  if (awPcOn()) h += '<div class="sub" id="awpc" style="font-size:12px;margin-top:2px;color:' + awPcColor() + '">' + esc(awPcText(S.site)) + '</div>';
+  // 匯出（使用者「以及可以繪出pdf跟excel」）：篩選後的那幾筆，這台電腦／手機自己做；只有開發者（12/03「匯出excel跟pdf只有開發者有權限」）
+  if (awCanExport()) {
+    h += '<div class="tg two itbtn" style="margin-top:10px"><button class="tc" data-act="awx" data-v="xlsx"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 Excel</b></button>' +
+      '<button class="tc" data-act="awx" data-v="pdf"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 PDF</b></button></div>';
+    h += '<div class="sub" id="awxnote" style="font-size:12px;margin-top:4px">' + esc(S.awBusy || (S.awDone ? '已匯出：' + S.awDone : awFActive(f) ? '匯出的是篩選後的這 ' + shown.length + ' 筆' : '匯出全部 ' + L.length + ' 筆；要只匯出某一家、某一年，先在上面篩選')) + '</div>';
+    if (awPcOn()) h += '<div class="sub" id="awpc" style="font-size:12px;margin-top:2px;color:' + awPcColor() + '">' + esc(awPcText(S.site)) + '</div>';
+  }
   h += '</div><div id="awlist">' + awListHtml(shown, f) + '</div>';
   return h + '</div>';
 }
@@ -8233,7 +8235,9 @@ function awPdf(site, rows, info) {
 }
 // 匯出的檔傳一份給電腦（收件服務第 93 版 pcfile put；使用者 2026-12-03「匯出的excel跟pdf除了可用line傳，也會一併匯出至這台筆電的工作用資料夾」）：
 // 電腦上的「日誌同步待命」每分鐘來拿，放到 桌面\工作用\工地\<工地>\追加項目\<檔名>。開發者（Google 登入）、老闆、主任都會傳。
-function awPcOn() { return isOwner() || awServer(); }
+/** 匯出只有開發者（Google 登入的本人，或用開發者的管理者代碼）；切換成老闆、主任測試時就跟他們一樣沒有 */
+function awCanExport() { return isOwner() || (!!S.s && S.s.role === '管理者'); }
+function awPcOn() { return awCanExport(); }
 function awPcText(site) { return S.awPc || ('電腦也會放一份：桌面\\工作用\\工地\\' + site + '\\追加項目'); }
 function awPcColor() { return !S.awPc ? '' : /^電腦那一份沒/.test(S.awPc) ? '#C62828' : '#2E7D4F'; }
 function awPcShow() { var el = document.getElementById('awpc'); if (el) { el.textContent = awPcText(S.site); el.style.color = awPcColor(); } }
@@ -8249,7 +8253,7 @@ function awToPc(site, name, bytes) {
   }, function (e) { var m = errText(e); S.awPc = '電腦那一份沒傳成：' + (/不認得/.test(m) ? '收件服務還沒更新' : m); awPcShow(); });
 }
 ACT.awx = function (v) {
-  var site = S.site, c = S.aw[site] || {}, f = awFilter(site), rows = awApply(c.rows || [], f); if (S.awBusy || !rows.length) return;
+  var site = S.site, c = S.aw[site] || {}, f = awFilter(site), rows = awApply(c.rows || [], f); if (S.awBusy || !rows.length || !awCanExport()) return;
   var info = awInfo(f, rows.length);
   S.awPc = '';
   if (v !== 'pdf') {
