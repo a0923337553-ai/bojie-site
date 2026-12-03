@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/03a';
+var WEB_VERSION = '12/03b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2440,8 +2440,8 @@ function renderSite() {
   // 現場材料數量（收件服務第 52 版，使用者 2026-11-19「在混凝土灌漿數量下面新增一個按鈕」；每個人都能填）
   if (hasMats()) h += tile('現場材料數量', matLine(site), '#8D6E63', '📦', 'mats');
   h += tile('發包', cb ? '未發包 ' + cb.todo.length + ' ・ 已發包 ' + cb.done.length : '還沒有發包資料', '#9B51E0', '🤝', 'contracts');
-  // ➕ 追加項目（12/03，開發者；App 0.9.210 一樣在發包下面）
-  if (dev) h += tile('追加項目', awLine(site), '#D6336C', '➕', 'added');
+  // ➕ 追加項目（12/03，開發者；App 0.9.210 一樣在發包下面）；12/03b：老闆、主任也有（收件服務第 93 版）
+  if (dev || awServer()) h += tile('追加項目', awLine(site), '#D6336C', '➕', 'added');
   if (S.feed && S.feed.todo) h += tile('待辦事項', todoLine(S.feed.todo[site]), '#1E8E5A', '✅', 'todo');
   // 派工（第 15 版）：公司、主任、老闆、開發者派給指定的施工人員
   h += tile('派工', taskLine(site), '#F28C28', '📋', 'tasks');
@@ -7969,9 +7969,20 @@ function awLine(site) {
   var last = c.rows[c.rows.length - 1].date.split('-');
   return c.rows.length + ' 筆 ・ 最近 ' + Number(last[1]) + '/' + Number(last[2]);
 }
+/** 老闆、主任（代碼登入；開發者切換身分也算）：收件服務第 93 版 progress op added（使用者 2026-12-03「b」） */
+function awServer() { return !isOwner() && !!S.s && ['老闆', '主任', '管理者'].indexOf(S.s.role) >= 0 && Number(S.s.version) >= 93; }
 function awLoad(site, fresh) {
   var c = S.aw[site] = S.aw[site] || {};
   if (c.busy || (!fresh && c.rows && Date.now() - c.at < 600000)) return;
+  if (!isOwner()) {
+    c.busy = c.rows ? '更新中…' : '讀取中…（第一次要算十幾秒）'; c.err = ''; render();
+    api('progress', { op: 'added', site: site }).then(function (r) {
+      c.rows = (r.rows || []).map(function (x) { return { date: String(x[0]), vendor: String(x[1] || ''), place: String(x[2] || ''), qty: String(x[3] || ''), unit: String(x[4] || ''), kind: +x[5] || 0, whole: +x[6] === 1 }; })
+        .filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.date); });
+      c.at = Date.now(); c.busy = ''; render();
+    }, function (e) { c.busy = ''; var m = errText(e); c.err = /不認得/.test(m) ? '收件服務還沒更新到有追加項目的版本' : '讀不到：' + m; render(); });
+    return;
+  }
   c.busy = '讀日誌…'; c.err = ''; render();
   dLogin(function () {
     lpAllLogs(site, function (n, t) { c.busy = '讀日誌 ' + n + '/' + t + '…'; if (S.route === 'added') renderSoft(); }).then(function (logs) {
@@ -7979,20 +7990,46 @@ function awLoad(site, fresh) {
     }, function (e) { c.busy = ''; c.err = '讀不到：' + dlErrText(e); render(); });
   }, function (msg) { c.busy = ''; c.err = msg || '沒連上 Google 雲端'; render(); });
 }
-function openAdded() { if (!isOwner()) return; S.awOpen = null; go('added'); awLoad(S.site, false); }
-function renderAdded() {
-  var site = S.site, c = S.aw[site] || {}, L = c.rows;
-  var h = topBar('➕ 追加項目', 'site', c.busy ? '讀取中…' : '⟳ 更新', 'awreload') + '<div class="wrap">' +
-    '<div class="label">' + esc(site) + ' ・ 施工日誌裡寫「追加」的工作內容、材料／機具、單據；舊的在前、新的在後。點一筆看那一天的日誌</div>';
-  if (c.err) h += '<div class="err">' + esc(c.err) + '</div>';
-  if (!L) return h + '<div class="card sub">' + esc(c.busy || '讀取中…') + '</div></div>';
-  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地的日誌還沒有寫「追加」的。<br>工作內容、材料廠商括號裡、單據的施作位置寫「追加」（例：綁汙水池(追加)），這裡就會列出來。</div></div>';
-  if (c.busy) h += '<div class="sub" style="margin:0 4px 8px">' + esc(c.busy) + '</div>';
-  var by = {}; L.forEach(function (r) { var y = Number(r.date.slice(0, 4)) - 1911; (by[y] = by[y] || []).push(r); });
+function openAdded() { if (!isOwner() && !awServer()) return; S.awOpen = null; S.awDone = ''; go('added'); awLoad(S.site, false); }
+// ---- 篩選（使用者 2026-12-03「然後要有篩選功能」）：種類、廠商、年度（格子一樣大）＋找字；跟 App AddedWork.Filter 一樣 ----
+var AW_KINDS = ['工作內容', '材料／機具', '單據照片'];
+S.awF = {};
+function awFilter(site) { return S.awF[site] || (S.awF[site] = { vendor: '', kind: -1, year: 0, text: '' }); }
+function awFActive(f) { return !!(f.vendor || f.kind >= 0 || f.year > 0 || String(f.text || '').trim()); }
+function awFDesc(f) {
+  return [f.vendor ? '廠商：' + f.vendor : '', f.kind >= 0 ? AW_KINDS[f.kind] : '', f.year > 0 ? f.year + ' 年' : '', String(f.text || '').trim() ? '有「' + String(f.text).trim() + '」' : '']
+    .filter(Boolean).join('・') || '全部';
+}
+function awVName(r) { return awSplitVendor(r.vendor)[0] || String(r.vendor || '').trim(); }
+function awApply(L, f) {
+  var words = String(f.text || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.toLowerCase(); });
+  return L.filter(function (r) {
+    var v = String(r.vendor || '').toLowerCase(), p = String(r.place || '').toLowerCase();
+    return (!f.vendor || awVName(r) === f.vendor) && (f.kind < 0 || r.kind === f.kind) && (!f.year || Number(r.date.slice(0, 4)) - 1911 === f.year) &&
+      words.every(function (w) { return v.indexOf(w) >= 0 || p.indexOf(w) >= 0; });
+  });
+}
+function awVendors(L) {
+  var n = {}; L.forEach(function (r) { var k = awVName(r); if (k) n[k] = (n[k] || 0) + 1; });
+  return Object.keys(n).sort(function (a, b) { return (n[b] - n[a]) || cmp(a, b); }).map(function (k) { return [k, n[k]]; });
+}
+/** 合計：數量是數字的照單位加起來（出現的順序）→ ['6.25 工', '1 次'] */
+function awTotals(L) {
+  var s = {}, order = [];
+  L.forEach(function (r) { var q = String(r.qty || '').trim(); if (!/^-?\d+(\.\d+)?$/.test(q)) return; var u = String(r.unit || '').trim() || '（沒寫單位）'; if (!(u in s)) { s[u] = 0; order.push(u); } s[u] += Number(q); });
+  return order.map(function (u) { return awFmt(Math.round(s[u] * 100) / 100) + ' ' + u; });
+}
+function awSumText(all, shown, f) {
+  var tot = awTotals(shown);
+  return (awFActive(f) ? '符合 ' + shown.length + ' 筆（全部 ' + all.length + ' 筆）' : '全部 ' + all.length + ' 筆') + (tot.length ? ' ・ 合計 ' + tot.join('、') : '');
+}
+function awListHtml(shown, f) {
+  if (!shown.length) return '<div class="card sub" style="font-size:15px">沒有符合的。按上面「清除篩選」看全部。</div>';
+  var h = '', by = {}; shown.forEach(function (r) { var y = Number(r.date.slice(0, 4)) - 1911; (by[y] = by[y] || []).push(r); });
   var years = Object.keys(by).map(Number).sort(function (a, b) { return b - a; });
   if (!S.awOpen) { S.awOpen = {}; S.awOpen[years[0]] = true; }
   years.forEach(function (y) {
-    var open = !!S.awOpen[y];
+    var open = !!S.awOpen[y] || awFActive(f);
     h += '<div class="card"><div class="row" data-act="awtog" data-v="' + y + '" style="cursor:pointer"><b style="font-size:19px">' + y + ' 年</b><span class="sub grow">　' + by[y].length + ' 筆</span>' +
       '<span class="sub" style="font-size:18px;padding:0 4px">' + (open ? '▴' : '▾') + '</span></div>';
     if (open) {
@@ -8010,11 +8047,204 @@ function renderAdded() {
     } else h += '<div class="sub" style="font-size:13px">按 ▾ 打開</div>';
     h += '</div>';
   });
+  return h;
+}
+function renderAdded() {
+  var site = S.site, c = S.aw[site] || {}, L = c.rows, f = awFilter(site);
+  var h = topBar('➕ 追加項目', 'site', c.busy ? '讀取中…' : '⟳ 更新', 'awreload') + '<div class="wrap">' +
+    '<div class="label">' + esc(site) + ' ・ 施工日誌裡寫「追加」的工作內容、材料／機具、單據；舊的在前、新的在後。點一筆看那一天的日誌</div>';
+  if (c.err) h += '<div class="err">' + esc(c.err) + '</div>';
+  if (!L) return h + (c.err && !c.busy ? '' : '<div class="card sub">' + esc(c.busy || '讀取中…') + '</div>') + '</div>';
+  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地的日誌還沒有寫「追加」的。<br>工作內容、材料廠商括號裡、單據的施作位置寫「追加」（例：綁汙水池(追加)），這裡就會列出來。</div></div>';
+  if (c.busy) h += '<div class="sub" style="margin:0 4px 8px">' + esc(c.busy) + '</div>';
+  var shown = awApply(L, f), vs = awVendors(L);
+  var ys = uniq(L.map(function (r) { return String(Number(r.date.slice(0, 4)) - 1911); })).map(Number).sort(function (a, b) { return b - a; });
+  h += '<div class="card"><div class="row"><b class="grow" style="font-size:16px">篩選</b>' + (awFActive(f) ? '<button class="link" style="color:#C2185B;font-weight:bold;margin:0" data-act="awfclear">清除篩選</button>' : '') + '</div>';
+  h += '<div class="label" style="margin-top:6px">種類</div><div class="chips" style="--cols:4">' + chip('awfk', '-1', '全部', f.kind < 0, true) +
+    AW_KINDS.map(function (n, k) { return chip('awfk', String(k), n, f.kind === k, true); }).join('') + '</div>';
+  if (vs.length > 1 || f.vendor) h += '<div class="label" style="margin-top:8px">廠商</div><div class="chips">' + chip('awfv', '', '全部', !f.vendor, true) +
+    vs.map(function (v) { return chip('awfv', v[0], v[0] + ' ' + v[1], f.vendor === v[0], true); }).join('') + '</div>';
+  if (ys.length > 1 || f.year) h += '<div class="label" style="margin-top:8px">年度</div><div class="chips">' + chip('awfy', '0', '全部', !f.year, true) +
+    ys.map(function (y) { return chip('awfy', String(y), y + ' 年', f.year === y, true); }).join('') + '</div>';
+  h += '<div class="label" style="margin-top:8px">找字（廠商、施作位置）</div><input type="text" data-aw="text" maxlength="30" placeholder="例：車道、汙水池" value="' + esc(f.text) + '">';
+  h += '<div id="awsum" style="border-top:1px solid #EAF0F4;margin-top:10px;padding-top:8px;font-weight:bold;font-size:14.5px;line-height:20px">' + esc(awSumText(L, shown, f)) + '</div>';
+  if (shown.some(function (r) { return r.whole; })) h += '<div class="sub" style="font-size:12px">「整個大項」的那幾筆是整個大項的數量（那一行分不出人數），也算在合計裡</div>';
+  // 匯出（使用者「以及可以繪出pdf跟excel」）：篩選後的那幾筆，這台電腦／手機自己做
+  h += '<div class="tg two itbtn" style="margin-top:10px"><button class="tc" data-act="awx" data-v="xlsx"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 Excel</b></button>' +
+    '<button class="tc" data-act="awx" data-v="pdf"' + (S.awBusy ? ' disabled' : '') + '><b>匯出 PDF</b></button></div>';
+  h += '<div class="sub" id="awxnote" style="font-size:12px;margin-top:4px">' + esc(S.awBusy || (S.awDone ? '已匯出：' + S.awDone : awFActive(f) ? '匯出的是篩選後的這 ' + shown.length + ' 筆' : '匯出全部 ' + L.length + ' 筆；要只匯出某一家、某一年，先在上面篩選')) + '</div>';
+  h += '</div><div id="awlist">' + awListHtml(shown, f) + '</div>';
   return h + '</div>';
 }
+/** 找字：打字時只換下面的清單和合計（整頁重畫輸入框會跳掉） */
+document.addEventListener('input', function (ev) {
+  if (!ev.target.getAttribute || ev.target.getAttribute('data-aw') !== 'text' || S.route !== 'added') return;
+  var site = S.site, f = awFilter(site), c = S.aw[site] || {}, L = c.rows || []; f.text = ev.target.value;
+  var shown = awApply(L, f), a = document.getElementById('awlist'), s = document.getElementById('awsum'), n = document.getElementById('awxnote');
+  if (a) a.innerHTML = awListHtml(shown, f);
+  if (s) s.textContent = awSumText(L, shown, f);
+  if (n && !S.awBusy) n.textContent = awFActive(f) ? '匯出的是篩選後的這 ' + shown.length + ' 筆' : '匯出全部 ' + L.length + ' 筆；要只匯出某一家、某一年，先在上面篩選';
+});
+ACT.awfk = function (v) { var f = awFilter(S.site), k = parseInt(v, 10); f.kind = f.kind === k ? -1 : k; S.awDone = ''; render(); };
+ACT.awfv = function (v) { var f = awFilter(S.site); f.vendor = f.vendor === v ? '' : String(v || ''); S.awDone = ''; render(); };
+ACT.awfy = function (v) { var f = awFilter(S.site), y = parseInt(v, 10) || 0; f.year = f.year === y ? 0 : y; S.awDone = ''; render(); };
+ACT.awfclear = function () { S.awF[S.site] = null; awFilter(S.site); S.awDone = ''; render(); };
 ACT.awreload = function () { if (S.site) awLoad(S.site, true); };
 ACT.awtog = function (v) { var y = Number(v); S.awOpen = S.awOpen || {}; S.awOpen[y] = !S.awOpen[y]; render(); };
-ACT.awday = function (v) { if (!v) return; dlOpen(v); if (S.dl) S.dl.from = 'added'; render(); };
+// 點一筆：開發者＝雲端那一天的日誌（dlOpen）；老闆、主任＝收件服務的日誌那一頁跳到那一天，按返回回追加項目
+ACT.awday = function (v) {
+  if (!v) return;
+  if (isOwner()) { dlOpen(v); if (S.dl) S.dl.from = 'added'; render(); return; }
+  S.logFrom = 'added'; S.log = logCached(S.site, v); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(v);
+};
+// ---- 匯出 Excel／PDF（跟 App AddedXlsx／AddedPdf 一樣的欄位）----
+function awCells(r) {
+  var p = r.date.split('-');
+  return [(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(r.date).replace('週', '') + '）', r.vendor, r.place, r.qty, r.unit, AW_KINDS[r.kind] || '', r.whole ? '整個大項' : ''];
+}
+function awInfo(f, n) { var d = new Date(); return '篩選：' + awFDesc(f) + '　共 ' + n + ' 筆　匯出 ' + rocDate(todayYmd()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function awFileName(site, ext) { return ('追加項目_' + site + '_' + rocDate(todayYmd()) + '.' + ext).replace(/[\\\/:*?"<>|]/g, '_'); }
+function awUtf8(s) { return new TextEncoder().encode(s); }
+var AW_CRC = null;
+function awCrc(b) {
+  if (!AW_CRC) { AW_CRC = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; AW_CRC.push(c >>> 0); } }
+  var x = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) x = AW_CRC[(x ^ b[i]) & 0xFF] ^ (x >>> 8);
+  return (x ^ 0xFFFFFFFF) >>> 0;
+}
+/** 不壓縮的 zip（跟收件服務 xZip_ 一樣）：[{name, bytes}] → Uint8Array */
+function awZip(files) {
+  var out = [], dir = [];
+  function u16(a, v) { a.push(v & 255, (v >> 8) & 255); }
+  function u32(a, v) { a.push(v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255); }
+  function put(a, b) { for (var i = 0; i < b.length; i++) a.push(b[i]); }
+  files.forEach(function (f) {
+    var name = awUtf8(f.name), crc = awCrc(f.bytes), off = out.length, n = f.bytes.length;
+    u32(out, 0x04034B50); u16(out, 20); u16(out, 0x0800); u16(out, 0); u16(out, 0); u16(out, 0x21); u32(out, crc); u32(out, n); u32(out, n); u16(out, name.length); u16(out, 0);
+    put(out, name); put(out, f.bytes);
+    u32(dir, 0x02014B50); u16(dir, 20); u16(dir, 20); u16(dir, 0x0800); u16(dir, 0); u16(dir, 0); u16(dir, 0x21); u32(dir, crc); u32(dir, n); u32(dir, n);
+    u16(dir, name.length); u16(dir, 0); u16(dir, 0); u16(dir, 0); u16(dir, 0); u32(dir, 0); u32(dir, off); put(dir, name);
+  });
+  var start = out.length; put(out, dir);
+  u32(out, 0x06054B50); u16(out, 0); u16(out, 0); u16(out, files.length); u16(out, files.length); u32(out, dir.length); u32(out, start); u16(out, 0);
+  return new Uint8Array(out);
+}
+/** 追加項目的 .xlsx（App AddedXlsx.make 同一份樣子：表頭篩選只放在兩種以上不同資料的欄、最後照單位合計） */
+function awXlsx(site, rows, info) {
+  var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  var HEAD = ['日期', '廠商', '施作位置', '數量', '單位', '種類', '備註'], WID = [16, 16, 44, 10, 8, 12, 12];
+  function xe(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function col(i) { var s = '', n = i + 1; while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - 1 - r) / 26; } return s; }
+  var x = [];
+  function cell(ref, v, st, num) { x.push(num ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>'); }
+  function row(r, ht, body) { x.push('<row r="' + r + '"' + (ht ? ' ht="' + ht + '" customHeight="1"' : '') + '>'); body(); x.push('</row>'); }
+  var isNum = function (v) { return /^-?\d+(\.\d+)?$/.test(String(v).trim()); };
+  row(1, 26, function () { cell('A1', '追加項目　' + site, 2); });
+  row(2, 0, function () { cell('A2', info, 5); });
+  row(3, 22, function () { HEAD.forEach(function (h, i) { cell(col(i) + '3', h, 1); }); });
+  var r = 3, table = rows.map(awCells);
+  table.forEach(function (c) { r++; row(r, 0, function () { c.forEach(function (v, i) { if (i === 3 && isNum(v)) cell(col(i) + r, awFmt(Number(v)), 6, true); else cell(col(i) + r, v, i === 3 ? 6 : 3); }); }); });
+  var last = r, tot = awTotals(rows);
+  if (tot.length) {
+    r++;
+    tot.forEach(function (t, k) {
+      r++; var q = t.split(' ')[0], u = t.slice(q.length + 1);
+      row(r, 0, function () { cell('A' + r, k ? '' : '合計', 4); cell('B' + r, '', 4); cell('C' + r, k ? '' : '上面這 ' + rows.length + ' 筆照單位加起來', 4); cell('D' + r, q, 7, isNum(q)); cell('E' + r, u, 4); cell('F' + r, '', 4); cell('G' + r, '', 4); });
+    });
+  }
+  var multi = HEAD.map(function (h, i) { return uniq(table.map(function (c) { return c[i] || '\u0001'; })).length > 1; });
+  var filter = rows.length > 0 && multi.some(Boolean);
+  var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="18"/><cols>' + WID.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+    '<sheetData>' + x.join('') + '</sheetData>' +
+    (filter ? '<autoFilter ref="A3:G' + last + '">' + multi.map(function (m, i) { return m ? '' : '<filterColumn colId="' + i + '" hiddenButton="1"/>'; }).join('') + '</autoFilter>' : '') +
+    '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  var names = (filter ? '<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'追加項目\'!$A$3:$G$' + last + '</definedName>' : '') +
+    '<definedName name="_xlnm.Print_Titles" localSheetId="0">\'追加項目\'!$1:$3</definedName>';
+  function font(b, sz, color) { return '<font>' + (b ? '<b/>' : '') + '<sz val="' + sz + '"/>' + (color ? '<color rgb="' + color + '"/>' : '') + '<name val="Microsoft JhengHei"/></font>'; }
+  var border = '<border><left style="thin"><color rgb="FFC6D3DC"/></left><right style="thin"><color rgb="FFC6D3DC"/></right><top style="thin"><color rgb="FFC6D3DC"/></top><bottom style="thin"><color rgb="FFC6D3DC"/></bottom><diagonal/></border>';
+  function xf(f, fi, b, al) { return '<xf numFmtId="0" fontId="' + f + '" fillId="' + fi + '" borderId="' + b + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1"' + (al ? ' applyAlignment="1"><alignment ' + al + '/></xf>' : '/>'); }
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="' + NS + '"><fonts count="4">' + font(false, 11) + font(true, 11) + font(true, 15) + font(false, 10, 'FF5D7486') + '</fonts>' +
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF9DCE7"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFDF0F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + border + '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">' + xf(0, 0, 0) + xf(1, 2, 1, 'horizontal="center" vertical="center" wrapText="1"') + xf(2, 0, 0) +
+    xf(0, 0, 1, 'vertical="center" wrapText="1"') + xf(1, 3, 1, 'vertical="center" wrapText="1"') + xf(3, 0, 0) + xf(0, 0, 1, 'horizontal="right" vertical="center"') + xf(1, 3, 1, 'horizontal="right" vertical="center"') + '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RNS + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets><sheet name="追加項目" sheetId="1" r:id="rId1"/></sheets><definedNames>' + names + '</definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RNS + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + RNS + '/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]];
+  return awZip(files.map(function (f) { return { name: f[0], bytes: awUtf8(f[1]) }; }));
+}
+/** 追加項目的 PDF：A4 直式，畫在畫布上再放進 jsPDF（跟工作狀況那份一樣的做法；欄位跟 App AddedPdf 一樣） */
+function awPdf(site, rows, info) {
+  var W = 1240, Hh = 1754, M = 70, sc = W / 595;
+  var ws = [92, 82, 0, 58, 34, 58].map(function (v) { return v * sc; }); ws[2] = W - 2 * M - ws.reduce(function (a, b) { return a + b; }, 0);
+  var xs = [M]; ws.forEach(function (w, i) { xs.push(xs[i] + w); });
+  var pages = [], cv, g, yy, pageNo = 0;
+  function wrap(t, w, font) {
+    g.font = font; var out = [], line = '';
+    String(t).split('').forEach(function (ch) { if (ch === '\n') { out.push(line); line = ''; return; } if (g.measureText(line + ch).width > w && line) { out.push(line); line = ch; } else line += ch; });
+    out.push(line); return out;
+  }
+  function grid(y, h) { g.strokeStyle = '#9AA5B1'; g.lineWidth = 1.2; g.strokeRect(xs[0], y, xs[6] - xs[0], h); for (var i = 1; i < 6; i++) { g.beginPath(); g.moveTo(xs[i], y); g.lineTo(xs[i], y + h); g.stroke(); } }
+  function newPage() {
+    cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; g = cv.getContext('2d'); pages.push(cv); pageNo++;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#1F2933';
+    g.font = 'bold 36px sans-serif'; g.fillText('柏捷營造　追加項目　' + site, M, M + 34);
+    g.font = '19px sans-serif'; g.fillStyle = '#5D7486'; g.fillText(info + '　第 ' + pageNo + ' 頁', M, M + 68);
+    yy = M + 88; var hh = 42;
+    g.fillStyle = '#F9DCE7'; g.fillRect(xs[0], yy, xs[6] - xs[0], hh); g.fillStyle = '#1F2933'; g.font = 'bold 22px sans-serif';
+    ['日期', '廠商', '施作位置', '數量', '單位', '種類'].forEach(function (t, i) { g.fillText(t, xs[i] + 8, yy + 29); });
+    grid(yy, hh); yy += hh;
+  }
+  newPage();
+  if (!rows.length) { g.font = '22px sans-serif'; g.fillText('沒有符合的追加項目。', M + 8, yy + 36); }
+  var f = '22px sans-serif', fb = 'bold 22px sans-serif', lh = 31;
+  rows.forEach(function (r) {
+    var c = awCells(r);
+    var cells = [[wrap(c[0], ws[0] - 16, f), f, '#1F2933'], [wrap(c[1] || '（沒寫廠商）', ws[1] - 16, fb), fb, '#1F2933'], [wrap(c[2] || '─', ws[2] - 16, f), f, '#C2185B'],
+      [(c[3] ? [c[3]] : ['─']).concat(r.whole ? ['整個大項'] : []), fb, '#1F2933', 'r'], [wrap(c[4], ws[4] - 16, f), f, '#1F2933'], [wrap(c[5], ws[5] - 16, '19px sans-serif'), '19px sans-serif', '#5D7486']];
+    var rh = Math.max(42, Math.max.apply(null, cells.map(function (x) { return x[0].length; })) * lh + 14);
+    if (yy + rh > Hh - M) newPage();
+    cells.forEach(function (x, i) {
+      g.font = x[1]; g.fillStyle = x[2];
+      x[0].forEach(function (ln, k) { if (x[3] === 'r') { g.textAlign = 'right'; g.fillText(ln, xs[i + 1] - 8, yy + 32 + k * lh); g.textAlign = 'left'; } else g.fillText(ln, xs[i] + 8, yy + 32 + k * lh); });
+    });
+    grid(yy, rh); yy += rh;
+  });
+  var tot = awTotals(rows);
+  if (tot.length) {
+    var t = wrap('合計（照單位加起來）：' + tot.join('、'), xs[6] - xs[0] - 16, fb), rh2 = t.length * lh + 18;
+    if (yy + 16 + rh2 > Hh - M) newPage();
+    yy += 16; g.fillStyle = '#FDF0F5'; g.fillRect(xs[0], yy, xs[6] - xs[0], rh2); g.strokeStyle = '#9AA5B1'; g.lineWidth = 1.2; g.strokeRect(xs[0], yy, xs[6] - xs[0], rh2);
+    g.font = fb; g.fillStyle = '#1F2933'; t.forEach(function (ln, k) { g.fillText(ln, xs[0] + 8, yy + 34 + k * lh); });
+  }
+  return loadJsPdf().then(function (J) {
+    var doc = new J({ unit: 'pt', format: 'a4', compress: true });
+    pages.forEach(function (c, i) { if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 595.28, 841.89); });
+    return new Uint8Array(doc.output('arraybuffer'));
+  });
+}
+ACT.awx = function (v) {
+  var site = S.site, c = S.aw[site] || {}, f = awFilter(site), rows = awApply(c.rows || [], f); if (S.awBusy || !rows.length) return;
+  var info = awInfo(f, rows.length);
+  if (v !== 'pdf') {
+    try { var name = awFileName(site, 'xlsx'); saveBlob(new Blob([awXlsx(site, rows, info)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name); S.awDone = name; }
+    catch (e) { S.awDone = ''; S.awBusy = ''; c.err = '沒有匯出：' + (e && e.message || e); }
+    render(); return;
+  }
+  S.awBusy = '做 PDF 中…'; S.awDone = ''; render();
+  awPdf(site, rows, info).then(function (bytes) {
+    var name = awFileName(site, 'pdf'); S.awBusy = ''; S.awDone = name;
+    openPdfDoc({ id: 'added:' + site + ':' + Date.now(), modified: String(Date.now()), site: site, name: name }, { title: '➕ 追加項目', save: name, from: 'added',
+      load: function () { return Promise.resolve(bytes); } });
+  }).catch(function (e) { S.awBusy = ''; c.err = '沒有匯出：' + errText(e); render(); });
+};
 
 S.tasks = null; S.taskCache = {}; S.taskErr = ''; S.taskBusy = false; S.taskFrom = 'site'; S.taskWorkers = null; S.myTasks = null;
 S.snotes = {}; S.snMe = null; S.snWorkers = null;
