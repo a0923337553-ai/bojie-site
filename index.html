@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/03e';
+var WEB_VERSION = '12/04a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5898,6 +5898,7 @@ function openPdfDoc(doc, opt) {
  * 做法：把那一頁畫在「透明」的畫布上（沒畫到的地方是透明、線的邊緣是半透明），每一點就知道「墨水的顏色」和「蓋了多少」；
  * 灰色系的墨水（紅綠藍差不到 PDFDARK.CH）亮度反過來，彩色的不動，再鋪在黑色上。
  * 整頁自己鋪滿底色的 PDF（掃描的、別的軟體印的）分不出墨水，改用「每一點亮度反過來、顏色不動」。
+ * 圖上貼的圖片（貼上的配筋圖、照片）照原本的樣子，不換色（使用者 2026-12-04「這圖片在APP時反黑時不用反白」，pdfDarkPictures；網頁 12/04a）。
  * 只有圖（施工單、施工圖、灌漿數量…）可以切，合約、報價單那種文件不切（my.darkable）。 */
 // 不記住：每次打開網頁都是白底，要看黑底再按（使用者 2026-11-30「預設用白底」；11/30c 會記住上次按的，11/30d 起不記，舊的那一筆順手拿掉）
 var PDFDARK = { on: false, CH: 64 };
@@ -5909,14 +5910,87 @@ function pdfDarkFlat(d, w, h) {
   for (gy = 0; gy < 24; gy++) for (gx = 0; gx < 24; gx++) if (d[(Math.floor((gy + 0.5) * h / 24) * w + Math.floor((gx + 0.5) * w / 24)) * 4 + 3] === 255) hit++;
   return hit > 24 * 24 * 0.6;
 }
-/** 透明底上畫好的一塊 → 黑底。flat＝這一頁是不是鋪滿底色的（null＝這一塊自己判斷）；回 flat */
-function pdfDarkApply(ctx, w, h, flat) {
-  var im; try { im = ctx.getImageData(0, 0, w, h); } catch (e) { return flat; }
+/**
+ * 找「貼上的圖片」（使用者 2026-12-04「這圖片在APP時反黑時不用反白」：圖上貼的黑底配筋圖，黑底時被反成白的；App PdfDarkMath.pictures 同一個規則）。
+ * 黑底的時候圖片照原本的樣子，不換色。圖片＝一整塊方方正正、每一點都蓋住的（不透明），裡面不只一種顏色，最多的那個顏色是黑白灰。
+ * 線、字再粗也蓋不滿一格；單一顏色鋪滿的（填充、遮罩）不算；最多的是彩色的（彩色填充）也不算，照舊換色。
+ * d＝整頁那張（透明底畫的 RGBA）；回每張圖片的 [左, 上, 右, 下]（0～1 比例；往外多留 1.5 點，放大補清楚的那一塊邊上才不會留一條反白的線）
+ */
+function pdfDarkPictures(d, w, h) {
+  var res = [], MIN = 8, bs = Math.max(4, Math.floor(w / 250)), gw = Math.floor(w / bs), gh = Math.floor(h / bs);
+  if (gw < MIN || gh < MIN) return res;
+  // 一格一格看：97% 以上的點不透明＝滿的
+  var solid = new Uint8Array(gw * gh), cnt = new Int32Array(gw), need = Math.floor(bs * bs * 97 / 100), x, r, bx, by, o;
+  for (by = 0; by < gh; by++) {
+    cnt.fill(0);
+    for (r = 0; r < bs; r++) { o = (by * bs + r) * w; for (x = 0; x < gw * bs; x++) if (d[(o + x) * 4 + 3] === 255) cnt[(x / bs) | 0]++; }
+    for (bx = 0; bx < gw; bx++) solid[by * gw + bx] = cnt[bx] >= need ? 1 : 0;
+  }
+  // 滿的格子連在一起的（上下左右）算一塊：夠大、方方正正（九成以上是滿的）才看裡面
+  var seen = new Uint8Array(gw * gh), q = new Int32Array(gw * gh), cands = [], s;
+  for (s = 0; s < gw * gh; s++) {
+    if (!solid[s] || seen[s]) continue;
+    var head = 0, tail = 0, minx = 1e9, maxx = -1, miny = 1e9, maxy = -1, count = 0, c, cx, cy;
+    q[tail++] = s; seen[s] = 1;
+    while (head < tail) {
+      c = q[head++]; cx = c % gw; cy = (c / gw) | 0; count++;
+      if (cx < minx) minx = cx; if (cx > maxx) maxx = cx; if (cy < miny) miny = cy; if (cy > maxy) maxy = cy;
+      if (cx > 0 && solid[c - 1] && !seen[c - 1]) { seen[c - 1] = 1; q[tail++] = c - 1; }
+      if (cx < gw - 1 && solid[c + 1] && !seen[c + 1]) { seen[c + 1] = 1; q[tail++] = c + 1; }
+      if (cy > 0 && solid[c - gw] && !seen[c - gw]) { seen[c - gw] = 1; q[tail++] = c - gw; }
+      if (cy < gh - 1 && solid[c + gw] && !seen[c + gw]) { seen[c + gw] = 1; q[tail++] = c + gw; }
+    }
+    var bw = maxx - minx + 1, bh = maxy - miny + 1;
+    if (bw >= MIN && bh >= MIN && count * 10 >= bw * bh * 9) cands.push([minx, miny, maxx, maxy]);
+  }
+  cands.forEach(function (c) {
+    // 格子對齊的範圍往外找到真的邊（那一行／那一列九成以上不透明就算圖片），順便數顏色
+    var px0 = c[0] * bs, px1 = (c[2] + 1) * bs, py0 = c[1] * bs, py1 = (c[3] + 1) * bs, g = bs + 2;
+    var rx0 = Math.max(0, px0 - g), rx1 = Math.min(w, px1 + g), ry0 = Math.max(0, py0 - g), ry1 = Math.min(h, py1 + g);
+    var colCnt = new Int32Array(rx1 - rx0), rowCnt = new Int32Array(ry1 - ry0), hist = new Int32Array(4096), total = 0, yy, xx, i, core;
+    for (yy = ry0; yy < ry1; yy++) {
+      core = yy >= py0 && yy < py1;
+      for (xx = rx0; xx < rx1; xx++) {
+        i = (yy * w + xx) * 4;
+        if (d[i + 3] !== 255) continue;
+        if (core) colCnt[xx - rx0]++;
+        if (xx >= px0 && xx < px1) { rowCnt[yy - ry0]++; if (core) { hist[((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4)]++; total++; } }
+      }
+    }
+    var x0 = px0, x1 = px1, y0 = py0, y1 = py1, needC = Math.floor((py1 - py0) * 9 / 10), needR = Math.floor((px1 - px0) * 9 / 10);
+    while (x0 > rx0 && colCnt[x0 - 1 - rx0] >= needC) x0--;
+    while (x1 < rx1 && colCnt[x1 - rx0] >= needC) x1++;
+    while (y0 > ry0 && rowCnt[y0 - 1 - ry0] >= needR) y0--;
+    while (y1 < ry1 && rowCnt[y1 - ry0] >= needR) y1++;
+    // 最多的那個顏色：佔 98% 以上＝單一顏色鋪滿的，不算；彩色的（彩色填充）不算
+    var dom = 0, k; for (k = 1; k < 4096; k++) if (hist[k] > hist[dom]) dom = k;
+    var dr = (dom >> 8) * 17, dg = ((dom >> 4) & 15) * 17, db = (dom & 15) * 17;
+    var gray = Math.max(dr, dg, db) - Math.min(dr, dg, db) < PDFDARK.CH;
+    if (total > 0 && hist[dom] * 100 <= total * 98 && gray) res.push([(x0 - 1.5) / w, (y0 - 1.5) / h, (x1 + 1.5) / w, (y1 + 1.5) / h]);
+  });
+  return res;
+}
+/**
+ * 透明底上畫好的一塊 → 黑底。st＝這一頁記的東西（my.dk[pi]）：flat＝是不是鋪滿底色的、pics＝貼上的圖片在哪，整頁那張先決定、補清楚的那幾塊照用。
+ * vp＝畫這一塊用的 viewport（看 offsetX／offsetY 知道這一塊在整頁的哪裡）
+ */
+function pdfDarkApply(ctx, w, h, st, vp) {
+  var im; try { im = ctx.getImageData(0, 0, w, h); } catch (e) { return; }
   var d = im.data, n = d.length, CH = PDFDARK.CH, i, a, r, g, b, mx, mn, ch, s;
-  if (flat == null) flat = pdfDarkFlat(d, w, h);
+  if (st.flat == null) st.flat = pdfDarkFlat(d, w, h);
+  var flat = st.flat, keep = null, ox = vp && vp.offsetX || 0, oy = vp && vp.offsetY || 0, pw = vp ? vp.width : w, ph = vp ? vp.height : h;
+  // 貼上的圖片（黑底時照原樣，使用者 2026-12-04）：整頁那張找、記下來；補清楚的那一塊照記的位置算回這一塊的點
+  if (!flat) {
+    if (!st.pics && Math.abs(ox) < 0.5 && Math.abs(oy) < 0.5 && w >= pw - 1 && h >= ph - 1) { try { st.pics = pdfDarkPictures(d, w, h); } catch (e) { st.pics = []; } }
+    (st.pics || []).forEach(function (p) {
+      var x0 = Math.max(0, Math.floor(p[0] * pw + ox)), x1 = Math.min(w, Math.ceil(p[2] * pw + ox)), y0 = Math.max(0, Math.floor(p[1] * ph + oy)), y1 = Math.min(h, Math.ceil(p[3] * ph + oy));
+      if (x1 > x0 && y1 > y0) (keep || (keep = [])).push([x0, y0, x1, y1]);
+    });
+  }
   for (i = 0; i < n; i += 4) {
     a = d[i + 3];
     if (a === 0) { d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255; continue; }
+    if (keep && a === 255 && pdfDarkIn(keep, (i >> 2) % w, ((i >> 2) / w) | 0)) continue;   // 圖片裡不透明的點：照原樣
     r = d[i]; g = d[i + 1]; b = d[i + 2];
     mx = r > g ? (r > b ? r : b) : (g > b ? g : b); mn = r < g ? (r < b ? r : b) : (g < b ? g : b); ch = mx - mn;
     if (flat) { s = 255 - mx - mn; r += s; g += s; b += s; }
@@ -5927,13 +6001,18 @@ function pdfDarkApply(ctx, w, h, flat) {
   ctx.putImageData(im, 0, 0);
   return flat;
 }
-/** 畫 PDF 的一頁（或一塊）到 ctx：白底照舊；黑底＝透明底畫完再換色。同一頁（pi）的 flat 記在 my.dk，整頁那張先決定、補清楚的那幾塊照用。回 Promise */
+/** (x, y) 在不在其中一張圖片裡（rs＝這一塊的點：[左, 上, 右, 下]） */
+function pdfDarkIn(rs, x, y) {
+  for (var j = 0; j < rs.length; j++) { var q = rs[j]; if (x >= q[0] && x < q[2] && y >= q[1] && y < q[3]) return true; }
+  return false;
+}
+/** 畫 PDF 的一頁（或一塊）到 ctx：白底照舊；黑底＝透明底畫完再換色。同一頁（pi）的 flat、貼上的圖片在哪記在 my.dk，整頁那張先決定、補清楚的那幾塊照用。回 Promise */
 function pdfDraw(my, pi, page, ctx, vp) {
   if (!pdfDarkOf(my)) return page.render({ canvasContext: ctx, viewport: vp }).promise;
   var c = ctx.canvas, dk = my.dk || (my.dk = {}), st = dk[pi] || (dk[pi] = {});
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.restore();
   return page.render({ canvasContext: ctx, viewport: vp, background: 'rgba(0,0,0,0)' }).promise.then(function () {
-    st.flat = pdfDarkApply(ctx, c.width, c.height, st.flat);
+    pdfDarkApply(ctx, c.width, c.height, st, vp);
   });
 }
 /** 切了黑底／白底：已經畫好的頁照新的重畫（離畫面最近的先畫，一次一頁）；還在畫的那一頁畫完會自己再叫一次 */
