@@ -807,7 +807,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/04a';
+var WEB_VERSION = '12/04b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5912,8 +5912,9 @@ function pdfDarkFlat(d, w, h) {
 }
 /**
  * 找「貼上的圖片」（使用者 2026-12-04「這圖片在APP時反黑時不用反白」：圖上貼的黑底配筋圖，黑底時被反成白的；App PdfDarkMath.pictures 同一個規則）。
- * 黑底的時候圖片照原本的樣子，不換色。圖片＝一整塊方方正正、每一點都蓋住的（不透明），裡面不只一種顏色，最多的那個顏色是黑白灰。
- * 線、字再粗也蓋不滿一格；單一顏色鋪滿的（填充、遮罩）不算；最多的是彩色的（彩色填充）也不算，照舊換色。
+ * 黑底的時候圖片照原本的樣子，不換色。圖片＝一整塊方方正正、每一點都蓋住的（不透明），裡面不只一種顏色，最多的那個顏色是黑色、深灰（黑底的圖）。
+ * 線、字再粗也蓋不滿一格；單一顏色鋪滿的（填充、遮罩）不算；最多的是彩色的（彩色填充）也不算，照舊換色；
+ * 白底的圖（12/04b 起，外掛把黑底截圖換成白底清楚的）也不算：跟線一樣換成黑底。
  * d＝整頁那張（透明底畫的 RGBA）；回每張圖片的 [左, 上, 右, 下]（0～1 比例；往外多留 1.5 點，放大補清楚的那一塊邊上才不會留一條反白的線）
  */
 function pdfDarkPictures(d, w, h) {
@@ -5962,11 +5963,12 @@ function pdfDarkPictures(d, w, h) {
     while (x1 < rx1 && colCnt[x1 - rx0] >= needC) x1++;
     while (y0 > ry0 && rowCnt[y0 - 1 - ry0] >= needR) y0--;
     while (y1 < ry1 && rowCnt[y1 - ry0] >= needR) y1++;
-    // 最多的那個顏色：佔 98% 以上＝單一顏色鋪滿的，不算；彩色的（彩色填充）不算
+    // 最多的那個顏色：佔 98% 以上＝單一顏色鋪滿的，不算；彩色的（彩色填充）不算；
+    // 淺色的（白底的圖，例如外掛換成白底的截圖）不算——跟線一樣換成黑底（使用者 12/04「好轉」；網頁 12/04b）
     var dom = 0, k; for (k = 1; k < 4096; k++) if (hist[k] > hist[dom]) dom = k;
     var dr = (dom >> 8) * 17, dg = ((dom >> 4) & 15) * 17, db = (dom & 15) * 17;
-    var gray = Math.max(dr, dg, db) - Math.min(dr, dg, db) < PDFDARK.CH;
-    if (total > 0 && hist[dom] * 100 <= total * 98 && gray) res.push([(x0 - 1.5) / w, (y0 - 1.5) / h, (x1 + 1.5) / w, (y1 + 1.5) / h]);
+    var gray = Math.max(dr, dg, db) - Math.min(dr, dg, db) < PDFDARK.CH, dark = Math.max(dr, dg, db) < 128;
+    if (total > 0 && hist[dom] * 100 <= total * 98 && gray && dark) res.push([(x0 - 1.5) / w, (y0 - 1.5) / h, (x1 + 1.5) / w, (y1 + 1.5) / h]);
   });
   return res;
 }
