@@ -310,6 +310,11 @@ img[data-cap] { cursor:zoom-in; }
 .stepper .mid { flex:1; text-align:center; color:var(--ink); }
 /* PDF */
 #pdfpages canvas { display:block; width:100%; height:auto; background:#fff; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+/* 圖全螢幕看（12/07c，使用者「這個我也要有全螢幕的」）：沒有標題列，左下浮著一排「‹ 返回」黑底鈕、頁數 */
+.pdffull { padding:calc(6px + env(safe-area-inset-top)) 6px calc(72px + env(safe-area-inset-bottom)); }
+.pdfbar { position:fixed; left:10px; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:6; display:flex; gap:8px; align-items:center; max-width:calc(100% - 20px); }
+.pdfpill { border:0; border-radius:16px; padding:7px 14px; font-size:15px; font-weight:bold; white-space:nowrap; flex:none; background:rgba(42,47,54,.88); color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); }
+.pdfst { font-size:12.5px; color:#fff; background:rgba(42,47,54,.7); border-radius:12px; padding:4px 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 /* 施工單記號（第 15 版）：每頁一個框，記號蓋在上面；下面一排按鈕 */
 #pdfpages .pgw { position:relative; margin-bottom:12px; }
 #pdfpages .pgw canvas { margin-bottom:0; }
@@ -819,7 +824,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/07b';
+var WEB_VERSION = '12/07c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3128,6 +3133,12 @@ function renderSheets() {
 
 function renderPdf() {
   var p = S.pdf;
+  // 圖（鋼筋施工單、施工圖、灌漿數量）全螢幕看（使用者 2026-12-07「這個我也要有全螢幕的」；App 0.9.219 一樣）：
+  // 上面沒有標題列，左下浮著「‹ 返回」、黑底鈕、畫到第幾頁；合約、報價單、照片那種文件照舊有標題列
+  if (p.darkable) return '<div class="pdffull"><div id="pdfpages"></div></div>' +
+    '<div class="pdfbar"><button type="button" class="pdfpill" data-act="nav" data-v="' + p.from + '">‹ 返回</button>' +
+    '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' +
+    '<span id="pdfstatus" class="pdfst">' + esc(p.status) + '</span></div>';
   return topBar(p.title, p.from, p.save ? '⬇ 存檔' : '', p.save ? 'pdfsave' : '') + '<div class="wrap" style="max-width:none;padding:8px 8px 40px"><div style="display:flex;align-items:center;gap:8px;margin:4px 4px 8px"><div id="pdfstatus" class="sub" style="font-size:14px;margin:0;flex:1;min-width:0">' + esc(p.status) + '</div>' +
     // 🌙 黑底／☀️ 白底（PDF-DARK，使用者 2026-11-30；只有圖有，合約、報價單沒有）
     (p.darkable ? '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' : '') + '</div>' +
