@@ -67,6 +67,12 @@ button { font-family:inherit; cursor:pointer; color:inherit; }
 .xall.on, .xcell.on { background:var(--teal); border-color:var(--teal); color:#fff; }
 .xcell.on span { color:#fff; opacity:.9; }
 .xcell:disabled { opacity:.38; }
+/* 鋼筋那一夾「現場餘料｜補料」兩頁（一樣寬；2026-12-07）、補料前面的勾 */
+.rtabs { display:flex; background:#E6EEF3; border-radius:14px; padding:4px; margin:0 0 10px; height:46px; }
+.rtabs button { flex:1; margin:0; border:0; background:transparent; border-radius:11px; font-size:16px; font-weight:bold; color:var(--muted); padding:0; white-space:nowrap; }
+.rtabs button.on { background:#fff; color:var(--teal); box-shadow:inset 0 0 0 1.5px var(--teal); }
+.tick { flex:none; width:30px; height:30px; margin:0 8px 0 0; padding:0; border:2px solid var(--line); border-radius:8px; background:#fff; color:#fff; font-size:18px; font-weight:bold; line-height:1; }
+.tick.on { background:var(--teal); border-color:var(--teal); }
 /* 一樣大的格子排成幾欄（位置、單位、號數、形式、排法都用這個；使用者 2026-11-21「你的每個排版都要漂亮不要東跳西跳」：不要長短不一、自動換行的小標籤） */
 .tg { display:grid; gap:6px; margin-top:6px; }
 .tc { border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:11px; margin:0; padding:4px 2px; min-height:38px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:hidden; }
@@ -807,7 +813,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/04b';
+var WEB_VERSION = '12/07a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1364,7 +1370,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -4113,6 +4119,11 @@ function todoRowPage(t) {
 // 第一層＝五個資料夾（鋼筋、施工架、模板、材料、其他）；鋼筋那一夾是電腦的鋼筋系統（現場餘料）發布的，只能看；其他四夾有「＋ 新增數量」。
 // 自己寫的那一筆（或開發者）點了可以改、刪。跟 App 的 SiteMatScreen 一樣。
 var MAT_REBAR = '鋼筋', MAT_FOLDERS = [MAT_REBAR, '施工架', '模板', '材料', '其他'];
+// 補料（收件服務第 95 版，使用者 2026-12-07「幫我在鋼筋裡面新增 補料的功能，他其實跟現場餘料很像，差別在他不需要bricscad而是要能出鋼筋料單（excel」）：
+// 存在「鋼筋補料」（電腦的鋼筋系統只讀「鋼筋」，不會當成餘料）；顯示在鋼筋那一夾的「補料」分頁；誰看得到跟著鋼筋。跟 App 的 BillList 一樣。
+var MAT_BILL = '鋼筋補料';
+function matBillOn() { return !!S.mat && !!S.mat.bill; }
+function matIsRebar(f) { return f === MAT_REBAR || f === MAT_BILL; }
 var MAT_COLORS = { '鋼筋': '#16A6A0', '施工架': '#4F6BD8', '模板': '#B7791F', '材料': '#D9534F', '其他': '#7A8794' };
 var MAT_UNITS = { '施工架': ['組', '片', '支', '個', '層'], '模板': ['片', '支', '才', 'm²', '組'], '材料': ['包', '噸', '支', '片', '箱', '桶', 'm³'], '其他': ['個', '組', '式', '支', '箱'] };
 var MATCACHE = {};   // 工地 → 上次讀到的（工地頁那一格的「共 N 筆」、回來先顯示舊的）
@@ -4215,11 +4226,13 @@ function rebarFigSvg(name, dims, thumb) {
 }
 function rebarModalSpec(m) { return rebarSpec(Number(m.size), rebarShape(m.shape), [m.d0, m.d1, m.d2]); }
 function rebarModalMiss(m) { return !(m.size >= 3) ? '還沒選號數' : !rebarModalSpec(m) ? '尺寸還沒填完' : !(/^\d{1,4}$/.test(String(m.qty || '').trim()) && Number(m.qty) >= 1) ? '還沒寫支數' : ''; }
-function matFolderLine(f, list) {
-  if (!list.length) return f === MAT_REBAR ? '現場剩下的鋼筋（給鋼筋系統的現場餘料用）' : '還沒有，點進去新增';
+/** 鋼筋那一夾（list 含補料）：「餘料 3・補料 2 ・ 最後 州 11/19」 */
+function matFolderLine(f, list, bill) {
+  if (!list.length) return f === MAT_REBAR ? (bill ? '現場餘料、補料（出鋼筋料單）' : '現場剩下的鋼筋（給鋼筋系統的現場餘料用）') : '還沒有，點進去新增';
   var last = list.slice().sort(function (a, b) { return matLast(b) - matLast(a); })[0];
   var who = last.editAt > last.at ? todoWhen(last.editBy, last.editAt, '') : todoWhen(last.by, last.at, '');
-  return list.length + ' 筆 ・ 最後 ' + who.trim();
+  var nb = list.filter(function (m) { return m.folder === MAT_BILL; }).length;
+  return (f === MAT_REBAR && bill ? '餘料 ' + (list.length - nb) + '・補料 ' + nb : list.length + ' 筆') + ' ・ 最後 ' + who.trim();
 }
 // 清單照名稱排（使用者 2026-11-20「我想要它可以照名稱排列」；跟 App 的 matSortByName／naturalCompare 同一套）：
 // 同一個品名排在一起；品名一樣比備註（2F版、3F版、10F版照數字）；再一樣，新的在前。中文照筆畫，字裡面的數字照大小比（#4 在 #10 前面）。
@@ -4657,9 +4670,9 @@ function renderMats() {
     var shown = matFolders();   // 第 65 版：開發者沒開放給這個身分的資料夾不列
     if (!shown.length) h += '<div class="card"><div class="sub" style="font-size:15.5px;line-height:1.6">目前沒有開放給你的資料夾。</div></div>';
     h += shown.map(function (x) {
-      var list = (items || []).filter(function (m) { return m.folder === x; });
+      var bill = x === MAT_REBAR && matBillOn(), list = (items || []).filter(function (m) { return m.folder === x || (bill && m.folder === MAT_BILL); });
       return '<button class="tile" data-act="matfolder" data-v="' + esc(x) + '"><span class="em" style="background:' + MAT_COLORS[x] + '29">📁</span><span class="grow"><b>' + esc(x) + '</b>' +
-        '<span class="sub" style="display:block;font-size:14px">' + esc(matFolderLine(x, list)) + '</span></span><span class="arrow">›</span></button>';
+        '<span class="sub" style="display:block;font-size:14px">' + esc(matFolderLine(x, list, bill)) + '</span></span><span class="arrow">›</span></button>';
     }).join('');
     // 匯出這個工地全部的（有東西才有這顆）
     // 第 65 版：匯出只有開發者、老闆、主任（公司、施工人員沒有這顆）
@@ -4667,9 +4680,12 @@ function renderMats() {
     // 開發者：設定公司、施工人員看得到哪幾個資料夾；下面一行寫現在的設定
     if (M.visEdit) h += '<button class="ghost" style="border-color:var(--navy);color:var(--navy)" data-act="matvis">👁 設定誰看得到哪個資料夾</button>' +
       '<div class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 4px 10px;text-align:center">' + esc(matVisLine(M.vis)) + '</div>';
-    return h + '<div class="note" style="padding:0 4px">每個人都可以填；每一筆會記是誰、哪一天寫的。自己寫的可以改、刪（開發者每一筆都可以）。鋼筋那一夾填的是現場剩下的鋼筋，電腦的鋼筋系統「現場餘料」可以讀進去用。</div></div>';
+    return h + '<div class="note" style="padding:0 4px">每個人都可以填；每一筆會記是誰、哪一天寫的。自己寫的可以改、刪（開發者每一筆都可以）。鋼筋那一夾填的是現場剩下的鋼筋，電腦的鋼筋系統「現場餘料」可以讀進去用。' +
+      (matBillOn() ? '鋼筋那一夾的「補料」是要叫的鋼筋，勾幾筆就能出鋼筋料單（Excel）。' : '') + '</div></div>';
   }
   var rebar = f === MAT_REBAR;
+  // 鋼筋那一夾：上面「現場餘料｜補料」兩頁（收件服務認得補料才有）
+  if (rebar && matBillOn() && M.tab === 1) return renderBillList(M, right);
   var list = (items || []).filter(function (m) { return m.folder === f; });
   // 施工架那一夾（第 56 版）：先分兩個資料夾（施工架＝踏板×框架、壁拉桿），點進去才是清單
   var sub = f === SCAF && hasScaf() ? (M.sub || '') : null;
@@ -4677,7 +4693,7 @@ function renderMats() {
   if (sub === 'scaf') return renderScafList(M, list, right);
   if (sub === 'tie') list = list.filter(function (m) { return matSub(m) === 'tie'; });
   if (matByName()) list = matSortByName(list); else list.sort(function (a, b) { return matLast(b) - matLast(a); });
-  h = topBar('📁 ' + (sub === 'tie' ? '壁拉桿' : f) + '・' + S.site, sub === 'tie' ? 'matssub' : 'matsroot', right, 'matsreload') + '<div class="wrap">';
+  h = topBar('📁 ' + (sub === 'tie' ? '壁拉桿' : f) + '・' + S.site, sub === 'tie' ? 'matssub' : 'matsroot', right, 'matsreload') + '<div class="wrap">' + (rebar && matBillOn() ? matRebarTabs(M) : '');
   h += '<button class="big" style="background:' + MAT_COLORS[f] + '" data-act="smatadd">' + (rebar ? '＋ 新增鋼筋（現場餘料）' : sub === 'tie' ? '＋ 新增壁拉桿' : '＋ 新增數量') + '</button>';
   if (M.err) h += '<div class="err">' + esc(M.err) + '</div>';
   // 右邊「照名稱｜照時間」：兩筆以上才有得排
@@ -4695,6 +4711,305 @@ function renderMats() {
   h += '</div><div class="note" style="padding:0 4px">' + (rebar ? '這裡填的是現場剩下的鋼筋（尺寸都是公分）。電腦的鋼筋系統在「現場餘料」按「讀手機填的」就會帶進去。<br>' : '') +
     '點自己寫的那一筆可以改、加照片或刪掉；別人寫的點了只能看（開發者都可以改）。</div>';
   return h + '</div>';
+}
+/** 鋼筋那一夾上面「現場餘料｜補料」兩頁（一樣寬；後面寫幾筆） */
+function matRebarTabs(M) {
+  var it = M.items || [], nl = it.filter(function (m) { return m.folder === MAT_REBAR; }).length, nb = it.filter(function (m) { return m.folder === MAT_BILL; }).length;
+  return '<div class="rtabs">' + [['現場餘料　' + nl, 0], ['補料　' + nb, 1]].map(function (t) {
+    return '<button class="' + ((M.tab || 0) === t[1] ? 'on' : '') + '" data-act="matrtab" data-v="' + t[1] + '">' + t[0] + '</button>';
+  }).join('') + '</div>';
+}
+/** 補料那一筆有沒有勾：還沒出過料單的預設勾（點了＝不勾）；出過的預設不勾（點了＝勾） */
+function billTicked(M, m) { return m.billed > 0 ? (M.tickOld || []).indexOf(m.id) >= 0 : (M.untick || []).indexOf(m.id) < 0; }
+function billPicked(M) { return (M.items || []).filter(function (m) { return m.folder === MAT_BILL && billTicked(M, m); }); }
+/**
+ * 補料那一頁（跟 App 的 BillList 一樣）：「＋ 新增補料」、清單（可以出料單的人每一筆前面有勾；出過的標「📄 已出料單 12/07」）、「📄 出鋼筋料單（勾的 N 筆）」
+ */
+function renderBillList(M, right) {
+  var items = M.items, out = matCanExport(), all = (items || []).filter(function (m) { return m.folder === MAT_BILL; });
+  var list = matByName() ? matSortByName(all) : all.slice().sort(function (a, b) { return matLast(b) - matLast(a); });
+  var n = list.filter(function (m) { return billTicked(M, m); }).length;
+  var h = topBar('📁 鋼筋・' + S.site, 'matsroot', right, 'matsreload') + '<div class="wrap">' + matRebarTabs(M);
+  h += '<button class="big" style="background:' + MAT_COLORS[MAT_REBAR] + '" data-act="smatadd">＋ 新增補料</button>';
+  if (M.err) h += '<div class="err">' + esc(M.err) + '</div>';
+  h += '<div class="card"><div class="row" style="margin-bottom:4px"><div class="label grow" style="margin:0">' + (items ? list.length + ' 筆' + (out && list.length ? '・勾了 ' + n + ' 筆' : '') : '讀取中…') + '</div>' + (list.length > 1 ? matSortHtml() : '') + '</div>';
+  if (items && !list.length) h += '<div class="sub" style="font-size:15px;padding:8px 0;line-height:1.5">還沒有。要叫的鋼筋按上面「＋ 新增補料」填：號數、形式、尺寸、幾支。</div>';
+  h += list.map(function (m) {
+    var on = billTicked(M, m);
+    return '<div class="row" style="padding:8px 0;align-items:center">' + (out ? '<button class="tick' + (on ? ' on' : '') + '" data-act="mbtick" data-v="' + esc(m.id) + '">' + (on ? '✓' : '') + '</button>' : '') +
+      '<div class="row grow" style="align-items:center" data-act="matedit" data-v="' + esc(m.id) + '">' + (m.spec ? rebarFigSvg(String(m.spec).split('|')[1], null, true) : '') + '<div class="grow" style="min-width:0">' +
+      '<div style="font-size:18px;font-weight:bold;line-height:24px">' + esc(m.name) + '</div>' + matLocLine(m) +
+      (m.note ? '<div class="sub" style="font-size:14px">' + esc(m.note) + '</div>' : '') +
+      '<div style="font-size:12.5px;color:#8A9BA8">' + esc(matWho(m)) + (m.photos && m.photos.length ? '　📷 ' + m.photos.length : '') + '</div>' +
+      (m.billed > 0 ? '<div style="font-size:13px;font-weight:bold;color:#1E8E5A">📄 已出料單 ' + esc(todoWhen('', m.billed, '').trim()) + '</div>' : '') + '</div>' +
+      '<b style="font-size:19px;color:var(--navy);white-space:nowrap">' + esc((m.qty + ' ' + (m.unit || '')).trim()) + '</b>' +
+      (m.canEdit ? '<span style="font-size:22px;color:var(--line)">›</span>' : '') + '</div></div>';
+  }).join('<div class="div"></div>') + '</div>';
+  if (out && list.length) h += '<button class="big" style="background:#1E8E5A" data-act="mbout"' + (n ? '' : ' disabled') + '>📄 出鋼筋料單（勾的 ' + n + ' 筆）</button>';
+  h += '<div class="note" style="padding:0 4px">補料＝要叫的鋼筋，填法跟現場餘料一樣（尺寸都是公分）。' +
+    (out ? '勾要叫的那幾筆按「出鋼筋料單」，就是跟電腦鋼筋系統一樣的鋼筋料單 Excel；出過的會標「已出料單」，下次預設不勾。' : '鋼筋料單由開發者、老闆、主任出。') +
+    '<br>電腦的鋼筋系統不會把補料當成現場餘料。</div>';
+  return h + '</div>';
+}
+/** 出鋼筋料單：結構位置（預設「補料 115.12.07」）、鋼筋強度（三格一樣大，記在這支手機）、料單上會有哪幾列、共幾 kg；做好了＝檔名、電腦那一份 */
+function smatBillModal(m) {
+  var h = '<h3>📄 出鋼筋料單</h3><div style="font-size:15.5px;font-weight:bold;margin:-4px 0 10px">工地：' + esc(S.site) + '</div>';
+  if (m.done) return h + '<div style="font-size:16px;line-height:1.6">✅ 鋼筋料單做好了：<b>' + esc(m.done) + '</b><br>在手機的「下載」（iPhone 是「檔案」App 的「下載項目」）。</div>' +
+    '<div id="mbpc" style="font-size:13.5px;line-height:1.5;margin-top:6px;font-weight:bold;color:' + (/沒傳成/.test(m.pc || '') ? '#C62828' : '#2E7D4F') + '">' + esc(m.pc || '') + '</div>' +
+    '<div class="sub" style="font-size:13.5px;line-height:1.5;margin-top:4px">勾的那幾筆已經標成「已出料單」，下次預設不勾。</div>' +
+    (m.err ? '<div style="color:var(--red);font-size:14px;margin-top:6px">' + esc(m.err) + '</div>' : '') + '<div class="btns"><button data-act="mclose">關閉</button></div>';
+  var lines = rbLines(m.picked), kg = 0;
+  lines.forEach(function (l) { kg += rbKg(l); });
+  h += '<div class="label">結構位置（寫在料單上，也是檔名）</div><input type="text" data-f="m.loc" maxlength="30" value="' + esc(m.loc) + '">' +
+    '<div class="label" style="margin-top:10px">鋼筋強度（跟電腦的「材料強度」一樣）</div>' +
+    tgrid(1, [6, 5, 4].map(function (g) { return tcell('mbgrade', String(g), (g <= 4 ? '#3' : '#3～#' + (g - 1)) + ' SD280・#' + g + ' 以上 SD420W', '', m.grade === g); }).join('')) +
+    '<div class="label" style="margin-top:12px">料單上會有（同號數、同尺寸的合成一列）</div>' +
+    lines.map(function (l) {
+      return '<div class="row" style="padding:2px 0;font-size:14px;gap:4px"><span class="grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(rbLabel(l)) + '</span>' +
+        '<span style="flex:none;width:78px;text-align:right;color:var(--muted);white-space:nowrap">' + l.len + '×' + rbCount(l) + '</span><b style="flex:none;width:66px;text-align:right;color:var(--navy);white-space:nowrap">' + rbKg(l) + ' kg</b></div>';
+    }).join('') +
+    '<div style="font-size:14.5px;font-weight:bold;margin-top:6px">共 ' + lines.length + ' 列・總計 ' + kg + ' kg（勾了 ' + m.picked.length + ' 筆）</div>' +
+    '<div class="note" style="margin-top:6px">長度照電腦鋼筋系統的料單算（彎鉤、箍筋一圈都一樣）；做好會放一份到筆電 工作用\\工地\\' + esc(S.site) + '\\鋼筋補料。</div>';
+  if (m.err) h += '<div style="color:var(--red);font-size:14px;margin-top:6px">' + esc(m.err) + '</div>';
+  return h + '<div class="btns"><button class="dim" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button><button id="msave" data-act="mbgo"' + (modalOk(m) ? '' : ' disabled') + '>' + (m.busy ? '做 Excel 中…' : '做 Excel') + '</button></div>';
+}
+/** 補料視窗裡「料單上一支：630 公分」（梁箍筋一組：帽蓋 54 公分、U 154 公分）；尺寸還沒填完＝空的 */
+function rbLenLine(m) {
+  var sp = rebarModalSpec(m); if (!sp) return '';
+  var ls = rbLinesOf({ id: '', spec: sp, qty: '1', at: 0 });
+  return ls.length ? '料單上一支：' + ls.map(function (l) { return (ls.length > 1 ? l.note.replace(/^梁箍筋-/, '') + ' ' : '') + l.len + ' 公分'; }).join('、') : '';
+}
+
+// ---- 鋼筋料單（跟 App 的 RebarBill.kt／RebarBillPng.kt 同一套；版面照電腦鋼筋系統的料單 RebarExcel.Fill）----
+// 長度：直 L、單彎 彎鉤＋L、雙彎 彎鉤＋L＋彎鉤、ㄇ 三段加起來、S筋 3×直線段＋2×H、馬騎筋 2×腳＋2×高＋頂寬、柱／地梁箍筋 彎鉤＋2×(寬＋深)＋彎鉤、繫筋 彎鉤＋L＋彎鉤、
+// 梁箍筋 U 彎鉤＋寬＋2×深＋彎鉤、帽蓋 彎鉤＋寬＋彎鉤（一組＝帽蓋、U 兩列）；箍筋的彎鉤＝電腦 TieHookLen（#3 10、#4 12、#5 15、#6 以上 15db 進位到 5）。
+var RB_UW = { 3: 0.560, 4: 0.994, 5: 1.56, 6: 2.25, 7: 3.04, 8: 3.98, 9: 5.08, 10: 6.39, 11: 7.90 };
+var RB_DB = { 3: 0.953, 4: 1.27, 5: 1.59, 6: 1.91, 7: 2.22, 8: 2.54, 9: 2.87, 10: 3.22, 11: 3.58 };
+function rbTieHook(s) { return s === 3 ? 10 : s === 4 ? 12 : s === 5 ? 15 : RB_DB[s] ? Math.ceil(15 * RB_DB[s] / 5 - 1e-9) * 5 : 40; }
+function rbCount(l) { return l.counts.reduce(function (a, b) { return a + b; }, 0); }
+function rbKg(l) { return Math.round(l.len * rbCount(l) * (RB_UW[l.size] || 0) / 100); }
+function rbKey(l) { return l.size + '|' + l.fig + '|' + l.figDims.join(',') + '|' + l.note; }
+function rbPlain(l) { return l.fig === '直' || l.fig === '單彎' || l.fig === '雙彎'; }
+/** 補料的一筆 → 料單的列（梁箍筋一組＝兩列：帽蓋、U）；看不懂的規格回 [] */
+function rbLinesOf(m) {
+  var p = String(m.spec || '').split('|'); if (p.length !== 3) return [];
+  var size = /^\d+$/.test(p[0].trim()) ? Number(p[0]) : 0; if (!(size >= 3 && size <= 11)) return [];
+  var sh = rebarShape(p[1]); if (!sh) return [];
+  var raw = p[2].split(sh.s), d = [];
+  for (var i = 0; i < raw.length; i++) { var t = raw[i].trim(); if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return []; d.push(Number(t)); }
+  if (d.length !== sh.l.length || d.some(function (v) { return !(v > 0); })) return [];
+  var q = String(m.qty || '').trim(); if (!/^\d+$/.test(q) || !(Number(q) > 0)) return [];
+  var n = Number(q), hk = rbTieHook(size), s = d.map(String);
+  function one(len, fig, dims, note, hooks, straight) { return { size: size, shape: sh.n, len: Math.round(len), fig: fig, figDims: dims, note: note || '', counts: [n], ids: [m.id], hooks: hooks || 0, straight: straight || 0 }; }
+  switch (sh.n) {
+    case '直': return [one(d[0], '直', s, '', 0, d[0])];
+    case '單彎': return [one(d[0] + d[1], '單彎', s, '', 1, d[1])];
+    case '雙彎': return [one(d[0] + d[1] + d[2], '雙彎', s, '', 2, d[1])];
+    case 'ㄇ': case '工作筋-ㄇ字': return [one(d[0] + d[1] + d[2], sh.n, s)];
+    case '工作筋-S筋': return [one(3 * d[0] + 2 * d[1], sh.n, s)];
+    case '工作筋-馬騎筋': return [one(2 * d[0] + 2 * d[1] + d[2], sh.n, s)];
+    case '柱箍筋': case '地梁箍筋': return [one(hk + 2 * (d[0] + d[1]) + hk, sh.n, s)];
+    case '繫筋': return [one(hk + d[0] + hk, sh.n, s)];
+    case '梁箍筋(一組)': return [one(hk + d[0] + hk, '梁箍筋(帽蓋)', [s[0]], '梁箍筋-帽蓋'), one(hk + d[0] + 2 * d[1] + hk, '梁箍筋(ㄩ形)', s, '梁箍筋-U')];
+    case '梁箍筋(ㄩ形)': return [one(hk + d[0] + 2 * d[1] + hk, sh.n, s, '梁箍筋-U')];
+    case '梁箍筋(帽蓋)': return [one(hk + d[0] + hk, sh.n, s, '梁箍筋-帽蓋')];
+    case '母公頭': case '單母頭': return [one(d[0], sh.n, s)];
+  }
+  return [];
+}
+/** 勾的那幾筆 → 料單的列：同號數、同圖、同尺寸的合成一列（數量 =12+8，先寫的在前）；排法跟電腦的料單一樣（號數大的在前 → 雙彎、單彎、直、其他形狀 → 帽蓋在 U 上面 → 長的在前） */
+function rbLines(items) {
+  var merged = {}, keys = [];
+  (items || []).slice().sort(function (a, b) { return (Number(a.at) || 0) - (Number(b.at) || 0); }).forEach(function (m) {
+    rbLinesOf(m).forEach(function (l) {
+      var k = rbKey(l), o = merged[k];
+      if (!o) { merged[k] = l; keys.push(k); } else { o.counts = o.counts.concat(l.counts); o.ids = o.ids.concat(l.ids); }
+    });
+  });
+  var order = REBAR_SHAPES.map(function (s) { return s.n; });
+  function bar(l) { return rbPlain(l); }
+  function sw(l) { return l.fig.indexOf('梁箍筋') === 0 ? (Number(l.figDims[0]) || 0) : 0; }
+  return keys.map(function (k) { return merged[k]; }).sort(function (a, b) {
+    var oa = order.indexOf(a.shape), ob = order.indexOf(b.shape);
+    return (b.size - a.size) || ((bar(a) ? 2 - a.hooks : 3) - (bar(b) ? 2 - b.hooks : 3)) ||
+      ((bar(a) ? 0 : oa < 0 ? 99 : oa) - (bar(b) ? 0 : ob < 0 ? 99 : ob)) || (sw(b) - sw(a)) ||
+      ((a.fig === '梁箍筋(帽蓋)' ? 0 : 1) - (b.fig === '梁箍筋(帽蓋)' ? 0 : 1)) || (b.len - a.len) || (b.straight - a.straight);
+  });
+}
+function rbLabel(l) {
+  var sep = l.fig === '梁箍筋(ㄩ形)' || l.fig === '柱箍筋' || l.fig === '地梁箍筋' ? '×' : '+';
+  return '#' + l.size + ' ' + (l.note || l.shape) + ' ' + l.figDims.join(sep);
+}
+function rbGradeText(from) { return (from <= 4 ? '#3' : '#3~#' + (from - 1) + '(含)') + '：SD280\n#' + from + '(含)以上：SD420W'; }
+function rbFileName(site, loc) { return ('鋼筋料單_' + site + '_' + loc).replace(/[\\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') + '.xlsx'; }
+/** 圖示那一格的圖多大（px）：直、單彎、雙彎那一列 36 點高，其他 48 點高 */
+function rbFigBox(l) { return rbPlain(l) ? [211, 44] : [211, 60]; }
+/** 圖示（png，兩倍清楚）：直、單彎、雙彎畫成 ⊔（數字寫在彎鉤旁邊、直線上面）；其他照現場餘料那張示意圖 */
+function rbPng(l) {
+  var box = rbFigBox(l), bw = box[0], bh = box[1], k2 = 2, cv = document.createElement('canvas');
+  cv.width = bw * k2; cv.height = bh * k2;
+  var g = cv.getContext('2d'); if (!g) return null;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(k2, k2);
+  g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round'; g.textBaseline = 'middle';
+  function line(x0, y0, x1, y1) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+  function label(t, x, y, al) { g.textAlign = al || 'center'; g.fillText(t, x, y); }
+  if (rbPlain(l)) {
+    var xa = bw * 0.3, xb = bw * 0.7, yb = bh * 0.72, hook = bh * 0.42, d = l.figDims;
+    var h0 = l.fig === '直' ? '' : d[0], st = l.fig === '直' ? d[0] : d[1], h1 = l.fig === '雙彎' ? d[2] : '';
+    g.font = '13.3px sans-serif';
+    if (h0) line(xa, yb - hook, xa, yb);
+    line(xa, yb, xb, yb);
+    if (h1) line(xb, yb, xb, yb - hook);
+    if (h0) label(h0, xa - 5, yb - hook / 2, 'right');
+    if (h1) label(h1, xb + 5, yb - hook / 2, 'left');
+    label(st, (xa + xb) / 2, yb - 9);
+  } else {
+    var f = REBAR_FIGS[l.fig]; if (!f) return null;
+    var xs = [], ys = [];
+    f.l.forEach(function (p) { for (var i = 0; i < p.length; i += 2) { xs.push(p[i]); ys.push(p[i + 1]); } });
+    (f.a || []).forEach(function (a) { xs.push(a[0] - a[2], a[0] + a[2]); ys.push(a[1] - a[2], a[1] + a[2]); });
+    if (f.b) { xs.push(f.b[0], f.b[0] + f.b[2]); ys.push(f.b[1], f.b[1] + f.b[3]); }
+    if (f.w) { xs.push(f.w[0]); ys.push(f.w[1] - 6, f.w[1] + 6); }
+    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys), x1 = Math.max.apply(null, xs), y1 = Math.max.apply(null, ys);
+    f.m.forEach(function (p) { x0 = Math.min(x0, p[0] - 24); x1 = Math.max(x1, p[0] + 24); y0 = Math.min(y0, p[1] - 9); y1 = Math.max(y1, p[1] + 9); });
+    var pad = 3, k = Math.min((bw - pad * 2) / (x1 - x0), (bh - pad * 2) / (y1 - y0)), ox = (bw - (x1 - x0) * k) / 2 - x0 * k, oy = (bh - (y1 - y0) * k) / 2 - y0 * k;
+    var X = function (v) { return ox + v * k; }, Y = function (v) { return oy + v * k; };
+    f.l.forEach(function (p) { g.beginPath(); for (var i = 0; i < p.length; i += 2) { if (i) g.lineTo(X(p[i]), Y(p[i + 1])); else g.moveTo(X(p[i]), Y(p[i + 1])); } g.stroke(); });
+    (f.a || []).forEach(function (a) { g.beginPath(); g.arc(X(a[0]), Y(a[1]), a[2] * k, a[3] * Math.PI / 180, (a[3] + 180) * Math.PI / 180); g.stroke(); });
+    if (f.b) g.fillRect(X(f.b[0]), Y(f.b[1]), f.b[2] * k, f.b[3] * k);
+    if (f.w) { g.beginPath(); g.moveTo(X(f.w[0]), Y(f.w[1])); g.lineTo(X(f.w[0] - 12), Y(f.w[1] - 6)); g.lineTo(X(f.w[0] - 12), Y(f.w[1] + 6)); g.closePath(); g.fill(); }
+    g.font = '12px sans-serif';
+    f.m.forEach(function (p, i) { var v = l.figDims[i]; if (v == null) return; label(((f.p && f.p[i]) || '') + v + ((f.s && f.s[i]) || ''), X(p[0]), Y(p[1])); });
+  }
+  try {
+    var bin = atob(cv.toDataURL('image/png').split(',')[1]), u8 = new Uint8Array(bin.length);
+    for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+    return u8;
+  } catch (e) { return null; }
+}
+function rbPngSize(b) {
+  if (!b || b.length < 24 || b[0] !== 0x89 || b[1] !== 0x50) return null;
+  function i4(o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0; }
+  return [i4(16), i4(20)];
+}
+/**
+ * 整份 .xlsx（App RebarBill.xlsx 同一份）：第一張（名稱＝結構位置）標題「鋼筋料單」、鋼筋強度兩行是文字方塊（一行一個，緊貼在標題右邊）、
+ * A2 工程名稱、E2 結構位置、第 3 列表頭；重量＝公式（VLOOKUP 單位重），編號＝ROW()-3；各號數合計、總計；第二張「單位重」（名稱 weight）。figs[i]＝第 i 列的圖示 png（null＝空著）
+ */
+function rbXlsx(site, location, gradeFrom, lines, figs) {
+  var NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships', FONT = '微軟正黑體';
+  function xe(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var x = [];
+  function str(ref, v, st) { if (!v) x.push('<c r="' + ref + '" s="' + st + '"/>'); else x.push('<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>'); }
+  function num(ref, v, st) { x.push('<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>'); }
+  function fml(ref, f, v, st) { x.push('<c r="' + ref + '" s="' + st + '"><f>' + xe(f) + '</f><v>' + v + '</v></c>'); }
+  function row(r, ht, body) { x.push('<row r="' + r + '" ht="' + ht + '" customHeight="1">'); body(); x.push('</row>'); }
+  var COLS = [8, 8, 30, 14.13, 14.13, 14.13, 14.13], AZ = 'ABCDEFG';
+  row(1, 46, function () { str('A1', '鋼筋料單', 1); for (var c = 1; c < 7; c++) str(AZ[c] + '1', '', 1); });
+  row(2, 32, function () { str('A2', '工程名稱：', 3); str('B2', '', 3); str('C2', site, 3); str('D2', '', 3); str('E2', '結構位置：', 4); str('F2', location, 3); str('G2', '', 3); });
+  row(3, 24, function () { ['編號', '號數', '圖示', '長度(cm)', '數量', '重量(kg)', '備註'].forEach(function (t, i) { str(AZ[i] + '3', t, 5); }); });
+  var first = 4, last = first + lines.length - 1, pics = [];
+  lines.forEach(function (l, i) {
+    var r = first + i, cnt = rbCount(l);
+    row(r, rbPlain(l) ? 36 : 48, function () {
+      fml('A' + r, 'ROW()-3', i + 1, 7); str('B' + r, '#' + l.size, 6); str('C' + r, '', 6); num('D' + r, l.len, 7);
+      if (l.counts.length > 1) fml('E' + r, l.counts.join('+'), cnt, 7); else num('E' + r, cnt, 7);
+      fml('F' + r, 'IFERROR(ROUND(D' + r + '*E' + r + '*VLOOKUP(B' + r + ',weight,2,FALSE)/100,0),"")', rbKg(l), 7); str('G' + r, l.note, 8);
+    });
+    if (figs && figs[i]) pics.push({ row0: r - 1, box: rbFigBox(l), png: figs[i] });
+  });
+  var r = lines.length ? last + 1 : first;
+  if (!lines.length) { row(r, 30, function () { str('A' + r, '（沒有勾要出的補料）', 6); }); r++; }
+  var sizes = []; lines.forEach(function (l) { if (sizes.indexOf(l.size) < 0) sizes.push(l.size); }); sizes.sort(function (a, b) { return b - a; });
+  sizes.forEach(function (s) {
+    var kg = 0; lines.forEach(function (l) { if (l.size === s) kg += rbKg(l); });
+    row(r, 30, function () {
+      str('A' + r, '', 11); str('B' + r, '', 11); str('C' + r, '', 11); str('D' + r, '#' + s, 6); str('E' + r, '合計', 9);
+      fml('F' + r, 'SUMIF($B$' + first + ':$B$' + last + ',"#' + s + '",$F$' + first + ':$F$' + last + ')', kg, 10); str('G' + r, '', 11);
+    });
+    r++;
+  });
+  if (lines.length) {
+    var tot = 0; lines.forEach(function (l) { tot += rbKg(l); });
+    row(r, 30, function () { str('A' + r, '', 11); str('B' + r, '', 11); str('C' + r, '', 11); str('D' + r, '', 11); str('E' + r, '總計', 9); fml('F' + r, 'SUM($F$' + first + ':$F$' + last + ')', tot, 10); str('G' + r, '', 11); });
+  } else r--;
+  var end = r;
+  var sheet1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+    '<sheetViews><sheetView workbookViewId="0" tabSelected="1"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols>' +
+    COLS.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (w + 5 / 7) + '" customWidth="1"/>'; }).join('') + '</cols>' +
+    '<sheetData>' + x.join('') + '</sheetData><mergeCells count="4"><mergeCell ref="A1:G1"/><mergeCell ref="A2:B2"/><mergeCell ref="C2:D2"/><mergeCell ref="F2:G2"/></mergeCells>' +
+    '<printOptions horizontalCentered="1"/><pageMargins left="0.315" right="0.315" top="0.197" bottom="0.59" header="0" footer="0.236"/>' +
+    '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;R第 &amp;P 頁，共 &amp;N 頁&#10;&amp;D</oddFooter></headerFooter>' +
+    '<drawing r:id="rId1"/></worksheet>';
+  var w = '<row r="1"><c r="A1" t="inlineStr" s="13"><is><t>號數</t></is></c><c r="B1" t="inlineStr" s="13"><is><t>單位重(kg/m)</t></is></c></row>', wr = 2;
+  for (var sz = 3; sz <= 11; sz++) { w += '<row r="' + wr + '"><c r="A' + wr + '" t="inlineStr" s="13"><is><t>#' + sz + '</t></is></c><c r="B' + wr + '" s="12"><v>' + RB_UW[sz] + '</v></c></row>'; wr++; }
+  var sheet2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '"><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/></cols><sheetData>' + w + '</sheetData></worksheet>';
+  var PX = 9525, draw = '';
+  var px = COLS.map(function (c) { return Math.floor(Math.floor(256 * (c + 5 / 7) + 18) / 256 * 7); });
+  var titleRight = px.reduce(function (a, b) { return a + b; }, 0) / 2 + 22 * 4 * 1.05 / 2 * 4 / 3 + 10 * 4 / 3, lineH = 16 * 4 / 3;
+  rbGradeText(gradeFrom).split('\n').forEach(function (t, i) {
+    var col = 0, left = titleRight;
+    while (col < px.length - 1 && left >= px[col]) { left -= px[col]; col++; }
+    var top = (46 * 4 / 3 - lineH * 2) / 2 + i * lineH, bw = 200 * PX, bh = Math.floor(lineH) * PX;
+    draw += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + col + '</xdr:col><xdr:colOff>' + Math.floor(left * PX) + '</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>' + Math.floor(top * PX) + '</xdr:rowOff></xdr:from>' +
+      '<xdr:ext cx="' + bw + '" cy="' + bh + '"/><xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="' + (200 + i) + '" name="鋼筋強度' + (i + 1) + '"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + bw + '" cy="' + bh + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></xdr:spPr>' +
+      '<xdr:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="l"/><a:r><a:rPr lang="zh-TW" sz="1100">' +
+      '<a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:latin typeface="' + FONT + '"/><a:ea typeface="' + FONT + '"/></a:rPr><a:t>' + xe(t) + '</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>';
+  });
+  var colC = px[2];
+  pics.forEach(function (p, i) {
+    var sz2 = rbPngSize(p.png) || [p.box[0] * 2, p.box[1] * 2], k = Math.min(p.box[0] / sz2[0], p.box[1] / sz2[1]);
+    var pw = Math.floor(sz2[0] * k), ph = Math.floor(sz2[1] * k), rowPx = Math.floor((p.box[1] === 44 ? 36 : 48) * 4 / 3);
+    var xo = Math.max(2, Math.floor((colC - pw) / 2)), yo = Math.max(1, Math.floor((rowPx - ph) / 2));
+    draw += '<xdr:oneCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:colOff>' + xo * PX + '</xdr:colOff><xdr:row>' + p.row0 + '</xdr:row><xdr:rowOff>' + yo * PX + '</xdr:rowOff></xdr:from>' +
+      '<xdr:ext cx="' + pw * PX + '" cy="' + ph * PX + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (i + 2) + '" name="圖示 ' + (i + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+      '<xdr:blipFill><a:blip r:embed="rId' + (i + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + pw * PX + '" cy="' + ph * PX + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+  });
+  var drawing = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + RNS + '">' + draw + '</xdr:wsDr>';
+  var drawRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + PR + '">' + pics.map(function (p, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + RNS + '/image" Target="../media/image' + (i + 1) + '.png"/>'; }).join('') + '</Relationships>';
+  function fnt(sz, b) { return '<font>' + (b ? '<b/>' : '') + '<sz val="' + sz + '"/><name val="' + FONT + '"/><family val="2"/><charset val="136"/></font>'; }
+  var bd = '<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+  function xf(fo, b, al, nf) { return '<xf numFmtId="' + (nf || 0) + '" fontId="' + fo + '" fillId="0" borderId="' + b + '" xfId="0" applyFont="1" applyBorder="1"' + (nf ? ' applyNumberFormat="1"' : '') + ' applyAlignment="1"><alignment ' + al + '/></xf>'; }
+  var c = 'horizontal="center" vertical="center"';
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="' + NS + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts>' +
+    '<fonts count="7"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' + fnt(22, true) + fnt(14) + fnt(16) + fnt(12) + fnt(14, true) + fnt(11) + '</fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + bd + '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="15"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' + xf(1, 0, c) + xf(2, 0, c) + xf(3, 0, 'horizontal="left" vertical="center"') + xf(3, 0, 'horizontal="right" vertical="center"') +
+    xf(2, 1, c) + xf(2, 1, c) + xf(2, 1, c, 1) + xf(4, 1, c + ' wrapText="1"') + xf(5, 1, c) + xf(5, 1, c, 1) + xf(2, 1, c) + xf(6, 0, c, 164) + xf(6, 0, c) + xf(2, 0, 'horizontal="left" vertical="center"') +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var sn = xe(location.replace(/[\\\/:*?\[\]']/g, '_').slice(0, 31) || '料單');
+  var files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + PR + '"><Relationship Id="rId1" Type="' + RNS + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets><sheet name="' + sn + '" sheetId="1" r:id="rId1"/><sheet name="單位重" sheetId="2" r:id="rId2"/></sheets><definedNames>' +
+      '<definedName name="_xlnm.Print_Area" localSheetId="0">\'' + sn + '\'!$A$1:$G$' + end + '</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + sn + '\'!$1:$3</definedName>' +
+      '<definedName name="weight">\'單位重\'!$A$2:$B$' + (wr - 1) + '</definedName></definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + PR + '"><Relationship Id="rId1" Type="' + RNS + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + RNS + '/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="' + RNS + '/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet1], ['xl/worksheets/sheet2.xml', sheet2],
+    ['xl/worksheets/_rels/sheet1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + PR + '"><Relationship Id="rId1" Type="' + RNS + '/drawing" Target="../drawings/drawing1.xml"/></Relationships>'],
+    ['xl/drawings/drawing1.xml', drawing]];
+  if (pics.length) files.push(['xl/drawings/_rels/drawing1.xml.rels', drawRels]);
+  var all = files.map(function (f) { return { name: f[0], bytes: awUtf8(f[1]) }; });
+  pics.forEach(function (p, i) { all.push({ name: 'xl/media/image' + (i + 1) + '.png', bytes: p.png }); });
+  return awZip(all);
+}
+/** 鋼筋料單傳一份給電腦（pcfile kind rebar → 桌面\工作用\工地\<工地>\鋼筋補料）；m＝做好了那個視窗（寫結果） */
+function rbToPc(site, name, bytes, m) {
+  m.pc = '電腦那一份：傳上去中…';
+  var bin = '';
+  for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  function show() { var el = $('mbpc'); if (el && S.modal === m) { el.textContent = m.pc; el.style.color = /沒傳成/.test(m.pc) ? '#C62828' : '#2E7D4F'; } }
+  api('pcfile', { op: 'put', site: site, kind: 'rebar', name: name, data: btoa(bin) }).then(function (r) {
+    var at = '工作用\\工地\\' + site + '\\鋼筋補料';
+    m.pc = r && r.pcOnline ? '電腦那一份：筆電開著，1 分鐘內會放進 ' + at : '電腦那一份：已經傳上去；筆電現在沒開，下次開機會自己放進 ' + at;
+    show();
+  }, function (e) { var x = errText(e); m.pc = '電腦那一份沒傳成：' + (/不認得/.test(x) ? '收件服務還沒更新' : x); show(); });
 }
 // 每一筆的照片（收件服務第 53 版，使用者 2026-11-19「現場材料數量每個都可以拍照及相簿功能」）：一筆最多 6 張（跟收件服務 SMAT_MAX_PHOTOS、App 一樣）。
 // 視窗裡：m.kept＝雲端上要留的、m.removed＝要拿掉的、m.newPhotos＝剛拍剛選還沒傳的（存檔時字先存、照片再一張一張傳）、m.big＝點開看大張的那一張
@@ -4739,7 +5054,8 @@ function smatExportModal(m) {
   if (v2) {
     // 整排的「全部」＋ 六個資料夾固定排 3×2、每格一樣大（名稱＋幾筆；沒有東西的變淡、不能點）——使用者 2026-11-21「排版要漂亮」
     h += '<div class="label">要匯出哪些？（可以點好幾個）</div>' +
-      '<button class="xall' + (!m.parts ? ' on' : '') + '" data-act="msmxpart" data-v="">' + (!m.parts ? '✓ ' : '') + '全部　' + items.length + ' 筆</button>' +
+      // 補料不在這裡匯出（它出的是鋼筋料單）
+      '<button class="xall' + (!m.parts ? ' on' : '') + '" data-act="msmxpart" data-v="">' + (!m.parts ? '✓ ' : '') + '全部　' + items.filter(function (x) { return x.folder !== MAT_BILL; }).length + ' 筆</button>' +
       '<div class="xgrid">' + MAT_PARTS.map(function (p) {
         var n = items.filter(function (x) { return matPartOf(x) === p[0]; }).length, on = !!m.parts && m.parts.indexOf(p[0]) >= 0;
         return '<button class="xcell' + (on ? ' on' : '') + '" data-act="msmxpart" data-v="' + esc(p[0]) + '"' + (n ? '' : ' disabled') + '><b>' + (on ? '✓ ' : '') + esc(p[0]) + '</b><span>' + n + ' 筆</span></button>';
@@ -4781,7 +5097,7 @@ function smatExportModal(m) {
 }
 /** 別人寫的那一筆：只能看（品名、數量、備註、誰哪天寫的、照片；鋼筋有形狀圖） */
 function smatViewModal(m) {
-  var t = m.t, p = String(t.spec || '').split('|'), sh = t.folder === MAT_REBAR ? rebarShape(p[1]) : null;
+  var t = m.t, p = String(t.spec || '').split('|'), sh = matIsRebar(t.folder) ? rebarShape(p[1]) : null;
   var h = '<h3>📁 ' + esc(t.folder) + '</h3><div class="row"><b class="grow" style="font-size:20px;line-height:26px">' + esc(t.name) + '</b>' +
     '<b style="font-size:21px;color:var(--navy);white-space:nowrap">' + esc((t.qty + ' ' + (t.unit || '')).trim()) + '</b></div>';
   if (sh) h += '<div style="background:#F3F7FA;border-radius:12px;padding:10px 4px;margin-top:8px">' + rebarFigSvg(sh.n, String(p[2] || '').split(sh.s)) + '</div>';
@@ -4796,18 +5112,20 @@ function smatViewModal(m) {
 /** 鋼筋那一夾：新增／改一筆現場餘料（號數 #3～#11、形式、尺寸、支數；換形式＝尺寸那幾格跟著換） */
 function smatRebarModal(m) {
   var t = m.t, sh = rebarShape(m.shape) || REBAR_SHAPES[0], i;
-  var h = '<h3>📁 鋼筋：' + (t ? '改這一筆' : '新增現場餘料') + '</h3><div class="label">號數</div>', sz = '';
+  var h = '<h3>📁 鋼筋：' + (m.bill ? (t ? '改這一筆補料' : '新增補料') : t ? '改這一筆' : '新增現場餘料') + '</h3><div class="label">號數</div>', sz = '';
   for (i = 3; i <= 11; i++) sz += tcell('msmsize', String(i), '#' + i, '', Number(m.size) === i);
   h += tgrid(5, sz) + '<div class="label" style="margin-top:10px">形式</div>' + tgrid(4, REBAR_SHAPES.map(function (s) { var a = twoLines(s.n); return tcell('msmshape', s.n, a[0], a[1], s.n === sh.n); }).join(''), true) +
     // 形狀圖：填的數字直接標在圖上（跟電腦的現場餘料一樣）
     '<div id="smrfig" style="background:#F3F7FA;border-radius:12px;padding:10px 4px;margin-top:8px">' + rebarFigSvg(sh.n, [m.d0, m.d1, m.d2]) + '</div>' +
+    // 補料：料單上一支多長（跟電腦的料單一樣算）
+    (m.bill ? '<div id="smrlen" style="font-size:14px;font-weight:bold;color:var(--navy);margin:6px 4px 0;min-height:20px">' + esc(rbLenLine(m)) + '</div>' : '') +
     '<div class="label" style="margin-top:10px">尺寸（公分）</div><div class="row" style="align-items:flex-end;gap:4px">';
   for (i = 0; i < sh.l.length; i++) h += (i ? '<span style="color:var(--muted);padding-bottom:10px">' + (sh.s === 'x' ? '×' : '＋') + '</span>' : '') +
     '<label style="flex:1;min-width:0"><span style="display:block;font-size:13px;color:var(--muted)">' + esc(sh.l[i]) + '</span>' +
     '<input type="text" inputmode="decimal" data-f="m.d' + i + '" maxlength="6" placeholder="' + sh.h[i] + '" style="font-size:19px;font-weight:bold" value="' + esc(m['d' + i] || '') + '"></label>';
   h += '</div><div class="label" style="margin-top:10px">支數</div><div class="row"><input type="text" inputmode="numeric" data-f="m.qty" maxlength="4" placeholder="12" style="flex:1;min-width:0;font-size:20px;font-weight:bold" value="' + esc(m.qty) + '">' +
     '<span style="flex:1;font-size:18px">支</span></div>' + smatLocHtml(m) +
-    '<div class="label" style="margin-top:10px">' + (hasMatLoc() ? '備註（可以不寫）' : '備註（放哪裡…可以不寫）') + '</div><textarea data-f="m.note" maxlength="100" placeholder="' + (hasMatLoc() ? '例：切剩的、有點鏽' : '例：1F 東側') + '" style="min-height:48px">' + esc(m.note) + '</textarea>' + smatPhotoHtml(m, true) +
+    '<div class="label" style="margin-top:10px">' + (hasMatLoc() ? '備註（可以不寫）' : '備註（放哪裡…可以不寫）') + '</div><textarea data-f="m.note" maxlength="100" placeholder="' + (!hasMatLoc() ? '例：1F 東側' : m.bill ? '例：少算的、急件' : '例：切剩的、有點鏽') + '" style="min-height:48px">' + esc(m.note) + '</textarea>' + smatPhotoHtml(m, true) +
     '<div id="mmsg" style="color:var(--warn);font-size:13px;margin-top:6px">' + esc(rebarModalMiss(m)) + '</div>' + (t ? matLeftHtml(t, 6) : '');
   if (t) h += '<div class="sub" style="margin-top:6px;font-size:12.5px">' + esc(matWho(t)) + '</div>' +
     (m.ask ? '<div style="color:var(--red);font-weight:bold;font-size:14px;margin-top:10px">確定要刪掉這一筆嗎？大家都看不到了。</div>' : '') +
@@ -5180,6 +5498,7 @@ function modalOk(m) {
   if (m.type === 'smat') return !m.busy && !!String(m.name || '').trim() && !!String(m.qty || '').trim();
   if (m.type === 'smatr') return !m.busy && !rebarModalMiss(m);
   if (m.type === 'smats') return !m.busy && !!String(m.loc || '').trim() && !!scafSpec(m);
+  if (m.type === 'smatb') return !m.busy && !m.done && !!String(m.loc || '').trim() && rbLines(m.picked).length > 0;   // 出鋼筋料單
   return true;
 }
 
@@ -6775,6 +7094,7 @@ function loadMats(keep) {
     // 第 65 版：看不到的資料夾、可不可以匯出、（開發者）現在的設定；更舊的收件服務沒有這幾個 → 照登入時的、照角色
     M.hideFolders = Array.isArray(r.hideFolders) ? r.hideFolders.map(String) : null; M.canExport = r.canExport == null ? null : r.canExport === true;
     M.visEdit = r.visEdit === true; M.vis = r.vis || null;
+    M.bill = r.bill === MAT_BILL;   // 第 95 版：認得補料 → 鋼筋那一夾分「現場餘料｜補料」兩頁
     if (M.folder && matHide().indexOf(M.folder) >= 0) { M.folder = ''; M.sub = ''; }   // 正在看的那一夾剛被關掉 → 回到資料夾那一頁
     renderSoft();
   }).catch(function (e) { M.busy = ''; var m = failMsg(e); if (m) { M.err = keep || ('讀不到：' + m); renderSoft(); } });
@@ -7168,7 +7488,39 @@ var ACT = {
       if (S.modal === m) { m.busy = false; m.done = r.name; renderModal(); }
     }).catch(function (e) { m.busy = false; var x = failMsg(e); if (x && S.modal === m) { m.err = '沒有匯出：' + x; renderModal(); } });
   },
-  matfolder: function (v) { if (!S.mat) return; S.mat.folder = v; S.mat.sub = ''; S.mat.err = ''; render(); window.scrollTo(0, 0); },
+  matfolder: function (v) { if (!S.mat) return; S.mat.folder = v; S.mat.sub = ''; S.mat.tab = 0; S.mat.err = ''; render(); window.scrollTo(0, 0); },
+  // 鋼筋那一夾：現場餘料｜補料（收件服務第 95 版）
+  matrtab: function (v) { if (!S.mat) return; S.mat.tab = Number(v) === 1 ? 1 : 0; S.mat.err = ''; render(); window.scrollTo(0, 0); },
+  // 補料前面的勾：還沒出過的記「不勾的」、出過的記「又勾的」
+  mbtick: function (id) {
+    var M = S.mat, t = findMat(id); if (!M || !t || !matCanExport()) return;
+    var key = t.billed > 0 ? 'tickOld' : 'untick', a = (M[key] || []).slice(), i = a.indexOf(id);
+    if (i >= 0) a.splice(i, 1); else a.push(id);
+    M[key] = a; render();
+  },
+  mbout: function () {
+    var M = S.mat; if (!M || !matCanExport()) return;
+    var picked = billPicked(M); if (!picked.length) return;
+    S.modal = { type: 'smatb', picked: picked, loc: '補料 ' + rocDate(todayYmd()), grade: [4, 5, 6].indexOf(Number(LS.get('billGrade'))) >= 0 ? Number(LS.get('billGrade')) : 6, busy: false, err: '', done: '', pc: '' };
+    renderModal();
+  },
+  mbgrade: function (v) { var m = S.modal; if (!m || m.type !== 'smatb' || m.busy || m.done) return; m.grade = Number(v); renderModal(); },
+  // 做 Excel：圖示一張一張畫 → 整份 xlsx → 存到「下載」→ 勾的那幾筆標「已出料單」→ 傳一份給電腦
+  mbgo: function () {
+    var m = S.modal; if (!m || m.type !== 'smatb' || !modalOk(m)) return;
+    var site = S.site, M = S.mat, loc = String(m.loc).trim(), grade = m.grade, picked = m.picked.slice(), lines = rbLines(picked);
+    LS.set('billGrade', String(grade));
+    // 圖示用畫布畫（很快），整個在按的這一下做完：iPhone 存檔要在按的那一下
+    var bytes, name = rbFileName(site, loc);
+    try { bytes = rbXlsx(site, loc, grade, lines, lines.map(rbPng)); }
+    catch (e) { m.err = '沒有做好：' + (e && e.message || e); renderModal(); return; }
+    saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
+    m.err = ''; m.done = name; if (M) M.tickOld = [];
+    rbToPc(site, name, bytes, m);
+    renderModal();
+    api('smat', { op: 'billed', ids: picked.map(function (x) { return x.id; }) }).then(function () { if (S.mat === M) loadMats(); },
+      function (e) { var x = failMsg(e); if (x && S.modal === m) { m.err = '沒有標成「已出料單」：' + x; renderModal(); } });
+  },
   matsub: function (v) { if (!S.mat) return; S.mat.sub = v === 'tie' ? 'tie' : 'scaf'; S.mat.err = ''; render(); window.scrollTo(0, 0); },
   matsort: function (v) { S.matSort = v === 'time' ? 'time' : 'name'; LS.set('matSort', S.matSort); render(); },
   // （以前叫 matadd，跟施工人員「＋ 新增材料/機具」那顆同名，後寫的蓋掉前面的，那顆從 11/19 起按了沒反應 → 2026-11-20 改名）
@@ -7181,7 +7533,8 @@ var ACT = {
       S.modal = { type: 'smats', folder: f, t: null, loc: '', kind: '', len: le ? scafNum(le.len) : '183', n: '', h: le ? scafNum(le.h) : '173', from: '1', to: '', total: '', lad: '', rows: '', note: '', ask: false, busy: false, err: '', kept: [], removed: [], newPhotos: [], big: '' };
       renderModal(); return;
     }
-    S.modal = f === MAT_REBAR ? { type: 'smatr', folder: f, t: null, size: 0, shape: '直', d0: '', d1: '', d2: '', qty: '', note: '', ask: false, busy: false, err: '' }
+    var bill = f === MAT_REBAR && matBillOn() && S.mat.tab === 1;   // 補料那一頁：一樣的填法，存在「鋼筋補料」
+    S.modal = f === MAT_REBAR ? { type: 'smatr', folder: bill ? MAT_BILL : f, bill: bill, t: null, size: 0, shape: '直', d0: '', d1: '', d2: '', qty: '', note: '', ask: false, busy: false, err: '' }
       : { type: 'smat', folder: f, t: null, name: sub === 'tie' ? '壁拉桿' : '', qty: '', unit: sub === 'tie' ? '支' : '', note: '', ask: false, busy: false, err: '' };
     S.modal.kept = []; S.modal.removed = []; S.modal.newPhotos = []; S.modal.big = ''; S.modal.loc = '';
     renderModal();
@@ -7192,9 +7545,9 @@ var ACT = {
     var se = hasScaf() ? scafOf(t) : null;
     if (se) {   // 施工架（踏板×框架）
       S.modal = { type: 'smats', folder: t.folder, t: t, kind: se.kind, len: scafNum(se.len), n: String(se.n), h: scafNum(se.h), from: String(se.from), to: String(se.to), total: se.total ? String(se.total) : '', lad: se.lad === '' ? '' : String(se.lad), rows: se.rows > 1 ? String(se.rows) : '', note: t.note || '', ask: false, busy: false, err: '' };
-    } else if (t.folder === MAT_REBAR) {
+    } else if (matIsRebar(t.folder)) {
       var p = String(t.spec || '').split('|'), sh = rebarShape(p[1]) || REBAR_SHAPES[0], d = String(p[2] || '').split(sh.s);
-      S.modal = { type: 'smatr', folder: t.folder, t: t, size: Number(p[0]) || 0, shape: sh.n, d0: d[0] || '', d1: d[1] || '', d2: d[2] || '', qty: t.qty, note: t.note || '', ask: false, busy: false, err: '' };
+      S.modal = { type: 'smatr', folder: t.folder, bill: t.folder === MAT_BILL, t: t, size: Number(p[0]) || 0, shape: sh.n, d0: d[0] || '', d1: d[1] || '', d2: d[2] || '', qty: t.qty, note: t.note || '', ask: false, busy: false, err: '' };
     } else S.modal = { type: 'smat', folder: t.folder, t: t, name: t.name, qty: t.qty, unit: t.unit || '', note: t.note || '', ask: false, busy: false, err: '' };
     S.modal.kept = (t.photos || []).slice(); S.modal.removed = []; S.modal.newPhotos = []; S.modal.big = ''; S.modal.loc = t.loc || '';
     renderModal();
@@ -7412,6 +7765,7 @@ document.addEventListener('input', function (ev) {
     if (mm && m.type === 'omat') mm.textContent = modalOk(m) ? '' : '要填廠商或數量';
     if (mm && m.type === 'smatr') mm.textContent = rebarModalMiss(m);   // 現場材料數量・鋼筋：還差什麼
     var fg = $('smrfig'); if (fg && m.type === 'smatr') fg.innerHTML = rebarFigSvg(m.shape, [m.d0, m.d1, m.d2]);   // 圖上的數字跟著換
+    var fl = $('smrlen'); if (fl && m.type === 'smatr') fl.textContent = rbLenLine(m);   // 補料：料單上一支多長跟著換
     var sf = $('smsfig'); if (sf && m.type === 'smats') sf.innerHTML = scafFigHtml(m);   // 施工架：示意圖、面積跟著填的數字換
     return;
   }
