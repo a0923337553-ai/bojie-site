@@ -824,7 +824,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/10a';
+var WEB_VERSION = '12/10b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5380,6 +5380,7 @@ function dayPhotos(log, ws, cats, date) {
     var it = logItem(log, c), vq = it ? [it.vendor, it.qty ? it.qty + it.unit : ''].filter(Boolean).join('-') : '';
     photos.filter(function (p) { return p.category === c && p.driveId; }).forEach(function (p) {
       var line = c === '材料單據' && p.line ? '📍 ' + p.line : p.line;   // 開發者的單據：內容＝施作位置
+      if (c === '與業主、建築師討論' && !line) line = String(log.discussion || '').trim();   // 討論的照片（2026-12-10）：說明＝討論的字
       out.push({ id: p.driveId, cat: c, line: [vq, line].filter(Boolean).join('\n'), date: roc });
     });
     ws.forEach(function (e) {
@@ -9981,6 +9982,8 @@ ACT.sheetdirdel = function (f) {
 // ③ 要有網路才能存；沒存成功的留在這台（IndexedDB），標「還沒存到雲端」
 var DRIVE_BASE = 'https://www.googleapis.com', DRIVE_TEST = false;   // 本機測試（webtest_proxy3）換成 /drive
 var DSCOPE = 'https://www.googleapis.com/auth/drive.file', DFOLDER = 'application/vnd.google-apps.folder', DL_RECEIPT = '材料單據', DL_UNCLS = '未分類';
+// 與業主、建築師討論的照片（使用者 2026-12-10「與業主跟建築師討論也能上傳相片」；App 0.9.221 的 DISCUSS_CAT，跟 Excel 照片框的大項同一個字）
+var DL_TALK = '與業主、建築師討論';
 var DTOK = { token: '', exp: 0, client: null, pending: null };
 // 雲端權限記在 localStorage（使用者 2026-11-14「施工日誌也是都會跑出這個」：以前 sessionStorage，iPad 主畫面的網頁一關掉就沒了）；Google 只給一小時
 (function () { try { var t = JSON.parse(localStorage.getItem('bojie.dtok') || sessionStorage.getItem('bojie.dtok') || 'null'); if (t && t.exp > Date.now() + 60000) { DTOK.token = t.token; DTOK.exp = t.exp; } } catch (e) { } })();
@@ -10635,8 +10638,10 @@ function renderDlog() {
   h += '</div>';
   // 4. 材料／機具、討論（右邊那一欄從這裡開始）
   var mats = dlMats(e.materials), disc = String(e.discussion || '').trim();
+  var nTalk = (e.photos || []).filter(function (p) { return p.category === DL_TALK; }).length;   // 討論的照片幾張（2026-12-10）
+  var discSum = [disc, nTalk ? '📷 ' + nTalk + ' 張' : ''].filter(Boolean).join('　');
   h += '</div><div><div class="card lcard">' + dlRow('dlview', 'mats', '材料/機具', mats.map(matSum).join('、'), mats.length > 0, 0, mats.length > 0 && e.materialsSrc === '電腦', false, mats.length ? matSumHtml(mats) : '') +
-    '<div class="lsep"></div>' + dlRow('dlview', 'mats', '與業主、建築師討論', disc, !!disc, 0, !!disc && e.discussionSrc === '電腦', true) + '</div>';
+    '<div class="lsep"></div>' + dlRow('dlview', 'mats', '與業主、建築師討論', discSum, !!discSum, 0, !!disc && e.discussionSrc === '電腦', true) + '</div>';
   // 5. 🔒 施工人員工作狀況（開發者記）
   var sn = e.staffNotes || [];
   h += '<div class="card" style="background:#FFF5F5"><div class="ttl">🔒 施工人員工作狀況</div><div class="sub" style="font-size:12.5px;line-height:17px">只有開發者、老闆、主任看得到；公司、施工人員看不到，也不會匯進 Excel。</div>';
@@ -10802,7 +10807,13 @@ function dlMatsPage(dl) {
   });
   if (mats.length < 9) h += '<button class="link" data-act="dlmadd">' + (mats.length ? '＋ 再加一筆' : '＋ 新增材料／機具') + '</button>';
   h += '</div>';
-  h += '<div class="card"><div class="label">與業主、建築師討論' + (e.discussionSrc === '電腦' ? PC_TAG : '') + '</div><textarea data-df="disc" placeholder="沒有就空著">' + esc(e.discussion || '') + '</textarea></div>';
+  h += '<div class="card"><div class="label">與業主、建築師討論' + (e.discussionSrc === '電腦' ? PC_TAG : '') + '</div><textarea data-df="disc" placeholder="沒有就空著">' + esc(e.discussion || '') + '</textarea>';
+  // 討論的照片（2026-12-10）：點一張到「這天的照片」改、刪；拍照、相簿的大項＝與業主、建築師討論（按「存到雲端」才傳上去）
+  var tps = (e.photos || []).filter(function (p) { return p.category === DL_TALK; });
+  h += '<div class="label" style="margin-top:10px">📷 討論的照片（' + tps.length + ' 張）</div>';
+  if (tps.length) h += '<div class="dlgrid">' + tps.map(function (p) { return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button></div>'; }).join('') + '</div>';
+  h += '<div class="row2" style="margin-top:6px"><button class="ghost" style="margin:0" data-act="dlcamd">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickd">🖼 相簿</button></div>' +
+    '<div class="note" style="margin-top:6px">匯出 PDF、電腦 Excel 日誌：放在照片頁（彩色），照片下面寫「與業主、建築師討論」和上面討論的字。</div></div>';
   return h + '<button class="big" data-act="dlback">完成</button></div>';
 }
 /** 拍照記錄・這天的照片：先選大項再拍；點一張改大項、刪掉 */
@@ -10814,7 +10825,7 @@ function dlPhotosPage(dl) {
   return h + '<button class="ghost" data-act="dlback">回日誌</button></div>';
 }
 function dlShootCard(dl) {
-  var e = dl.e, a = dl.add, cats = dlCats(dl).concat([DL_RECEIPT, DL_UNCLS]);
+  var e = dl.e, a = dl.add, cats = dlCats(dl).concat([DL_RECEIPT, DL_TALK, DL_UNCLS]);
   var al = a.cat ? (function () { var it = dlItemOf(dl, a.cat); return it ? (it.lines || []).map(dlFull).filter(Boolean) : []; })() : [];
   var h = '<div class="card"><div class="ttl">📷 拍新的</div><div class="label" style="margin-top:8px">下一張的大項</div><div class="chips">' + cats.map(function (c) { return chip('dlac', c, c, a.cat === c, true); }).join('') + '</div>';
   if (al.length) h += '<div class="label" style="margin-top:8px">內容</div><div class="chips">' + al.map(function (l) { return chip('dlal', l, l, a.line === l, true); }).join('') + '</div>';
@@ -10827,7 +10838,7 @@ function dlShootCard(dl) {
     '<div class="note" style="margin-top:6px">照片先縮小（長邊 1600），按「存到雲端」才傳上去。</div></div>';
 }
 function dlPhotoListCard(dl) {
-  var e = dl.e, ps = e.photos || [], cats = dlCats(dl).concat([DL_RECEIPT, DL_UNCLS]);
+  var e = dl.e, ps = e.photos || [], cats = dlCats(dl).concat([DL_RECEIPT, DL_TALK, DL_UNCLS]);
   var h = '<div class="card"><div class="ttl">這天的照片（' + ps.length + ' 張）</div><div class="sub" style="font-size:12.5px">點一張可以改大項、內容，或刪掉</div>';
   if (ps.length) h += '<div class="dlphs" style="margin-top:8px">' + ps.map(function (p) {
     var n = dl.newPh.some(function (x) { return x.file === p.file; }), on = dl.ph === p.file;
@@ -10902,6 +10913,9 @@ ACT.dlgpick = function () { var dl = S.dl; if (!dl) return; if (dl.add) { dl.add
 ACT.dlgph = function (v) { var dl = S.dl; if (!dl) return; dlCloseItem(dl); if (!dl.view) dl.y = window.scrollY; dl.view = 'photos'; dl.ph = v; render(); window.scrollTo(0, 0); };
 // 大項那一頁的「📷 拍照」「🖼 相簿」：下一張就是這個大項
 ACT.dlcamc = function (c) { var dl = S.dl; if (!dl) return; dl.add.cat = c; dl.add.line = ''; ACT.dlcam(); };
+// 討論那一格的「📷 拍照」「🖼 相簿」（2026-12-10）：下一張的大項＝與業主、建築師討論
+ACT.dlcamd = function () { var dl = S.dl; if (!dl) return; dl.add.cat = DL_TALK; dl.add.line = ''; dl.add.vendor = ''; dl.add.kind = ''; ACT.dlcam(); };
+ACT.dlpickd = function () { var dl = S.dl; if (!dl) return; dl.add.cat = DL_TALK; dl.add.line = ''; dl.add.vendor = ''; dl.add.kind = ''; ACT.dlpick(); };
 ACT.dlpickc = function (c) { var dl = S.dl; if (!dl) return; dl.add.cat = c; dl.add.line = ''; ACT.dlpick(); };
 // 📌 只知道這家有進場（等會計資料；使用者 2026-11-30，App 0.9.157 一樣）：記一家、不等了、幫這一家拍照（存成還沒分工項＋照片上記這一家）
 ACT.dlwadd = function (v) {
@@ -11470,7 +11484,10 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
   var roc = lpRoc(date), order = cats.concat([LPD.UNCLS]);
   var oi = function (c) { var i = order.indexOf(c); return i < 0 ? 999 : i; };
   var photos = lps.slice().sort(function (a, b) { return oi(a.category) - oi(b.category) || (String(a.taken || '') < String(b.taken || '') ? -1 : String(a.taken || '') > String(b.taken || '') ? 1 : 0); }).map(function (p) {
-    return { category: p.category, head: p.category === LPD.RECEIPT ? rhead(p) : heads[p.category] || '', date: roc, text: String(p.line || ''), receipt: p.category === LPD.RECEIPT && p.kind !== 'site', load: function () { return photo(p); }, key: 'd:' + p.file };
+    // 與業主、建築師討論的照片（2026-12-10，跟 App、Excel 巨集一樣）：廠商-數量那格寫「無」、內容＝討論的字
+    var talk = p.category === '與業主、建築師討論';
+    return { category: p.category, head: p.category === LPD.RECEIPT ? rhead(p) : talk ? '無' : heads[p.category] || '', date: roc,
+      text: String(p.line || '') || (talk ? String(log.discussion || '').trim() : ''), receipt: p.category === LPD.RECEIPT && p.kind !== 'site', load: function () { return photo(p); }, key: 'd:' + p.file };
   });
   var pc = log.pcPhotoCats || {};
   var byC = ws.slice().sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; });
