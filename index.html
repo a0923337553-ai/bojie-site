@@ -824,7 +824,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/07c';
+var WEB_VERSION = '12/10a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3135,13 +3135,15 @@ function renderPdf() {
   var p = S.pdf;
   // 圖（鋼筋施工單、施工圖、灌漿數量）全螢幕看（使用者 2026-12-07「這個我也要有全螢幕的」；App 0.9.219 一樣）：
   // 上面沒有標題列，左下浮著「‹ 返回」、黑底鈕、畫到第幾頁；合約、報價單、照片那種文件照舊有標題列
+  // 傳 LINE（12/10a，開發者才有；pdfLine）：綠色那一顆，排在黑底鈕的左邊
+  var line = p.line ? '<button type="button" class="pdfpill" data-act="pdfline" style="background:#06C755">傳 LINE</button>' : '';
   if (p.darkable) return '<div class="pdffull"><div id="pdfpages"></div></div>' +
-    '<div class="pdfbar"><button type="button" class="pdfpill" data-act="nav" data-v="' + p.from + '">‹ 返回</button>' +
+    '<div class="pdfbar"><button type="button" class="pdfpill" data-act="nav" data-v="' + p.from + '">‹ 返回</button>' + line +
     '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' +
     '<span id="pdfstatus" class="pdfst">' + esc(p.status) + '</span></div>';
   return topBar(p.title, p.from, p.save ? '⬇ 存檔' : '', p.save ? 'pdfsave' : '') + '<div class="wrap" style="max-width:none;padding:8px 8px 40px"><div style="display:flex;align-items:center;gap:8px;margin:4px 4px 8px"><div id="pdfstatus" class="sub" style="font-size:14px;margin:0;flex:1;min-width:0">' + esc(p.status) + '</div>' +
     // 🌙 黑底／☀️ 白底（PDF-DARK，使用者 2026-11-30；只有圖有，合約、報價單沒有）
-    (p.darkable ? '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' : '') + '</div>' +
+    line + (p.darkable ? '<button type="button" id="pdfdarkbtn" data-act="pdfdark" style="' + pdfDarkBtnStyle() + '">' + pdfDarkLabel() + '</button>' : '') + '</div>' +
     '<div id="pdfpages"></div><div class="note" style="margin:8px 4px">兩指可以放大；看完按左上 ‹ 回去。</div></div>';
 }
 
@@ -6342,6 +6344,9 @@ function openPdfDoc(doc, opt) {
     worker: !!opt.worker, start: opt.start || 0, cv: {}, save: opt.save || '', img: opt.img || '', sd: !!opt.sd && !!opt.notes };
   if (my.sd) sdLoad();
   my.darkable = !opt.load && !my.img && !my.save;   // 圖（施工單、施工圖、灌漿數量）才有「黑底」；合約、報價單、日誌那種文件沒有（PDF-DARK）
+  // 傳 LINE（12/10a）：開發者看「傳上來的檔」才有——施工單、施工圖資料夾、灌漿數量（跟收件服務拿的）和發包檔案（cf:）；
+  // 這裡自己做出來的 PDF（工作狀況、追加項目、施工日誌）本來就有「⬇ 存檔」，不放
+  my.line = lineDev() && (!opt.load || /^cf:/.test(String(doc.id)));
   var key = my.key = doc.id + '|' + doc.modified;
   S.pdf = my; go('pdf');
   // opt.load：自己下載（發包的報價單、合約從開發者的雲端拿）；沒有就跟收件服務拿
@@ -7205,6 +7210,39 @@ function catMarkOpen(my, pi, openId) {
   return M;
 }
 /* CATMARK-END */
+/**
+ * 傳 LINE（12/10a，使用者 2026-12-10「電腦上傳至app的檔案可以讓開發者傳line app給其他人」；App 0.9.220 的 ShareLine.kt 同一個規則）：只有開發者有。
+ * 手機、平板：叫出系統的「分享」，選 LINE、再選要傳給誰（傳的是原檔，不是截圖）；
+ * 這台不能分享檔案（部分電腦的瀏覽器）→ 存到「下載」，自己拖進 LINE。分享要手指按了才叫得出來，所以只在按鈕按下去的時候做。
+ */
+function lineDev() { return !!S.s && !S.asCode && (S.s.dev === true || isOwner()); }
+/** 傳出去的檔名：照原本的檔名，拿掉檔名不能用的字；副檔名不認得（「115.12.07」不是副檔名）就補上；太長留前面 80 個字 */
+function lineFileName(name, img) {
+  var KNOWN = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'dwg', 'xlsx', 'xls'];
+  var fb = img ? (/png/i.test(img) ? 'png' : 'jpg') : 'pdf';
+  var n = String(name || '').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '_').trim();
+  var m = /\.([A-Za-z0-9]+)$/.exec(n);
+  var ext = m && KNOWN.indexOf(m[1].toLowerCase()) >= 0 && n.length > m[1].length + 1 ? m[1].toLowerCase() : fb;
+  if (n.toLowerCase().slice(-(ext.length + 1)) === '.' + ext) n = n.slice(0, -(ext.length + 1));
+  n = n.trim().replace(/^\.+|\.+$/g, '').trim();
+  if (!n) n = '檔案';
+  if (n.length > 80) n = n.slice(0, 80).trim();
+  return n + '.' + ext;
+}
+function pdfLine() {
+  var p = S.pdf; if (!p || !p.line) return;
+  var b = PDF_CACHE[p.key]; if (!b) { pdfStatus('還在下載，等一下再按'); return; }
+  var name = lineFileName((p.doc && p.doc.name) || p.title, p.img), type = p.img || 'application/pdf';
+  var blob = new Blob([b], { type: type }), file = null;
+  try { file = new File([blob], name, { type: type }); } catch (e) { }
+  var can = false; try { can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { }
+  if (!can) { saveBlob(blob, name); pdfStatus('這台不能直接傳：檔案存到「下載」了，拖進 LINE 就可以傳'); return; }
+  navigator.share({ files: [file] }).then(function () { pdfStatus('交給 LINE 了'); }, function (e) {
+    if (e && e.name === 'AbortError') return;   // 自己按取消
+    saveBlob(blob, name); pdfStatus('分享叫不出來：檔案改存到「下載」');
+  });
+}
+
 /** 存檔（發包的報價單、合約；電腦存到下載，iPad 會跳出分享／存到檔案） */
 function pdfSave() {
   var p = S.pdf; if (!p || !p.save) return;
@@ -9142,6 +9180,7 @@ function openSheetNote(n) {
   openPdfDoc(doc, { notes: isLead(), worker: !isOffice(), start: n.page || 0, from: 'hub' });
 }
 ACT.pdfdark = function () { pdfDarkToggle(); };
+ACT.pdfline = function () { pdfLine(); };   // 傳 LINE（12/10a，開發者；ACT 在上面才建好，所以放這裡）
 ACT.snlist = function (v) { var my = S.pdf; if (!my) return; S.modal = { type: 'snlist', page: +v, ask: '', err: '' }; renderModal(); };
 ACT.snedit = function (v) { closeModal(); openNoteEditor(+v); };
 function snListModal(m) {
