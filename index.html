@@ -836,7 +836,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/10c';
+var WEB_VERSION = '12/10d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2471,8 +2471,9 @@ function renderSite() {
   h += tile('發包', cb ? '未發包 ' + cb.todo.length + ' ・ 已發包 ' + cb.done.length : '還沒有發包資料', '#9B51E0', '🤝', 'contracts');
   // ➕ 追加項目（12/03，開發者；App 0.9.210 一樣在發包下面）；12/03b：老闆、主任也有（收件服務第 93 版）
   if (dev || awServer()) h += tile('追加項目', awLine(site), '#D6336C', '➕', 'added');
-  // 📄 日誌 PDF（12/10c，使用者 2026-12-10「我可以在工地資料裡面看到上傳的日期跟…pdf」；只有開發者，App 0.9.222 一樣在追加項目下面）
-  if (dev) { h += tile('日誌 PDF', lfLine(site), '#E5A000', '📄', 'logfiles'); if (S.lf.site !== site) setTimeout(function () { lfLoad(false, site); }, 0); }
+  // 📄 日誌 PDF（12/10c，使用者 2026-12-10「我可以在工地資料裡面看到上傳的日期跟…pdf」；App 0.9.222 一樣在追加項目下面）
+  // 12/10d：老闆、主任也有（收件服務第 96 版，只能看；使用者「Pdf是因為有時候會有勘驗核准的文」→ 選 B）
+  if (dev || lfServer()) { h += tile('日誌 PDF', lfLine(site), '#E5A000', '📄', 'logfiles'); if (S.lf.site !== site) setTimeout(function () { lfLoad(false, site); }, 0); }
   if (S.feed && S.feed.todo) h += tile('待辦事項', todoLine(S.feed.todo[site]), '#1E8E5A', '✅', 'todo');
   // 派工（第 15 版）：公司、主任、老闆、開發者派給指定的施工人員
   h += tile('派工', taskLine(site), '#F28C28', '📋', 'tasks');
@@ -3618,9 +3619,14 @@ function cfSlimPdf(f, onPage, from) {   // from＝超過多少才縮（沒給＝
 // ---------- 📄 施工日誌上傳的 PDF（12/10c；使用者 2026-12-10「在施工日誌這可以上傳pdf(並且讓開發者可以註明pdf名稱）pdf檔案不要太大」
 // 「然後我可以在工地資料裡面看到上傳的日期跟…pdf」；跟 App 0.9.222 LogFiles 一樣） ----------
 // 放開發者雲端「工地App/日誌附件/<工地>/<名稱>.pdf」，properties.day＝那天日誌的日期；不寫進日誌 json（不用合併，Excel 也讀不到）。
-// 收件服務不碰 → 只有開發者看得到。超過 2 MB 先縮（cfSlimPdf，每頁重畫成圖；不到原本六成才換）。「日誌PDF」那個資料夾是匯出的日誌，所以叫「日誌附件」。
+// 開發者（Google 登入）直接拿雲端，可以傳、改名稱、刪；12/10d：老闆、主任（代碼登入）走收件服務第 96 版 lfile，只能看
+// （使用者 2026-12-10「Pdf是因為有時候會有勘驗核准的文」→ 選 B；App 0.9.223 一樣）。公司、施工人員沒有。
+// 超過 2 MB 先縮（cfSlimPdf，每頁重畫成圖；不到原本六成才換）。「日誌PDF」那個資料夾是匯出的日誌，所以叫「日誌附件」。
 var LF_DIR = '日誌附件', LF_SLIM_FROM = 2 * 1024 * 1024, LF_MAX_NAME = 40;
 S.lf = { site: '', list: null, err: '', busy: '', msg: '', loading: false };
+/** 老闆、主任（還有代碼登入的管理者）：收件服務第 96 版以上才有 */
+function lfServer() { return !isOwner() && !!S.s && ['老闆', '主任', '管理者'].indexOf(S.s.role) >= 0 && Number(S.s.version) >= 96; }
+function lfCan() { return isOwner() || lfServer(); }
 function lfTitle(n) { return String(n || '').replace(/\.pdf$/i, ''); }
 function lfProblem(t) {
   var n = String(t || '').trim();
@@ -3643,18 +3649,34 @@ function lfFind(id) { return (S.lf.list || []).filter(function (f) { return f.id
 function lfLine(site) {
   var st = S.lf;
   if (st.site !== site || !st.list) return '施工日誌上傳的 PDF';
-  if (!st.list.length) return '還沒有上傳的 PDF（在施工日誌那一天傳）';
+  if (!st.list.length) return isOwner() ? '還沒有上傳的 PDF（在施工日誌那一天傳）' : '還沒有上傳的 PDF';
   var t = lfSorted(st.list)[0];
   return st.list.length + ' 份・最新 ' + (t.day ? (+t.day.slice(5, 7)) + '/' + (+t.day.slice(8, 10)) + ' ' : '') + t.title;
 }
-/** 讀這個工地全部的（只有開發者）；讀過、讀不到都不再讀，force＝再讀一次 */
+/** 收件服務回的一份（老闆、主任） */
+function lfFromServer(f) {
+  return { id: f.id, name: f.name, title: lfTitle(f.name), day: /^\d{4}-\d{2}-\d{2}$/.test(f.day || '') ? f.day : lfLocalDay(f.created),
+    size: +f.size || 0, created: f.created || '', modified: f.modified || '' };
+}
+/** 讀這個工地全部的（開發者：雲端；老闆、主任：收件服務）；讀過、讀不到都不再讀，force＝再讀一次 */
 function lfLoad(force, site) {
-  if (!isOwner()) return;
+  if (!lfCan()) return;
   site = site || S.site;
   var st = S.lf;
   if (st.site !== site) S.lf = st = { site: site, list: null, err: '', busy: '', msg: '', loading: false };
   else if (st.loading || ((st.list || st.err) && !force)) return;
   st.loading = true;
+  if (!isOwner()) {
+    api('lfile', { op: 'list', site: site, fresh: !!force }).then(function (r) {
+      st.loading = false; if (S.lf !== st) return;
+      st.list = (r.files || []).map(lfFromServer); st.err = ''; renderSoft();
+    }).catch(function (e) {
+      st.loading = false; if (S.lf !== st) return;
+      var m = (e && e.message) || '';
+      st.err = /不認得/.test(m) ? '收件服務還沒更新到有日誌 PDF 的版本' : '讀不到日誌 PDF：' + (m || '網路有問題，等一下再按「⟳ 更新」'); renderSoft();
+    });
+    return;
+  }
   dPrefetch(function () {
     if (S.lf !== st) return;
     if (!dHasToken()) { st.loading = false; st.err = '要先連上 Google 雲端（打開施工日誌會自動連），再按「⟳ 更新」'; renderSoft(); return; }
@@ -3676,10 +3698,10 @@ function lfLoad(force, site) {
     });
   }, true);
 }
-/** 一份一列：📄 名稱（下面：幾點傳的・多大），點那一列看 PDF；✎ 改名稱、✕ 刪掉 */
+/** 一份一列：📄 名稱（下面：幾點傳的・多大），點那一列看 PDF；✎ 改名稱、✕ 刪掉（只有開發者；老闆、主任只能看） */
 function lfRow(f) {
   return '<div class="lfrow"><button class="lfopen" data-act="lfopen" data-v="' + esc(f.id) + '"><b>📄 ' + esc(f.title) + '</b><span>' + esc([lfUploaded(f), cfSize(f.size)].filter(Boolean).join('・')) + '</span></button>' +
-    '<button class="lfbtn" data-act="lfren" data-v="' + esc(f.id) + '" title="改名稱">✎</button><button class="lfbtn red" data-act="lfdel" data-v="' + esc(f.id) + '" title="刪掉">✕</button></div>';
+    (isOwner() ? '<button class="lfbtn" data-act="lfren" data-v="' + esc(f.id) + '" title="改名稱">✎</button><button class="lfbtn red" data-act="lfdel" data-v="' + esc(f.id) + '" title="刪掉">✕</button>' : '') + '</div>';
 }
 function lfMsgHtml(m, style) {
   if (!m) return '';
@@ -3691,7 +3713,7 @@ function dlFilesCard(dl) {
   var st = S.lf, fs = lfOf(dl.site, dl.date);
   if (st.site !== dl.site || (!st.list && !st.err && !st.loading)) setTimeout(function () { lfLoad(false, dl.site); }, 0);
   var h = '<div class="card"><div class="ttl">📄 這天的 PDF' + (fs && fs.length ? '（' + fs.length + ' 份）' : '') + '</div>' +
-    '<div class="sub" style="font-size:12.5px;line-height:17px">只有你看得到。超過 2 MB 會自動縮小再傳；全部的在工地資料「日誌 PDF」。</div>';
+    '<div class="sub" style="font-size:12.5px;line-height:17px">你、老闆、主任看得到。超過 2 MB 會自動縮小再傳；全部的在工地資料「日誌 PDF」。</div>';
   if (!fs) h += '<div class="sub" style="font-size:14px;margin-top:6px' + (st.site === dl.site && st.err ? ';color:var(--red)' : '') + '">' + esc(st.site === dl.site && st.err ? st.err : '讀取中…') + '</div>';
   else if (!fs.length) h += '<div class="sub" style="font-size:14px;margin-top:6px">這天還沒有 PDF</div>';
   (fs || []).forEach(function (f) { h += lfRow(f); });
@@ -3702,10 +3724,11 @@ function dlFilesCard(dl) {
 function renderLogFiles() {
   var st = S.lf, site = S.site, list = st.site === site ? st.list : null, busy = st.loading || !!st.busy;
   var h = topBar('📄 日誌 PDF', 'site', busy ? '讀取中…' : '⟳ 更新', busy ? '' : 'lfreload') + '<div class="wrap">' +
-    '<div class="sub" style="font-size:13.5px;line-height:19px;margin:0 4px 8px">' + esc(site) + '・施工日誌上傳的 PDF，照日誌的日期排（新的在上面）。點日期打開那天的日誌，點檔案看 PDF。</div>';
-  if (st.site === site) h += lfMsgHtml(st.busy || st.msg, 'margin:0 4px 8px;');
+    '<div class="sub" style="font-size:13.5px;line-height:19px;margin:0 4px 8px">' + esc(site) + '・施工日誌上傳的 PDF（勘驗核准的公文…），照日誌的日期排（新的在上面）。點日期打開那天的日誌，點檔案看 PDF。' +
+    (isOwner() ? '你、老闆、主任看得到。' : '') + '</div>';
+  if (st.site === site) h += lfMsgHtml(st.busy || st.msg || (list && st.err), 'margin:0 4px 8px;');
   if (!list) h += '<div class="card sub" style="font-size:15px' + (st.site === site && st.err ? ';color:var(--red)' : '') + '">' + esc(st.site === site && st.err ? st.err : '讀取中…') + '</div>';
-  else if (!list.length) h += '<div class="card sub" style="font-size:15px;line-height:21px">還沒有上傳的 PDF。到施工日誌那一天，按「＋ 上傳 PDF」。</div>';
+  else if (!list.length) h += '<div class="card sub" style="font-size:15px;line-height:21px">' + (isOwner() ? '還沒有上傳的 PDF。到施工日誌那一天，按「＋ 上傳 PDF」。' : '還沒有上傳的 PDF。') + '</div>';
   else {
     var keys = [], by = {};
     lfSorted(list).forEach(function (f) { var k = f.day || ''; if (!by[k]) { by[k] = []; keys.push(k); } by[k].push(f); });
@@ -3718,7 +3741,18 @@ function renderLogFiles() {
   }
   return h + '</div>';
 }
-function openLogFiles() { if (!isOwner()) return; go('logfiles'); lfLoad(true, S.site); }
+function openLogFiles() { if (!lfCan()) return; go('logfiles'); lfLoad(true, S.site); }
+/** 老闆、主任看日誌（renderLogsLead）：那天有 PDF 才出現這張卡，只能看 */
+function leadFilesCard(L) {
+  if (!lfCan() || !L) return '';
+  var st = S.lf;
+  if (st.site !== S.site || (!st.list && !st.err && !st.loading)) setTimeout(function () { lfLoad(false, S.site); }, 0);
+  var fs = lfOf(S.site, L.date);
+  if (!fs || !fs.length) return '';
+  return '<div class="card"><div class="ttl">📄 這天的 PDF（' + fs.length + ' 份）</div>' +
+    '<div class="sub" style="font-size:12.5px;line-height:17px">' + (isOwner() ? '你、老闆、主任看得到；要傳、改名稱、刪，按上面「✏️ 寫／改這天的日誌」。' : '開發者傳的（勘驗核准的公文…），點了看。全部的在工地資料「日誌 PDF」。') + '</div>' +
+    fs.map(lfRow).join('') + '</div>';
+}
 /** 選好 PDF：每一份打一個名稱（預設＝原本的檔名） */
 function lfNameModal(m) {
   var many = m.files.length > 1, ok = m.names.every(function (n) { return !lfProblem(n); });
@@ -3806,6 +3840,22 @@ function lfActs() {
   };
   ACT.lfopen = function (id) {
     var f = lfFind(id); if (!f) return;
+    // 老闆、主任：收件服務一段一段給（4 MB 一段，跟發包檔案 cfile 一樣接起來）
+    if (!isOwner()) {
+      var site = S.lf.site;
+      openPdfDoc({ id: 'lf:' + f.id, modified: f.modified, site: site, name: f.name }, { title: f.title, save: f.name,
+        load: function () {
+          var parts = [], total = 1;
+          function one(i) {
+            return api('lfile', { op: 'get', site: site, id: f.id, part: i }).then(function (r) { parts.push(b64ToBytes(r.data)); total = r.parts || 1; return i + 1 < total ? one(i + 1) : null; });
+          }
+          return one(0).then(function () {
+            var n = parts.reduce(function (a, b) { return a + b.length; }, 0), out = new Uint8Array(n), at = 0;
+            parts.forEach(function (b) { out.set(b, at); at += b.length; }); return out;
+          });
+        } });
+      return;
+    }
     var show = function () {
       openPdfDoc({ id: 'lf:' + f.id, modified: f.modified, site: S.lf.site, name: f.name }, { title: f.title, save: f.name,
         load: function () { return dBlob(f.id).then(function (b) { return b.arrayBuffer(); }).then(function (a) { return new Uint8Array(a); }); } });
@@ -3833,7 +3883,12 @@ function lfActs() {
     }, function (msg) { st.busy = ''; st.msg = msg; render(); });
   };
   // 點日期：打開那天的施工日誌（按返回回這一頁）
-  ACT.lfday = function (v) { if (!v || !isOwner()) return; dlOpen(v); if (S.dl) S.dl.from = 'logfiles'; render(); };
+  ACT.lfday = function (v) {
+    if (!v || !lfCan()) return;
+    if (isOwner()) { dlOpen(v); if (S.dl) S.dl.from = 'logfiles'; render(); return; }
+    // 老闆、主任：打開那天的日誌（只能看），返回回日誌 PDF
+    S.logFrom = 'logfiles'; S.log = logCached(S.site, v); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(v);
+  };
 }
 // ---------- 報價明細（11/30p；使用者 2026-11-30「excel匯出的pdf如何做到可以讀取裡面的資料轉換成數量單位價格」→ 看圖回「好」；跟 App 0.9.168 同一套） ----------
 // Excel「傳到App發包」匯出 PDF 的同時把那幾張表的格子抄下來（不認 PDF 上的字），存成 <PDF 檔名>.json 放在 發包檔案/<工地>/報價明細/；
@@ -5775,6 +5830,8 @@ function renderLogsLead() {
     '<button class="lrow wide' + (disc ? ' done' : '') + '"' + (disc ? ' data-act="logx" data-v="討論"' : ' style="cursor:default"') + '><b>與業主、建築師討論</b><span class="v">' + esc(disc || '─') + '</span>' +
     (disc && log.discussionSrc === '電腦' ? '<span>🖥</span>' : '') + '<span class="ck">' + (disc ? '✓' : '') + '</span></button>' +
     (disc && open[key('討論')] ? '<div style="padding:0 8px 6px 14px;font-size:15px;line-height:21px;white-space:pre-wrap">' + esc(disc) + '</div>' : '') + '</div>';
+  // 📄 這天的 PDF（12/10d；收件服務第 96 版，老闆、主任只能看）：材料／機具・討論下面，那天有才出現
+  h += leadFilesCard(L);
   // 5. 施工人員工作狀況（開發者記；只有開發者、老闆、主任）
   var sn = ((log && log.staffNotes) || []).filter(function (n) { return n && String(n.text || '').trim(); });
   if (sn.length) h += '<div class="card" style="background:#FFF5F5"><div class="ttl">🔒 施工人員工作狀況</div><div class="sub" style="font-size:12.5px">只有開發者、老闆、主任看得到</div>' +
