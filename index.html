@@ -794,6 +794,17 @@ html.nsx .ghost { background:var(--nsCard); }
 .cfrow { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #EDF0F4; font-size:14.5px; }
 .cfrow .grow { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cfrow button { border:0; border-radius:8px; padding:5px 10px; font-size:14px; font-weight:bold; }
+/* 📄 施工日誌上傳的 PDF（12/10c）：一份一列，點那一列看 PDF，右邊 ✎ 改名稱、✕ 刪掉 */
+.lfrow { display:flex; align-items:center; gap:2px; margin-top:6px; background:#FFF8E6; border-radius:10px; }
+.lfrow .lfopen { flex:1; min-width:0; text-align:left; background:none; border:0; padding:8px 4px 8px 12px; font:inherit; color:var(--ink); cursor:pointer; }
+.lfrow .lfopen b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:16px; line-height:21px; }
+.lfrow .lfopen span { display:block; font-size:12.5px; color:var(--muted); }
+.lfrow .lfbtn { background:none; border:0; font-size:19px; font-weight:bold; color:var(--navy); padding:6px 11px; cursor:pointer; border-radius:50%; }
+.lfrow .lfbtn.red { color:var(--red); font-size:17px; }
+.lfday { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; padding:2px 0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.lfday b { flex:1; font-size:17px; }
+.lfday .n { font-size:14px; color:var(--muted); }
+.lfday .go { font-size:14px; font-weight:bold; color:var(--navy); }
 #pdfpages img { display:block; max-width:100%; margin:0 auto 8px; border-radius:6px; background:#fff; }
 @media (min-width: 740px) {
   .wrap.one, .r-dlog .wrap { max-width:1240px; }
@@ -822,9 +833,10 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="pick" accept="image/*" multiple style="display:none">
 <input type="file" id="cfpick" accept="application/pdf,.pdf,image/*" multiple style="display:none">
+<input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/10b';
+var WEB_VERSION = '12/10c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1358,7 +1370,7 @@ function render() {
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
-    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, added: renderAdded }[S.route] || renderHub)();
+    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, added: renderAdded, logfiles: renderLogFiles }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
   nsApply();   // 外觀（經典／新版、顏色、背景；12/01i）
   $('app').innerHTML = h;
@@ -1381,7 +1393,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -2459,6 +2471,8 @@ function renderSite() {
   h += tile('發包', cb ? '未發包 ' + cb.todo.length + ' ・ 已發包 ' + cb.done.length : '還沒有發包資料', '#9B51E0', '🤝', 'contracts');
   // ➕ 追加項目（12/03，開發者；App 0.9.210 一樣在發包下面）；12/03b：老闆、主任也有（收件服務第 93 版）
   if (dev || awServer()) h += tile('追加項目', awLine(site), '#D6336C', '➕', 'added');
+  // 📄 日誌 PDF（12/10c，使用者 2026-12-10「我可以在工地資料裡面看到上傳的日期跟…pdf」；只有開發者，App 0.9.222 一樣在追加項目下面）
+  if (dev) { h += tile('日誌 PDF', lfLine(site), '#E5A000', '📄', 'logfiles'); if (S.lf.site !== site) setTimeout(function () { lfLoad(false, site); }, 0); }
   if (S.feed && S.feed.todo) h += tile('待辦事項', todoLine(S.feed.todo[site]), '#1E8E5A', '✅', 'todo');
   // 派工（第 15 版）：公司、主任、老闆、開發者派給指定的施工人員
   h += tile('派工', taskLine(site), '#F28C28', '📋', 'tasks');
@@ -3458,6 +3472,7 @@ ACT.mcdel = function () {
 cfActs();
 qdActs();
 pfActs();   // 專案盈餘的費用（12/01a）
+lfActs();   // 📄 施工日誌上傳的 PDF（12/10c）
 }
 
 // ---------- 發包的報價單、合約檔案（使用者 2026-11-14「我想新增電腦可以上傳 pdf 的功能」「或是報價單」） ----------
@@ -3569,8 +3584,8 @@ function cfJpegPdf(pages) {
  * 跟 App（shrinkPdfBytes）、Excel 視窗（Get-SlimPdf）同一個規則。onPage(第幾頁, 一共幾頁)＝畫面上寫進度
  */
 var CF_PDF_SLIM_FROM = 5 * 1024 * 1024;
-function cfSlimPdf(f, onPage) {
-  if (cfKind(f) !== 'pdf' || f.size <= CF_PDF_SLIM_FROM) return Promise.resolve(f);
+function cfSlimPdf(f, onPage, from) {   // from＝超過多少才縮（沒給＝5 MB；施工日誌上傳的 PDF 給 2 MB，12/10c）
+  if (cfKind(f) !== 'pdf' || f.size <= (from || CF_PDF_SLIM_FROM)) return Promise.resolve(f);
   return loadPdfJs().then(function (lib) {
     return f.arrayBuffer().then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; });
   }).then(function (pdf) {
@@ -3599,6 +3614,226 @@ function cfSlimPdf(f, onPage) {
     if (out.size * 10 > f.size * 6) return f;
     try { return new File([out], f.name, { type: 'application/pdf' }); } catch (e) { try { out.name = f.name; } catch (e2) { } return out; }
   }).catch(function () { return f; });
+}
+// ---------- 📄 施工日誌上傳的 PDF（12/10c；使用者 2026-12-10「在施工日誌這可以上傳pdf(並且讓開發者可以註明pdf名稱）pdf檔案不要太大」
+// 「然後我可以在工地資料裡面看到上傳的日期跟…pdf」；跟 App 0.9.222 LogFiles 一樣） ----------
+// 放開發者雲端「工地App/日誌附件/<工地>/<名稱>.pdf」，properties.day＝那天日誌的日期；不寫進日誌 json（不用合併，Excel 也讀不到）。
+// 收件服務不碰 → 只有開發者看得到。超過 2 MB 先縮（cfSlimPdf，每頁重畫成圖；不到原本六成才換）。「日誌PDF」那個資料夾是匯出的日誌，所以叫「日誌附件」。
+var LF_DIR = '日誌附件', LF_SLIM_FROM = 2 * 1024 * 1024, LF_MAX_NAME = 40;
+S.lf = { site: '', list: null, err: '', busy: '', msg: '', loading: false };
+function lfTitle(n) { return String(n || '').replace(/\.pdf$/i, ''); }
+function lfProblem(t) {
+  var n = String(t || '').trim();
+  if (!n) return '先打 PDF 的名稱';
+  if (n.length > LF_MAX_NAME) return '名稱太長（最多 ' + LF_MAX_NAME + ' 個字）';
+  if (/[\\\/:*?"<>|]/.test(n)) return '名稱不能有 \\ / : * ? " < > |';
+  return '';
+}
+function lfDefault(n) { return String(n || '').replace(/\.pdf$/i, '').replace(/[\\\/:*?"<>|]/g, '_').trim().slice(0, LF_MAX_NAME); }
+function lfP2(n) { return ('0' + n).slice(-2); }
+function lfLocalDay(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + lfP2(d.getMonth() + 1) + '-' + lfP2(d.getDate()); }
+/** 「12/10 15:32 上傳」 */
+function lfUploaded(f) { var d = new Date(f.created); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + lfP2(d.getHours()) + ':' + lfP2(d.getMinutes()) + ' 上傳'; }
+/** 新的日子在前、同一天先傳的在前 */
+function lfSorted(list) { return list.slice().sort(function (a, b) { return cmp(b.day || '', a.day || '') || cmp(a.created || '', b.created || ''); }); }
+/** 那一天的（還沒讀到＝null） */
+function lfOf(site, day) { var st = S.lf; return st.site === site && st.list ? lfSorted(st.list.filter(function (f) { return f.day === day; })) : null; }
+function lfFind(id) { return (S.lf.list || []).filter(function (f) { return f.id === id; })[0] || null; }
+/** 工地資料那一格下面的小字 */
+function lfLine(site) {
+  var st = S.lf;
+  if (st.site !== site || !st.list) return '施工日誌上傳的 PDF';
+  if (!st.list.length) return '還沒有上傳的 PDF（在施工日誌那一天傳）';
+  var t = lfSorted(st.list)[0];
+  return st.list.length + ' 份・最新 ' + (t.day ? (+t.day.slice(5, 7)) + '/' + (+t.day.slice(8, 10)) + ' ' : '') + t.title;
+}
+/** 讀這個工地全部的（只有開發者）；讀過、讀不到都不再讀，force＝再讀一次 */
+function lfLoad(force, site) {
+  if (!isOwner()) return;
+  site = site || S.site;
+  var st = S.lf;
+  if (st.site !== site) S.lf = st = { site: site, list: null, err: '', busy: '', msg: '', loading: false };
+  else if (st.loading || ((st.list || st.err) && !force)) return;
+  st.loading = true;
+  dPrefetch(function () {
+    if (S.lf !== st) return;
+    if (!dHasToken()) { st.loading = false; st.err = '要先連上 Google 雲端（打開施工日誌會自動連），再按「⟳ 更新」'; renderSoft(); return; }
+    dPath(['工地App', LF_DIR, site], false).then(function (dir) {
+      if (!dir) return [];
+      var q = "'" + dq(dir) + "' in parents and trashed = false and mimeType != '" + DFOLDER + "'";
+      return dJSON('GET', '/drive/v3/files?pageSize=500&fields=files(id,name,size,createdTime,modifiedTime,properties,appProperties)&q=' + encodeURIComponent(q)).then(function (o) { return o.files || []; });
+    }).then(function (fs) {
+      st.loading = false; if (S.lf !== st) return;
+      st.list = fs.map(function (f) {
+        var pr = Object.assign({}, f.appProperties || {}, f.properties || {});
+        return { id: f.id, name: f.name, title: lfTitle(f.name), day: /^\d{4}-\d{2}-\d{2}$/.test(pr.day || '') ? pr.day : lfLocalDay(f.createdTime),
+          size: +f.size || 0, created: f.createdTime || '', modified: f.modifiedTime || '' };
+      });
+      st.err = ''; renderSoft();
+    }).catch(function (e) {
+      st.loading = false; if (S.lf !== st) return;
+      st.err = e && e.error === 'DLOGIN' ? '雲端連線過期了：打開施工日誌連一次，再回來按「⟳ 更新」' : '讀不到雲端的日誌 PDF：' + dlErrText(e); renderSoft();
+    });
+  }, true);
+}
+/** 一份一列：📄 名稱（下面：幾點傳的・多大），點那一列看 PDF；✎ 改名稱、✕ 刪掉 */
+function lfRow(f) {
+  return '<div class="lfrow"><button class="lfopen" data-act="lfopen" data-v="' + esc(f.id) + '"><b>📄 ' + esc(f.title) + '</b><span>' + esc([lfUploaded(f), cfSize(f.size)].filter(Boolean).join('・')) + '</span></button>' +
+    '<button class="lfbtn" data-act="lfren" data-v="' + esc(f.id) + '" title="改名稱">✎</button><button class="lfbtn red" data-act="lfdel" data-v="' + esc(f.id) + '" title="刪掉">✕</button></div>';
+}
+function lfMsgHtml(m, style) {
+  if (!m) return '';
+  var busy = /^⏳/.test(m);
+  return '<div style="font-size:14px;line-height:19px;' + (style || '') + 'color:' + (/^✅/.test(m) ? 'var(--green)' : busy ? 'var(--navy)' : 'var(--red)') + (busy ? ';font-weight:bold' : '') + '">' + esc(m) + '</div>';
+}
+/** 施工日誌那一天的「📄 這天的 PDF」卡（材料／機具・討論下面） */
+function dlFilesCard(dl) {
+  var st = S.lf, fs = lfOf(dl.site, dl.date);
+  if (st.site !== dl.site || (!st.list && !st.err && !st.loading)) setTimeout(function () { lfLoad(false, dl.site); }, 0);
+  var h = '<div class="card"><div class="ttl">📄 這天的 PDF' + (fs && fs.length ? '（' + fs.length + ' 份）' : '') + '</div>' +
+    '<div class="sub" style="font-size:12.5px;line-height:17px">只有你看得到。超過 2 MB 會自動縮小再傳；全部的在工地資料「日誌 PDF」。</div>';
+  if (!fs) h += '<div class="sub" style="font-size:14px;margin-top:6px' + (st.site === dl.site && st.err ? ';color:var(--red)' : '') + '">' + esc(st.site === dl.site && st.err ? st.err : '讀取中…') + '</div>';
+  else if (!fs.length) h += '<div class="sub" style="font-size:14px;margin-top:6px">這天還沒有 PDF</div>';
+  (fs || []).forEach(function (f) { h += lfRow(f); });
+  if (st.site === dl.site) h += lfMsgHtml(st.busy || st.msg, 'margin-top:8px;');
+  return h + '<button class="ghost" style="margin:10px 0 0" data-act="lfadd"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '傳送中…' : '＋ 上傳 PDF') + '</button></div>';
+}
+/** 工地資料「📄 日誌 PDF」：這個工地全部的，一天一段（日誌的日期，新的在上面） */
+function renderLogFiles() {
+  var st = S.lf, site = S.site, list = st.site === site ? st.list : null, busy = st.loading || !!st.busy;
+  var h = topBar('📄 日誌 PDF', 'site', busy ? '讀取中…' : '⟳ 更新', busy ? '' : 'lfreload') + '<div class="wrap">' +
+    '<div class="sub" style="font-size:13.5px;line-height:19px;margin:0 4px 8px">' + esc(site) + '・施工日誌上傳的 PDF，照日誌的日期排（新的在上面）。點日期打開那天的日誌，點檔案看 PDF。</div>';
+  if (st.site === site) h += lfMsgHtml(st.busy || st.msg, 'margin:0 4px 8px;');
+  if (!list) h += '<div class="card sub" style="font-size:15px' + (st.site === site && st.err ? ';color:var(--red)' : '') + '">' + esc(st.site === site && st.err ? st.err : '讀取中…') + '</div>';
+  else if (!list.length) h += '<div class="card sub" style="font-size:15px;line-height:21px">還沒有上傳的 PDF。到施工日誌那一天，按「＋ 上傳 PDF」。</div>';
+  else {
+    var keys = [], by = {};
+    lfSorted(list).forEach(function (f) { var k = f.day || ''; if (!by[k]) { by[k] = []; keys.push(k); } by[k].push(f); });
+    keys.forEach(function (d) {
+      h += '<div class="card"><button class="lfday" data-act="lfday" data-v="' + esc(d) + '"' + (d ? '' : ' disabled') + '><b>' + (d ? rocDate(d) + '（' + String(weekday(d)).replace('週', '') + '）' : '沒有日期') + '</b>' +
+        '<span class="n">' + by[d].length + ' 份</span>' + (d ? '<span class="go">看那天日誌 ›</span>' : '') + '</button>';
+      by[d].forEach(function (f) { h += lfRow(f); });
+      h += '</div>';
+    });
+  }
+  return h + '</div>';
+}
+function openLogFiles() { if (!isOwner()) return; go('logfiles'); lfLoad(true, S.site); }
+/** 選好 PDF：每一份打一個名稱（預設＝原本的檔名） */
+function lfNameModal(m) {
+  var many = m.files.length > 1, ok = m.names.every(function (n) { return !lfProblem(n); });
+  var h = '<h3>📄 上傳 PDF 到 ' + rocDate(m.day) + ' 的日誌</h3><div class="sub" style="font-size:14px;line-height:20px">幫' + (many ? '每一份' : '這份') + ' PDF 取個名稱（日誌、工地資料「日誌 PDF」都看這個名稱）。</div>';
+  m.files.forEach(function (f, i) {
+    h += '<div class="sub" style="font-size:12.5px;line-height:17px;margin-top:10px">' + (many ? (i + 1) + '. ' : '') + '原本的檔名：' + esc(f.name) + '・' + cfSize(f.size) + (f.size > LF_SLIM_FROM ? '（會先縮小）' : '') + '</div>' +
+      '<input type="text" data-lfn="' + i + '" value="' + esc(m.names[i]) + '" placeholder="例如：RF版會勘紀錄" style="margin-top:4px">' +
+      '<div id="lfe' + i + '" style="font-size:13px;color:var(--red);min-height:1.2em">' + esc(lfProblem(m.names[i])) + '</div>';
+  });
+  if (m.bad) h += '<div class="box" style="font-size:13.5px">有 ' + m.bad + ' 個不是 PDF 或超過 40 MB，不傳。</div>';
+  return h + '<button class="big" id="lfgo" data-act="lfgo"' + (ok ? '' : ' disabled') + '>' + (many ? '上傳 ' + m.files.length + ' 份' : '上傳') + '</button><button class="ghost" data-act="mclose">取消</button>';
+}
+function lfRenModal(m) {
+  var p = lfProblem(m.name);
+  return '<h3>✎ 改 PDF 名稱</h3><input type="text" data-lfr="1" value="' + esc(m.name) + '" style="margin-top:6px">' +
+    '<div id="lfre" style="font-size:13px;color:var(--red);min-height:1.2em;margin:4px 0 8px">' + esc(p) + '</div>' +
+    '<button class="big" id="lfrgo" data-act="lfrgo"' + (p || m.name.trim() === m.f.title ? ' disabled' : '') + '>改好了</button><button class="ghost" data-act="mclose">取消</button>';
+}
+function lfDelModal(m) {
+  return '<h3>刪掉「' + esc(m.f.title) + '」？</h3><div style="font-size:15px;line-height:22px;margin:6px 0 12px">雲端的這份會丟到垃圾桶，30 天內救得回來。</div>' +
+    '<button class="big" style="background:var(--red)" data-act="lfdelyes">刪掉</button><button class="ghost" data-act="mclose">不要</button>';
+}
+function lfUpload(site, day, files, names) {
+  var st = S.lf; if (st.site !== site || st.busy) return;
+  var done = 0, before = 0, after = 0, n = files.length;
+  st.msg = ''; st.busy = '⏳ 準備上傳…'; render();
+  dPath(['工地App', LF_DIR, site], true).then(function (dir) {
+    if (!dir) throw { error: 'DRIVE', message: '找不到雲端的「工地App」資料夾（Google 帳號對嗎？）' };
+    var chain = Promise.resolve();
+    files.forEach(function (f, i) {
+      chain = chain.then(function () {
+        var pre = '⏳ ' + (n > 1 ? '第 ' + (i + 1) + '/' + n + ' 份' : '') + '「' + names[i] + '」';
+        if (f.size > LF_SLIM_FROM) { st.busy = pre + 'PDF 比較大（' + cfSize(f.size) + '），縮小中…'; renderSoft(); }
+        return cfSlimPdf(f, function (pg, all) { st.busy = pre + '縮小中（第 ' + pg + '/' + all + ' 頁）'; renderSoft(); }, LF_SLIM_FROM).then(function (g) {
+          st.busy = pre + '上傳中…（' + cfSize(g.size) + '）'; renderSoft();
+          before += f.size; after += g.size;
+          return dCreate(dir, names[i] + '.pdf', 'application/pdf', g, { properties: { day: day, kind: 'logfile' } }).then(function () { done++; });
+        });
+      });
+    });
+    return chain;
+  }).then(function () {
+    st.busy = ''; st.msg = '✅ 傳好了 ' + done + ' 份到 ' + rocDate(day) + ' 的日誌（' + (after * 10 < before * 9 ? '縮小過：' + cfSize(before) + ' → ' + cfSize(after) : cfSize(after)) + '）';
+    lfLoad(true, site); render();
+  }).catch(function (e) {
+    st.busy = ''; st.msg = (done ? '沒有傳完（已經傳好 ' + done + ' 份）：' : '沒有傳上去：') + dlErrText(e) + '。再傳一次。';
+    lfLoad(true, site); render();
+  });
+}
+function lfActs() {
+  ACT.lfreload = function () { S.lf.msg = ''; lfLoad(true, S.site); render(); };
+  ACT.lfadd = function () {
+    var dl = S.dl; if (!dl || S.lf.busy) return;
+    if (S.lf.site !== dl.site) lfLoad(false, dl.site);
+    // 要在按的當下直接打開選檔案（iPad 才會出來）；還沒有雲端鑰匙就先連上，再按一次
+    if (!dHasToken()) { dLogin(function () { S.lf.msg = '已連上雲端，再按一次「＋ 上傳 PDF」。'; lfLoad(true, dl.site); render(); }, function (msg) { S.lf.msg = msg; render(); }); return; }
+    S.lfFor = { site: dl.site, day: dl.date };
+    var el = $('lfpick'); el.value = ''; el.click();
+  };
+  $('lfpick').addEventListener('change', function () {
+    var fs = Array.prototype.slice.call(this.files || []), to = S.lfFor; if (!fs.length || !to) return;
+    var ok = fs.filter(function (f) { return cfKind(f) === 'pdf' && f.size <= CF_MAX; });
+    if (!ok.length) { S.lf.msg = '只能傳 PDF，一份最多 40 MB'; render(); return; }
+    S.modal = { type: 'lfname', site: to.site, day: to.day, files: ok, names: ok.map(function (f) { return lfDefault(f.name); }), bad: fs.length - ok.length }; renderModal();
+  });
+  // 打名稱：每打一個字就檢查（不重畫視窗，鍵盤才不會收起來）
+  document.addEventListener('input', function (ev) {
+    var t = ev.target, m = S.modal; if (!t || !t.getAttribute || !m) return;
+    var i = t.getAttribute('data-lfn');
+    if (i != null && m.type === 'lfname') {
+      m.names[+i] = t.value;
+      var e = $('lfe' + i); if (e) e.textContent = lfProblem(t.value);
+      var b = $('lfgo'); if (b) b.disabled = !m.names.every(function (n) { return !lfProblem(n); });
+    } else if (t.getAttribute('data-lfr') != null && m.type === 'lfren') {
+      m.name = t.value;
+      var e2 = $('lfre'), p = lfProblem(t.value); if (e2) e2.textContent = p;
+      var b2 = $('lfrgo'); if (b2) b2.disabled = !!p || t.value.trim() === m.f.title;
+    }
+  });
+  ACT.lfgo = function () {
+    var m = S.modal; if (!m || m.type !== 'lfname' || !m.names.every(function (n) { return !lfProblem(n); })) return;
+    closeModal();
+    if (S.lf.site !== m.site) lfLoad(false, m.site);
+    lfUpload(m.site, m.day, m.files, m.names.map(function (n) { return n.trim(); }));
+  };
+  ACT.lfopen = function (id) {
+    var f = lfFind(id); if (!f) return;
+    var show = function () {
+      openPdfDoc({ id: 'lf:' + f.id, modified: f.modified, site: S.lf.site, name: f.name }, { title: f.title, save: f.name,
+        load: function () { return dBlob(f.id).then(function (b) { return b.arrayBuffer(); }).then(function (a) { return new Uint8Array(a); }); } });
+    };
+    if (dHasToken()) show(); else dLogin(show, function (msg) { S.lf.msg = msg; render(); });
+  };
+  ACT.lfren = function (id) { var f = lfFind(id); if (!f || S.lf.busy) return; S.modal = { type: 'lfren', f: f, name: f.title }; renderModal(); };
+  ACT.lfrgo = function () {
+    var m = S.modal; if (!m || m.type !== 'lfren') return;
+    var t = String(m.name || '').trim(), f = m.f, st = S.lf; if (lfProblem(t) || t === f.title) return;
+    closeModal(); st.msg = ''; st.busy = '⏳ 改名稱中…'; render();
+    dLogin(function () {
+      dRename(f.id, t + '.pdf').then(function () { st.busy = ''; st.msg = '✅ 改好了：' + t; lfLoad(true, st.site); render(); })
+        .catch(function (e) { st.busy = ''; st.msg = '沒有改成：' + dlErrText(e); render(); });
+    }, function (msg) { st.busy = ''; st.msg = msg; render(); });
+  };
+  ACT.lfdel = function (id) { var f = lfFind(id); if (!f || S.lf.busy) return; S.modal = { type: 'lfdel', f: f }; renderModal(); };
+  ACT.lfdelyes = function () {
+    var m = S.modal; if (!m || m.type !== 'lfdel') return;
+    var f = m.f, st = S.lf;
+    closeModal(); st.msg = ''; st.busy = '⏳ 刪除中…'; render();
+    dLogin(function () {
+      dTrash(f.id).then(function () { st.busy = ''; st.msg = '✅ 刪掉了「' + f.title + '」（雲端垃圾桶 30 天內救得回來）'; lfLoad(true, st.site); render(); })
+        .catch(function (e) { st.busy = ''; st.msg = '沒有刪掉：' + dlErrText(e); render(); });
+    }, function (msg) { st.busy = ''; st.msg = msg; render(); });
+  };
+  // 點日期：打開那天的施工日誌（按返回回這一頁）
+  ACT.lfday = function (v) { if (!v || !isOwner()) return; dlOpen(v); if (S.dl) S.dl.from = 'logfiles'; render(); };
 }
 // ---------- 報價明細（11/30p；使用者 2026-11-30「excel匯出的pdf如何做到可以讀取裡面的資料轉換成數量單位價格」→ 看圖回「好」；跟 App 0.9.168 同一套） ----------
 // Excel「傳到App發包」匯出 PDF 的同時把那幾張表的格子抄下來（不認 PDF 上的字），存成 <PDF 檔名>.json 放在 發包檔案/<工地>/報價明細/；
@@ -6347,7 +6582,7 @@ function openPdfDoc(doc, opt) {
   my.darkable = !opt.load && !my.img && !my.save;   // 圖（施工單、施工圖、灌漿數量）才有「黑底」；合約、報價單、日誌那種文件沒有（PDF-DARK）
   // 傳 LINE（12/10a）：開發者看「傳上來的檔」才有——施工單、施工圖資料夾、灌漿數量（跟收件服務拿的）和發包檔案（cf:）；
   // 這裡自己做出來的 PDF（工作狀況、追加項目、施工日誌）本來就有「⬇ 存檔」，不放
-  my.line = lineDev() && (!opt.load || /^cf:/.test(String(doc.id)));
+  my.line = lineDev() && (!opt.load || /^(cf|lf):/.test(String(doc.id)));   // lf:＝施工日誌上傳的 PDF（12/10c）
   var key = my.key = doc.id + '|' + doc.modified;
   S.pdf = my; go('pdf');
   // opt.load：自己下載（發包的報價單、合約從開發者的雲端拿）；沒有就跟收件服務拿
@@ -7644,6 +7879,7 @@ var ACT = {
     else if (v === 'tasks') openTasks('site');
     else if (v === 'work') openWork('site');   // 管理者：這個工地施工人員傳的
     else if (v === 'added') openAdded();       // ➕ 追加項目（12/03）
+    else if (v === 'logfiles') openLogFiles(); // 📄 日誌 PDF（12/10c）
     else openOffice(v);
   },
   officereload: function () { loadOffice(); },
@@ -10642,6 +10878,7 @@ function renderDlog() {
   var discSum = [disc, nTalk ? '📷 ' + nTalk + ' 張' : ''].filter(Boolean).join('　');
   h += '</div><div><div class="card lcard">' + dlRow('dlview', 'mats', '材料/機具', mats.map(matSum).join('、'), mats.length > 0, 0, mats.length > 0 && e.materialsSrc === '電腦', false, mats.length ? matSumHtml(mats) : '') +
     '<div class="lsep"></div>' + dlRow('dlview', 'mats', '與業主、建築師討論', discSum, !!discSum, 0, !!disc && e.discussionSrc === '電腦', true) + '</div>';
+  h += dlFilesCard(dl);   // 📄 這天的 PDF（12/10c）
   // 5. 🔒 施工人員工作狀況（開發者記）
   var sn = e.staffNotes || [];
   h += '<div class="card" style="background:#FFF5F5"><div class="ttl">🔒 施工人員工作狀況</div><div class="sub" style="font-size:12.5px;line-height:17px">只有開發者、老闆、主任看得到；公司、施工人員看不到，也不會匯進 Excel。</div>';
