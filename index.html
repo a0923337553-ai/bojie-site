@@ -555,6 +555,7 @@ img[data-cap] { cursor:zoom-in; }
 .lsep { height:1px; background:#EDF0F4; margin:0 6px; }
 .wrow { font-size:13.5px; line-height:19px; color:var(--blue); padding:0 8px 6px 14px; white-space:pre-wrap; }
 .wrow.wait { color:#8A96A3; }
+.supnote { font-size:12.5px; line-height:17px; font-weight:bold; color:#6B7682; }
 .snrow { display:flex; align-items:center; gap:6px; width:100%; margin-top:6px; border:0; border-radius:8px; background:#fff; padding:7px 10px; font:inherit; font-size:15px; line-height:21px; color:var(--ink); text-align:left; }
 .snrow b { color:var(--navy); }
 .card.phlink { display:flex; align-items:center; gap:10px; width:100%; border:0; font:inherit; color:inherit; text-align:left; }
@@ -915,7 +916,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15n';
+var WEB_VERSION = '12/15o';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1211,11 +1212,17 @@ function effW(e) { return e && e.conf ? Object.assign({}, e, e.conf, { category:
    同一個工地、同一天，每人一票：開發者（日誌上點的）一票＋每個施工人員一票（同一個人填好幾筆算他最後填的那筆）。
    票最多的＝這天的天氣；平手：開發者那一票在裡面就照開發者，不然照最早填的。少數的人自己那筆不改。 */
 function wxOk(x) { return x.ok === true || (typeof x.ok === 'number' && x.ok !== 0) || (typeof x.ok === 'string' && !!x.ok.trim() && x.ok !== '0'); }
+/* SUP：確認用誰的（收件服務第 105 版，使用者 2026-12-15 草圖「按確認＝用他們的／沒確認＝用我的／他們那邊照原樣」）。開發者幫施工人員補的那一筆（代填），跟他自己傳的撞在一起（同一天、同一個工地、同一個人、同一個大項）：他自己那筆確認了＝用他的，代填那筆不算（e.sup；數量、累計、天氣、PDF 都跳過）；沒確認＝照舊算代填的。兩筆都留著；施工人員那邊收件服務不給 sup，看到的跟以前一樣。平常 sup 是收件服務算好給的；supMark 是畫面上合併以後先自己重算一次。收件服務 supMark_、App 的 WorkerSup.kt、電腦 drive_pc.ps1 同一套，四邊要一樣。 */
+var SUP_LABEL = '不算（已用他自己填的）';
+function supKey(e) { var c = e.conf; return [e.date, e.site, e.name, canonCat((c && typeof c === 'object' && c.category) || e.category || '')].join('\n'); }
+function supMark(list) { var own = {}; (list || []).forEach(function (e) { if (e && !e.proxy && e.status !== '已刪除' && wxOk(e)) own[supKey(e)] = 1; }); (list || []).forEach(function (e) { if (e) e.sup = e.proxy && e.status !== '已刪除' && own[supKey(e)] ? 1 : 0; }); return list; }
+function supOn(e) { return !!e && (e.sup === true || Number(e.sup) > 0); }
+function supHtml(e, style) { return supOn(e) ? '<div class="supnote"' + (style ? ' style="' + style + '"' : '') + '>🚫 ' + SUP_LABEL + '</div>' : ''; }
 /** dev＝開發者這天點的天氣；ws＝這個工地這一天施工人員傳的（收件服務給的原樣，或 lpW 整理過的都可以）；all＝沒確認的也算（預設只算確認過的） */
 function wxVote(dev, ws, all) {
   var votes = [], last = {}, order = [];
   dev = String(dev || '').trim(); if (dev) votes.push([true, dev]);
-  (ws || []).filter(function (x) { return x && String(x.name || '').trim() !== '測試' && String(x.site || '').trim() !== UNFILED && (all || wxOk(x)); })
+  (ws || []).filter(function (x) { return x && String(x.name || '').trim() !== '測試' && String(x.site || '').trim() !== UNFILED && (all || wxOk(x)) && !supOn(x); })
     .map(function (x) { var c = x.conf; return { name: String(x.name || ''), wx: String((c && typeof c === 'object' && c.weather) || x.weather || '').trim(), created: String(x.created || '') }; })
     .filter(function (x) { return x.wx; })
     .sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; })
@@ -2407,6 +2414,7 @@ function entryRow(e) {
     '<div class="sub">' + esc(catHours(e.category, e.hours) + workHText(e.workH) + (e.proxy ? '｜管理者代填' : '')) + '</div>' + otHtml(e.otH) +
     // 管理者確認了沒（收件服務第 25 版，使用者 2026-11-12「全a可以」）
     (e.mine && S.s && Number(S.s.version) >= 25 ? '<div class="sub" style="font-weight:bold;color:' + (e.ok ? 'var(--green)' : '#8A96A3') + '">' + (e.ok ? '✓ 管理者確認了' : '等管理者確認') + '</div>' : '') +
+    supHtml(e) +   // 這筆代填不算了（收件服務第 105 版；施工人員那邊收不到 sup，不會出現）
     (e.site === UNFILED ? '<div class="sub" style="color:var(--warn);font-weight:bold">他打的工地：' + esc(e.siteText || '（沒打）') + '</div>' : '') +
     '<div>' + esc(e.text || '（沒寫內容）') + '</div>' + wmRowHtml(e) +
     (x.length ? '<div class="sub" style="color:var(--navy)">' + esc(x.join('｜')) + '</div>' : '') +
@@ -2421,12 +2429,13 @@ function entryRow(e) {
 function hasMerge() { return !!S.s && Number(S.s.version) >= 59; }
 function wmCanUse() { return isAdmin() && !S.asCode && hasMerge(); }
 /** 這一天、這個大項可以拿來合併的：改了等同意的先不算 */
-function wmCand(list, c) { return (list || []).filter(function (e) { return canonCat(effW(e).category) === c && e.reqStatus !== '待確認'; }); }
+function wmCand(list, c) { return (list || []).filter(function (e) { return canonCat(effW(e).category) === c && e.reqStatus !== '待確認' && !supOn(e); }); }   // sup＝不算的代填那筆，不拿來合併
 /** 「合併後寫成」先放哪一句：寫得最完整（最長）的 */
 function wmDefault(sel) { var best = ''; sel.forEach(function (e) { var t = String(effW(e).text || '').trim(); if (t && lpNorm(t).length > lpNorm(best).length) best = t; }); return best; }
 /** 日誌、PDF 上會跟這一筆排在同一行的其他人 */
 function wmMates(inCat, e) {
-  var g = lpGroup(inCat.map(function (x) { var y = effW(x); return { id: x.id, name: x.name, text: String(y.text || '') }; })).filter(function (g) { return g.ids.indexOf(e.id) >= 0; })[0];
+  if (supOn(e)) return [];   // 不算的代填那筆不會出現在日誌、PDF 上
+  var g = lpGroup(inCat.filter(function (x) { return !supOn(x); }).map(function (x) { var y = effW(x); return { id: x.id, name: x.name, text: String(y.text || '') }; })).filter(function (g) { return g.ids.indexOf(e.id) >= 0; })[0];
   return g ? g.names.filter(function (n) { return n !== e.name; }) : [];
 }
 /** 同一天、同一個大項的那幾筆 */
@@ -2727,7 +2736,7 @@ function renderEdit() {
 function renderView() {
   var e = S.view;
   var h = topBar(e.name + ' 的工作', 'work') + '<div class="wrap">';
-  if (e.proxy) h += '<div class="box"><b style="color:var(--warn)">管理者幫' + esc(e.name) + '填的</b>' + (e.reqStatus ? '<div style="font-weight:bold;color:' + reqColor(e.reqStatus) + '">' + esc(reqLabel(e.reqStatus)) + '</div>' : '') + '</div>';
+  if (e.proxy) h += '<div class="box"><b style="color:var(--warn)">管理者幫' + esc(e.name) + '填的</b>' + (supOn(e) ? '<div style="font-weight:bold;color:#6B7682">🚫 這筆不算了：' + esc(e.name) + '自己傳的那筆已經確認，日誌、數量、PDF、Excel 都用他的。這筆留著沒刪。</div>' : '') + (e.reqStatus ? '<div style="font-weight:bold;color:' + reqColor(e.reqStatus) + '">' + esc(reqLabel(e.reqStatus)) + '</div>' : '') + '</div>';
   h += '<div class="card"><div class="sub" style="font-size:15px">' + md(e.date) + '（' + dayName(e.date) + '）' + esc(e.site) + (e.siteText ? '（他打的：' + esc(e.siteText) + '）' : '') + '</div>' +
     '<div style="font-weight:bold;margin-top:4px">' + esc(catHours(e.category, e.hours) + workHText(e.workH)) + '</div>' + otHtml(e.otH, 15) + '<div style="font-size:19px;margin-top:4px;white-space:pre-wrap">' + esc(e.text || '（沒寫內容）') + '</div>' +
     (e.weather ? '<div style="color:var(--navy);margin-top:6px">天氣：' + esc(e.weather) + '</div>' : '') +
@@ -6159,7 +6168,8 @@ function renderLogsLead() {
         it.lines.map(function (l) { return '<div style="font-size:15px;line-height:21px">' + esc(l) + '</div>'; }).join('') + '</div>';
     }
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
-      h += '<div class="wrow">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + '</div>' + otHtml(w.otH);
+      // 不算的代填那筆（w.sup，收件服務第 105 版，使用者 2026-12-15）：灰色、註明
+      h += '<div class="wrow' + (supOn(w) ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + (supOn(w) ? '\n🚫 ' + SUP_LABEL : '') + '</div>' + otHtml(w.otH);
     });
     if (k < cats.length - 1) h += '<div class="lsep"></div>';
   });
@@ -6228,7 +6238,8 @@ function renderLogs() {
     var canW = isAdmin() && !S.asCode;
     // 還沒確認的（收件服務第 25 版）：灰色、寫「待確認」，不算進數量、累計
     var cv = S.s && Number(S.s.version) >= 25;
-    wl.forEach(function (e) { var wait = cv && !e.ok; h += '<div' + (canW ? ' class="wlog" data-act="logw" data-v="' + esc(e.id) + '"' : '') + ' style="font-size:14.5px;color:' + (wait ? '#8A96A3' : 'var(--blue)') + ';line-height:20px;margin-top:3px;white-space:pre-wrap">👷 ' + esc(e.name + (String(e.hours || '').trim() ? '（' + e.hours + '）' : '') + '：' + e.text) + (wait ? '（待確認）' : '') + (canW ? ' <b style="color:var(--orange)">✎</b>' : '') + '</div>' + otHtml(e.otH); });
+    // 不算的代填那筆（e.sup，收件服務第 105 版，使用者 2026-12-15）：灰色、下面註明「不算（已用他自己填的）」
+    wl.forEach(function (e) { var sup = supOn(e), wait = cv && !e.ok && !sup; h += '<div' + (canW ? ' class="wlog" data-act="logw" data-v="' + esc(e.id) + '"' : '') + ' style="font-size:14.5px;color:' + (wait || sup ? '#8A96A3' : 'var(--blue)') + ';line-height:20px;margin-top:3px;white-space:pre-wrap">👷 ' + esc(e.name + (String(e.hours || '').trim() ? '（' + e.hours + '）' : '') + '：' + e.text) + (wait ? '（待確認）' : '') + (canW ? ' <b style="color:var(--orange)">✎</b>' : '') + '</div>' + supHtml(e) + otHtml(e.otH); });
     var n = (log && log.photos ? log.photos.filter(function (p) { return p.category === c && p.driveId; }).length : 0) +
       ws.map(effW).reduce(function (a, e) { return a + (e.photos || []).filter(function (id) { return wPhotoCat(log, id, e) === c; }).length; }, 0);
     if (n) h += '<div style="font-size:13px;color:var(--warn);margin-top:3px">📷 ' + n + ' 張（在最下面）</div>';
@@ -10497,7 +10508,8 @@ ACT.wmgo = function () {
   m.busy = true; m.err = ''; renderModal();
   api('merge', { ids: ids, text: text }).then(function () {
     var me = S.s && S.s.name;
-    [(S.entries || []), ((S.log && S.log.workers) || [])].forEach(function (list) { list.forEach(function (e) { if (ids.indexOf(e.id) >= 0) wmApply(e, text, me); }); });
+    // 合併＝確認：他自己傳的確認了，同一個大項你幫他補的那筆就不算（supMark，收件服務第 105 版）
+    [(S.entries || []), ((S.log && S.log.workers) || [])].forEach(function (list) { list.forEach(function (e) { if (ids.indexOf(e.id) >= 0) wmApply(e, text, me); }); supMark(list); });
     closeModal(); render();
   }).catch(function (x) { m.busy = false; m.err = '合併沒有成功：' + ((x && x.error) || '網路有問題'); renderModal(); });
 };
@@ -11450,8 +11462,8 @@ function renderDlog() {
     if (wv.length) sum = ['📌' + wv.join('、') + ' 等會計資料', sum].filter(Boolean).join(' ・ ');
     h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false);
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
-      var wait = cv && !w.ok;
-      h += '<div class="wrow' + (wait ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + '</div>';
+      var sup = supOn(w), wait = cv && !w.ok && !sup;   // sup＝不算的代填那筆（收件服務第 105 版）
+      h += '<div class="wrow' + (wait || sup ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + '</div>';
     });
     if (i < cats.length - 1) h += '<div class="lsep"></div>';
   });
@@ -12202,7 +12214,7 @@ function lpW(x) {
   var ok = x.ok === true || (typeof x.ok === 'number' && x.ok !== 0) || (typeof x.ok === 'string' && x.ok.trim() && x.ok !== '0');
   var e = { id: x.id, date: x.date, site: x.site, name: String(x.name || ''), category: canonCat(x.category || ''), hours: String(x.hours || ''), text: String(x.text || ''),
     photos: x.files || x.photos || [], receipts: x.receipts || [], receiptLocs: x.receiptLocs || {}, receiptKinds: x.receiptKinds || {}, weather: String(x.weather || ''),
-    materials: lpMats(x.materials), otH: String(x.otH || ''), ok: !!ok, created: String(x.created || ''), modified: String(x.modified || '') };
+    materials: lpMats(x.materials), otH: String(x.otH || ''), ok: !!ok, sup: supOn(x), created: String(x.created || ''), modified: String(x.modified || '') };
   var c = x.conf;   // 管理者確認時改的那一份（WEntry.eff）
   if (c && typeof c === 'object') { e.category = canonCat(c.category || '') || e.category; e.hours = String(c.hours || '') || e.hours; e.otH = String(c.otH || ''); e.text = String(c.text || ''); e.weather = String(c.weather || '') || e.weather; e.materials = lpMats(c.materials); }
   return e;
@@ -12248,7 +12260,7 @@ function lpBook(logs, byDay, cats, confirmedOnly) {
   var rows = {}, ot = {};
   var dates = uniq(Object.keys(logs).concat(Object.keys(byDay))).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
   dates.forEach(function (d) {
-    var log = logs[d] || { items: [] }, ws = (byDay[d] || []).filter(function (w) { return !confirmedOnly || w.ok; });
+    var log = logs[d] || { items: [] }, ws = (byDay[d] || []).filter(function (w) { return (!confirmedOnly || w.ok) && !w.sup; });   // sup＝不算的代填那筆
     uniq(cats.concat((log.items || []).map(function (x) { return canonCat(x.category); }))).forEach(function (c) {
       var a = lpItem(log, c), cw = ws.filter(function (w) { return w.category === c; }), filled = lpFilled(a);
       if (!filled && !cw.length) return;
@@ -12273,7 +12285,7 @@ function lpBook(logs, byDay, cats, confirmedOnly) {
 }
 /** LogPdf.build：一天的日誌＋施工人員 → PDF 的內容。photo(ph)／wphoto(fid) 回傳 Promise(Blob) */
 function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, photo, wphoto) {
-  var ws = dayWs.filter(function (w) { return !confirmedOnly || w.ok; }), lineOf = {};
+  var ws = dayWs.filter(function (w) { return (!confirmedOnly || w.ok) && !w.sup; }), lineOf = {};   // sup＝不算的代填那筆
   var rows = cats.map(function (cat) {
     var a = lpItem(log, cat), cw = ws.filter(function (w) { return w.category === cat; });
     var vendor = '', unit = '', qty = '', lines = [];
