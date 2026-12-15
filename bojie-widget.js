@@ -34,12 +34,17 @@
 // 12/01（使用者 2026-12-01「記得小工具也都要改」「開始做」）：小工具也可以換成新版的樣子（跟 App、網頁一樣：選的顏色、米色／淺灰／白底）。
 //   清單最下面「🎨 小工具外觀」選；用全螢幕打開柏捷工地、在「我的」換了外觀，關掉以後小工具也跟著換。沒選過＝經典（原本的白底藍綠）。
 // 12/01b（使用者看了對照圖選 B）：選新版外觀時，小工具也換成新版的樣子——大的月份、白色圓角卡片、這週行程一天一段＋前面一條工地的顏色、待辦工地名字放前面（跟 Android 一樣）。
-const VER = '12/01b';
+// 12/15a（使用者「那幫我做一個代碼綁一支手機」，收件服務第 100 版）：施工人員的代碼綁在第一次登入的那個手機編號。
+// 小工具跟網頁版要用同一個編號：網頁版 12/15f 的「複製安裝程式」會把那一頁的編號放進鑰匙圈（bojie.widget.device）；
+// 全螢幕、用 Safari 打開都把這個編號交給那一頁（Safari：網址 # 後面的 dv，不會送到網站）；收件服務說編號不對（BIND）→ 畫面寫「要重新安裝一次」。
+const VER = '12/15a';
 const API = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
 const WEB = 'https://a0923337553-ai.github.io/bojie-site/';
 const SELF = WEB + 'bojie-widget.js';
 // 點小工具打開的網址（?from=widget：網頁版的登入頁看到這個會說「這裡是 Safari，輸入一次代碼」，不叫他再加入主畫面）
 const OPEN = WEB + '?from=widget';
+// 12/15a：用 Safari 打開時帶著這個小工具的手機編號（放在 # 後面）→ Safari 那一頁跟小工具同一個編號
+function openUrl(base) { let d = ''; try { d = device(); } catch (e) { } return (base || OPEN) + (d ? '#dv=' + d : ''); }
 // 在 Scriptable 裡面全螢幕打開的網址（?from=sapp：網頁版看到這個、又有記住的代碼，就自己進去，不用按「登入」）
 const FULL = WEB + '?from=sapp';
 const ORIGIN = 'https://a0923337553-ai.github.io';
@@ -168,6 +173,8 @@ async function getData(fresh) {
     // 代碼被停用、換掉：不要再一直送（打錯太多次這支手機會被鎖）
     if (e && e.error === 'CODE') { Keychain.remove(KC); writeCache(null); return { state: 'gone', msg: e.message || '' }; }
     if (e && e.error === 'LOCKED') return { state: 'locked', msg: e.message || '' };
+    // 12/15a：這個代碼綁在別的手機編號（收件服務第 100 版）：上一次的資料不要再顯示，寫要重新安裝
+    if (e && e.error === 'BIND') { writeCache(null); return { state: 'bind', msg: e.message || '' }; }
     const c = readCache();
     if (c && c.f) return { state: 'old', at: c.at, f: c.f, msg: (e && e.message) || '' };
     return { state: 'err', msg: (e && (e.message || e.error)) || '連不上收件服務' };
@@ -569,8 +576,9 @@ function messageWidget(w, d, fam) {
   const msg = d.state === 'nocode' ? '還沒設定代碼\n點一下這裡設定'
     : d.state === 'gone' ? '代碼不能用了（停用或換了）\n點一下重新設定'
       : d.state === 'locked' ? (d.msg || '這支手機鎖住了，請找管理者')
-        : '連不上收件服務，等一下會再試\n' + (d.msg || '');
-  txt(w, msg, small ? 12 : 13, d.state === 'err' ? COL.muted : COL.hot, { lines: 5 });
+        : d.state === 'bind' ? (small ? '小工具要重新安裝一次\n（打開柏捷工地 → 小工具教學）' : (d.msg || '小工具要重新安裝一次：打開主畫面的「柏捷工地」→ 小工具（教學）→ 複製安裝程式'))
+          : '連不上收件服務，等一下會再試\n' + (d.msg || '');
+  txt(w, msg, small ? 12 : 13, d.state === 'err' ? COL.muted : COL.hot, { lines: d.state === 'bind' ? 7 : 5 });
   w.addSpacer();
 }
 
@@ -586,12 +594,12 @@ function buildWidget(d, fam, p) {
   // 其他 → 先回 Scriptable 照設定走（?tap=1，見 tapMain）：改了設定馬上有效，不用等小工具重畫
   const run = 'scriptable:///run/' + encodeURIComponent(Script.name());
   // 固定用 Safari 的：直接開網址最快（不用先跑這支程式）。改設定以後要等小工具重畫才會照新的
-  w.url = !f ? run : tapMode() === 'safari' ? OPEN : run + '?tap=1' + (kind ? '&show=' + kind : '');
+  w.url = !f ? run : tapMode() === 'safari' ? openUrl() : run + '?tap=1' + (kind ? '&show=' + kind : '');
   FAM = fam;
 
   // 鎖定畫面
   if (fam.indexOf('accessory') === 0) {
-    if (!f) { txt(w, d.state === 'nocode' || d.state === 'gone' ? '柏捷工地：要設定代碼' : '柏捷工地：連不上', 12, null, { lines: 2 }); return w; }
+    if (!f) { txt(w, d.state === 'nocode' || d.state === 'gone' ? '柏捷工地：要設定代碼' : d.state === 'bind' ? '柏捷工地：小工具要重新安裝' : '柏捷工地：連不上', 12, null, { lines: 2 }); return w; }
     const list = remRows(f);
     const n = (f.reminders || []).length;
     if (fam === 'accessoryInline') { txt(w, '⏰ ' + (n && !stale(f) ? list[0].t : '今天沒有提醒'), 12); return w; }
@@ -828,7 +836,7 @@ async function askTap() {
 function fullScript() {
   return '(function(){try{if(location.origin!==' + JSON.stringify(ORIGIN) + ')return "x";' +
     'var c=' + JSON.stringify(kget(KC)) + ',d=' + JSON.stringify(device()) + ',L=localStorage,had=L.getItem("bojie.code")||"";' +
-    'if(!L.getItem("bojie.device"))L.setItem("bojie.device",d);' +
+    'if(L.getItem("bojie.device")!==d)L.setItem("bojie.device",d);' +   // 12/15a：一律跟小工具同一個手機編號（代碼綁一支手機）
     'if(had===c)return "ok";' +
     '["sess","feed","here","fc","seen"].forEach(function(k){L.removeItem("bojie."+k)});' +
     'L.setItem("bojie.code",c);return "set"}catch(e){return "err"}})()';
@@ -863,7 +871,7 @@ async function openFull() {
     } catch (e) { }
   } catch (e) {
     await say('全螢幕打不開', ((e && e.message) || String(e)) + '\n\n改用 Safari 打開。');
-    Safari.open(OPEN);
+    Safari.open(openUrl());
   }
 }
 /** 點小工具進來的（scriptable:///run/…?tap=1）：照設定打開 Safari／全螢幕／清單 */
@@ -872,7 +880,7 @@ async function tapMain(show) {
   let mode = tapMode();
   if (mode === 'ask') mode = await askTap();
   if (!mode) return;
-  if (mode === 'safari') { Safari.open(OPEN); return; }
+  if (mode === 'safari') { Safari.open(openUrl()); return; }
   if (mode === 'full') return openFull();
   return appMain(show);
 }
@@ -939,7 +947,7 @@ async function appMain(show) {
         log: () => {
           if (!isDev(f)) return;
           head('📋 今天的日誌', '點一下打開網頁版');
-          logRows(f).forEach(r => line(r.t, r.k === 1 ? COL.hot : r.k === 4 ? COL.green : COL.muted, '', () => Safari.open(WEB)));
+          logRows(f).forEach(r => line(r.t, r.k === 1 ? COL.hot : r.k === 4 ? COL.green : COL.muted, '', () => Safari.open(openUrl(WEB))));
         },
       };
       const order = show === 'news' ? ['news', 'rem', 'log', 'cal', 'todo'] : show === 'cal' ? ['cal', 'todo', 'rem', 'log', 'news']
@@ -951,7 +959,7 @@ async function appMain(show) {
     line('🎨 小工具外觀', COL.teal, '現在：' + skinName(), async () => { if (await pickSkin()) { skinApply(); await say('換好了', '回到桌面，小工具下一次重畫就會換（等一下或點一下小工具）。'); fill(); t.reload(); } });
     line('👆 點小工具要打開什麼', COL.teal, '現在：' + TAP_NAME[tapMode()].replace(/^\S+\s/, '') + (kget(KT) ? '' : '（預設）'), async () => { if (await pickTap(true)) { fill(); t.reload(); } });
     line('📱 全螢幕打開柏捷工地', COL.teal, '在這裡面直接開，不用再輸入代碼', async () => { await openFull(); });
-    line('🌐 打開柏捷工地網頁版', COL.teal, '用 Safari 打開；第一次要在 Safari 輸入一次代碼', () => Safari.open(WEB));
+    line('🌐 打開柏捷工地網頁版', COL.teal, '用 Safari 打開；第一次要在 Safari 輸入一次代碼', () => Safari.open(openUrl(WEB)));
     line('👁 看小工具的樣子（小）', COL.teal, '', async () => { await buildWidget(d, 'small', '').presentSmall(); });
     line('👁 看小工具的樣子（中）', COL.teal, '', async () => { await buildWidget(d, 'medium', '').presentMedium(); });
     line('👁 看小工具的樣子（大）', COL.teal, '', async () => { await buildWidget(d, 'large', '').presentLarge(); });
