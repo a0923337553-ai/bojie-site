@@ -915,7 +915,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15l';
+var WEB_VERSION = '12/15m';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2338,7 +2338,7 @@ function weekWeather(fc, swx) {
 // 使用者 2026-12-15「如果首頁我想顯示所有工地的天氣呢」「選a」「然後點擊進去」「可以看到每個工地的這周詳細天氣」
 // 「然後每個工地的天氣都要有地區顯示比如品基在三義」：首頁一個工地一行（今天的天氣＋那個工地在哪個縣市鄉鎮），
 // 點了看那個工地這一週（一天一列：白天｜晚上，天氣、溫度、降雨機率、風）。只列在建工程；
-// 工地的位置是開發者在 App 的工地頁設的（人在工地按一次），還沒設的寫「還沒設位置」。App 的 SitesWxCard 同一套。
+// 工地的位置是開發者在 App 設的（12/15m：選縣市、鄉鎮，App 0.9.234；或人在工地按一次），還沒設的寫「還沒設位置」。App 的 SitesWxList 同一套。
 /** 要問哪些工地：在建的（最多 60 個） */
 function swxAsk() { return feedSites().filter(function (x) { return !x.done && x.name && x.name !== UNFILED; }).map(function (x) { return x.name; }).slice(0, 60); }
 /** 首頁要列的：照我的工地順序；有位置的排前面、還沒設位置的排後面 */
@@ -2367,7 +2367,7 @@ function swxRow(x) {
 /** 一行一行的那一串（經典、新版共用）；一個工地都還沒設位置就多一句怎麼設 */
 function swxRows(a) {
   var none = !a.some(function (x) { return x.set; });
-  return '<div class="swxl">' + (none ? '<div class="swxnote">工地都還沒設位置：開發者人在工地時，在 App 那個工地的頁面按一次「📍 人在工地時按這裡…」，這裡就有那個工地的天氣。</div>' : '') +
+  return '<div class="swxl">' + (none ? '<div class="swxnote">工地都還沒設位置：開發者在 App 設好工地的位置（選縣市、鄉鎮），這裡就有那個工地的天氣。</div>' : '') +
     a.map(swxRow).join('') + '</div>';
 }
 /** 白天／晚上那半格；all＝這一天只有一整天的預報（縣市的），佔兩格 */
@@ -2383,7 +2383,7 @@ function swxModal(m) {
   ((S.swx && S.swx.sites) || []).forEach(function (s) { if (s && s.site === m.site) x = s; });
   var close = '<div class="btns"><button data-act="mclose">關閉</button></div>';
   if (!x || !x.set) return '<h3>📍 ' + esc(m.site) + '　還沒設位置</h3>' +
-    '<div style="font-size:15.5px;line-height:1.65">這個工地還沒設位置，所以沒有天氣。<br>開發者人在這個工地時，在 App 這個工地的頁面按一次「📍 人在工地時按這裡，用現在位置當工地位置」，之後這裡就有今天和這一週的天氣。</div>' + close;
+    '<div style="font-size:15.5px;line-height:1.65">這個工地還沒設位置，所以沒有天氣。<br>開發者在 App 設好這個工地的位置（選縣市、鄉鎮，或人在工地時按一次「用現在位置」），之後這裡就有今天和這一週的天氣。</div>' + close;
   var place = swxPlace(x), t = todayYmd();
   var h = '<h3 style="margin-bottom:2px">🗓️ ' + esc(x.site) + '</h3><div class="sub" style="margin-bottom:8px;font-size:13.5px">' +
     esc((place ? '📍 ' + place + '　' : '') + '這週天氣・中央氣象署' + (x.town ? '' : '（整個縣市的預報）')) + '</div>';
