@@ -226,6 +226,40 @@ textarea { min-height:76px; resize:vertical; }
 .days { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-top:8px; }
 .day { min-width:74px; border-radius:12px; background:#F4F8F9; padding:8px 4px; text-align:center; flex:none; }
 .day.rain { background:#E6F0FB; }
+/* 各工地今天天氣（12/15j）：一個工地一行，經典、新版共用；點了看那個工地這一週（.swd＝一天一列：日期｜白天｜晚上） */
+.swxl { max-height:372px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:4px; }
+.nscard .swxl { margin-top:0; }
+.swxr { display:flex; align-items:center; width:100%; min-height:52px; padding:6px 2px; margin:0; border:0; border-top:1px solid #EEF1F5; border-radius:0; background:none; text-align:left; color:#18222E; font-size:15px; font-weight:normal; }
+.swxr:first-child { border-top:0; }
+.nscard .swxr { padding:6px 12px; }
+.swxr .ic { flex:none; width:32px; font-size:23px; line-height:1; text-align:center; margin-right:9px; }
+.swxr .nm { flex:1; min-width:0; }
+.swxr .nm b { display:block; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.swxr .nm small { display:block; font-size:12.5px; color:#7A8492; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+.swxr .sw { flex:none; text-align:right; margin-left:8px; font-size:13.5px; white-space:nowrap; }
+.swxr .sw small { display:block; font-size:12.5px; color:#7A8492; margin-top:1px; }
+.swxr .sw u { text-decoration:none; margin-left:7px; }
+.swxr .sw u.rain { color:var(--blue); font-weight:bold; }
+.swxr .no { flex:none; font-size:13px; color:#7A8492; margin-left:8px; white-space:nowrap; }
+.swxr .go { flex:none; font-size:19px; color:#C3C9D2; margin-left:6px; }
+.swxnote { font-size:12.5px; color:#7A8492; line-height:1.45; padding:7px 2px 0; border-top:1px solid #EEF1F5; }
+.nscard .swxnote { padding:7px 12px 9px; }
+.swd { display:grid; grid-template-columns:52px minmax(0,1fr) minmax(0,1fr); gap:6px; padding:7px 0; border-top:1px solid #EEF1F5; align-items:stretch; }
+.swd.head { border-top:0; padding:2px 0 4px; font-size:12.5px; color:#7A8492; text-align:center; }
+.swd .dt { display:flex; flex-direction:column; justify-content:center; text-align:center; }
+.swd .dt b { font-size:14.5px; }
+.swd .dt small { font-size:12px; color:#7A8492; }
+.swd .dt em { font-style:normal; font-size:11.5px; font-weight:bold; color:var(--teal); }
+.swd .hf { border-radius:12px; background:#F4F8F9; padding:6px 8px; min-width:0; font-size:13px; line-height:1.4; }
+.swd .hf.rain { background:#E6F0FB; }
+.swd .hf.none { background:none; color:#A9B3BF; display:flex; align-items:center; justify-content:center; }
+.swd .hf .w { display:flex; align-items:center; font-weight:bold; }
+.swd .hf .w i { font-style:normal; font-size:20px; line-height:1; margin-right:5px; flex:none; }
+.swd .hf .w span { min-width:0; overflow-wrap:anywhere; }
+.swd .hf .t u { text-decoration:none; margin-left:7px; color:#7A8492; }
+.swd .hf.rain .t u { color:var(--blue); font-weight:bold; }
+.swd .hf .wd { font-size:12px; color:#7A8492; }
+.swd .hf.all { grid-column:2 / 4; }
 /* 工地頁、清單 */
 .tile { display:flex; align-items:center; gap:14px; width:100%; background:#fff; border:0; border-radius:18px; padding:13px 14px; margin-bottom:10px; box-shadow:0 1px 3px rgba(24,59,86,.12); text-align:left; }
 .tile .em { width:50px; height:50px; border-radius:25px; display:flex; align-items:center; justify-content:center; font-size:24px; flex:none; }
@@ -867,7 +901,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15i';
+var WEB_VERSION = '12/15j';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1404,6 +1438,9 @@ function loadFeed(fresh) {
   if (isAdmin() && !S.asCode && (fresh || !S.adminAt || Date.now() - S.adminAt > 300000)) jobs.push(loadAdminAll());
   jobs.push(api('here', wq).then(function (h) { S.here = h; LS.setJSON('here', h); renderSoft(); }).catch(function () { }));
   jobs.push(api('forecast', wq).then(function (r) { S.fc = r; LS.setJSON('fc', r); renderSoft(); }).catch(function () { }));
+  // 各工地今天天氣（12/15j，收件服務第 102 版）：在建的工地一次問完（一個工地一行；點了看那個工地這一週）
+  var ws = Number(S.s.version) >= 102 ? swxAsk() : [];
+  if (ws.length) jobs.push(api('siteswx', { sites: ws }).then(function (r) { if (r && r.sites) { S.swx = r; LS.setJSON('swx', r); renderSoft(); } }).catch(function () { }));
   Promise.all(jobs).then(function () { S.feedBusy = false; renderSoft(); });
 }
 
@@ -1495,7 +1532,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -1835,7 +1872,8 @@ function renderHub() {
   var week = f && f.cal;
   // 手機一欄（照這個順序）；電腦兩欄，左右各自往下排（左：工地、提醒、天氣；右：這週行程、最新消息）
   var todos = off ? homeTodos() : null;
-  var cSite = '<div class="a-site">' + siteCard(sites, news) + '</div>';
+  // 各工地今天天氣（12/15j）：跟著工地那一張、放在今日提醒上面
+  var cSite = '<div class="a-site">' + siteCard(sites, news) + '</div>' + (swxList().length ? '<div class="a-swx">' + swxCard() + '</div>' : '');
   var cRem = '<div class="a-rem">' + (todos ? remTodoCard(todos) : scrollCard('⏰ 今日提醒', 168, remRows(), '', null, 'rem')) + (wnSees() ? wnCard(false) : '') + '</div>';
   var cWeek = week ? '<div class="a-week">' + weekCalCard(f.cal) + '</div>' : '';
   var cNews = '<div class="a-news">' + newsCard(news) + '</div>';
@@ -2248,6 +2286,75 @@ function weekWeather(fc) {
       (d.pop != null ? '<div style="font-size:12px;' + (rain ? 'color:var(--blue);font-weight:bold' : 'color:var(--muted)') + '">☔ ' + d.pop + '%</div>' : '') + '</div>';
   });
   return h + '</div></div>';
+}
+
+// ===================== 各工地今天天氣（12/15j，收件服務第 102 版） =====================
+// 使用者 2026-12-15「如果首頁我想顯示所有工地的天氣呢」「選a」「然後點擊進去」「可以看到每個工地的這周詳細天氣」
+// 「然後每個工地的天氣都要有地區顯示比如品基在三義」：首頁一個工地一行（今天的天氣＋那個工地在哪個縣市鄉鎮），
+// 點了看那個工地這一週（一天一列：白天｜晚上，天氣、溫度、降雨機率、風）。只列在建工程；
+// 工地的位置是開發者在 App 的工地頁設的（人在工地按一次），還沒設的寫「還沒設位置」。App 的 SitesWxCard 同一套。
+/** 要問哪些工地：在建的（最多 60 個） */
+function swxAsk() { return feedSites().filter(function (x) { return !x.done && x.name && x.name !== UNFILED; }).map(function (x) { return x.name; }).slice(0, 60); }
+/** 首頁要列的：照我的工地順序；有位置的排前面、還沒設位置的排後面 */
+function swxList() {
+  var r = S.swx, by = {};
+  if (!r || !r.sites || !r.sites.length) return [];
+  r.sites.forEach(function (x) { if (x && x.site) by[x.site] = x; });
+  var a = swxAsk().map(function (n) { return by[n]; }).filter(Boolean);
+  return a.filter(function (x) { return x.set; }).concat(a.filter(function (x) { return !x.set; }));
+}
+function swxPlace(x) { return (x.county || '') + (x.town || ''); }
+/** 今天那一天（存著的是前幾天問的也照日期找；都過期了＝沒有） */
+function swxDay(x) { var t = todayYmd(), d = (x && x.days) || []; for (var i = 0; i < d.length; i++) if (d[i].date >= t) return d[i]; return null; }
+function swxTemp(d) { return [d.min, d.max].filter(function (v) { return typeof v === 'number' && isFinite(v); }).map(Math.round).join('～'); }
+function swxRow(x) {
+  var h = '<button class="swxr" data-act="swxopen" data-v="' + esc(x.site) + '">';
+  if (!x.set) return h + '<span class="ic">📍</span><span class="nm"><b>' + esc(x.site) + '</b></span><span class="no">還沒設位置</span></button>';
+  var d = swxDay(x), place = swxPlace(x);
+  var nm = '<span class="nm"><b>' + esc(x.site) + '</b>' + (place ? '<small>' + esc(place) + '</small>' : '') + '</span>';
+  if (!d) return h + '<span class="ic">🌫️</span>' + nm + '<span class="no">讀不到天氣</span></button>';
+  var t = swxTemp(d), rain = (d.pop || 0) >= 50;
+  return h + '<span class="ic">' + weatherEmoji(d.wx) + '</span>' + nm +
+    '<span class="sw">' + esc((d.date !== todayYmd() ? md(d.date) + ' ' : '') + (d.wx || '')) + '<small>' + (t ? t + '°' : '') +
+    (d.pop != null ? '<u' + (rain ? ' class="rain"' : '') + '>☔ ' + d.pop + '%</u>' : '') + '</small></span><span class="go">›</span></button>';
+}
+/** 一行一行的那一串（經典、新版共用）；一個工地都還沒設位置就多一句怎麼設 */
+function swxRows(a) {
+  var none = !a.some(function (x) { return x.set; });
+  return '<div class="swxl">' + a.map(swxRow).join('') + '</div>' +
+    (none ? '<div class="swxnote">工地都還沒設位置：開發者人在工地時，在 App 那個工地的頁面按一次「📍 人在工地時按這裡…」，這裡就有那個工地的天氣。</div>' : '');
+}
+/** 經典首頁那一張（沒有資料＝不畫） */
+function swxCard() {
+  var a = swxList();
+  if (!a.length) return '';
+  return '<div class="card"><div class="row"><span class="ttl grow">🌤️ 各工地今天天氣</span><span class="sub" style="font-size:12px">點工地看這一週</span></div>' + swxRows(a) + '</div>';
+}
+/** 白天／晚上那半格；all＝這一天只有一整天的預報（縣市的），佔兩格 */
+function swxHalf(p, all) {
+  if (!p || !(p.wx || swxTemp(p))) return '<div class="hf none">—</div>';
+  var rain = (p.pop || 0) >= 50, t = swxTemp(p), wind = [p.wd || '', p.bf ? p.bf + ' 級' : ''].filter(Boolean).join(' ');
+  return '<div class="hf' + (rain ? ' rain' : '') + (all ? ' all' : '') + '"><div class="w"><i>' + weatherEmoji(p.wx) + '</i><span>' + esc(p.wx || '') + '</span></div>' +
+    '<div class="t">' + (t ? t + '°' : '') + (p.pop != null ? '<u>☔ ' + p.pop + '%</u>' : '') + '</div>' + (wind ? '<div class="wd">🍃 ' + esc(wind) + '</div>' : '') + '</div>';
+}
+/** 點一個工地：那個工地這一週（今天起） */
+function swxModal(m) {
+  var x = null;
+  ((S.swx && S.swx.sites) || []).forEach(function (s) { if (s && s.site === m.site) x = s; });
+  var close = '<div class="btns"><button data-act="mclose">關閉</button></div>';
+  if (!x || !x.set) return '<h3>📍 ' + esc(m.site) + '　還沒設位置</h3>' +
+    '<div style="font-size:15.5px;line-height:1.65">這個工地還沒設位置，所以沒有天氣。<br>開發者人在這個工地時，在 App 這個工地的頁面按一次「📍 人在工地時按這裡，用現在位置當工地位置」，之後這裡就有今天和這一週的天氣。</div>' + close;
+  var place = swxPlace(x), t = todayYmd();
+  var h = '<h3 style="margin-bottom:2px">🗓️ ' + esc(x.site) + '</h3><div class="sub" style="margin-bottom:8px;font-size:13.5px">' +
+    esc((place ? '📍 ' + place + '　' : '') + '這週天氣・中央氣象署' + (x.town ? '' : '（整個縣市的預報）')) + '</div>';
+  var days = (x.days || []).filter(function (d) { return d.date >= t; });
+  if (!days.length) return h + '<div style="font-size:15.5px;line-height:1.65">讀不到這個工地的天氣，回首頁按「⟳ 更新」再試一次。</div>' + close;
+  h += '<div class="swd head"><span></span><span>☀️ 白天</span><span>🌙 晚上</span></div>';
+  days.forEach(function (d) {
+    h += '<div class="swd"><div class="dt">' + (d.date === t ? '<em>今天</em>' : '') + '<b>' + weekday(d.date) + '</b><small>' + md(d.date) + '</small></div>' +
+      (d.day || d.night ? swxHalf(d.day) + swxHalf(d.night) : swxHalf(d, true)) + '</div>';
+  });
+  return h + close;
 }
 
 // ===================== 我的工作（施工人員傳的；原本的畫面） =====================
@@ -6613,7 +6720,7 @@ function go(r) {
 function codeGone(msg) {
   // 開發者用 Google 登入的：切換成別人測試時那個人的代碼不能用了 → 回到開發者；這台記的代碼不動
   if (S.gMode) { if (S.asCode) ACT.asend(); else gsGone(msg); return; }
-  LS.set('code', ''); LS.set('feed', ''); LS.set('here', ''); LS.set('fc', ''); LS.set('seen', ''); LS.set('sess', '');
+  LS.set('code', ''); LS.set('feed', ''); LS.set('here', ''); LS.set('fc', ''); LS.set('swx', ''); LS.set('seen', ''); LS.set('sess', '');
   LOGCACHE = {};
   S.saved = ''; S.code = ''; S.s = null; S.entries = []; S.codeInput = ''; S.feed = null; S.office = null; S.route = 'login'; S.modal = null; renderModal();
   S.err = msg || '這支手機記的代碼已經不能用（管理者換了代碼或停用），請輸入新的代碼。'; render();
@@ -7876,7 +7983,7 @@ var ACT = {
     var sess = S.saved ? LS.getJSON('sess') : null;
     if (sess && sess.today && Number(sess.version) >= 7) {
       S.s = sess; S.site = LS.get('site'); pickSite(sess);
-      loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc');
+      loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
       go('hub'); loadFeed(false);
       api('login').then(function (s) { if (S.code !== c) return; S.s = s; LS.setJSON('sess', s); pickSite(s); renderSoft(); })
         .catch(function (e) { if (e && e.error === 'CODE') codeGone(); });
@@ -7886,7 +7993,7 @@ var ACT = {
     api('login').then(function (s) {
       S.busy = false; S.s = s; S.saved = c; LS.set('code', c); LS.setJSON('sess', s); S.site = LS.get('site'); pickSite(s);
       if (hasFeed()) {
-        loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc');
+        loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
         go('hub'); loadFeed(false);
       } else openWork(null);
     }).catch(function (e) {
@@ -7927,6 +8034,8 @@ var ACT = {
       if (S.here && S.hereHint && !storedGeo()) alert(S.hereHint.replace(/^📍\s*/, '').replace(/，再點這裡$/, '') + (S.here.via === 'site' ? '\n\n現在顯示的是工地那邊的天氣。' : ''));
     });
   },
+  // 各工地今天天氣（12/15j）：點一個工地看那個工地這一週
+  swxopen: function (v) { S.modal = { type: 'swx', site: v }; renderModal(); },
   siteopen: function () { S.siteOpen = !S.siteOpen; S.siteDoneTab = null; render(); },
   sitetab: function (v) { S.siteDoneTab = v === '1'; render(); },   // 12/01f：在建工程｜已完工
   enter: function (v) {
@@ -9978,7 +10087,7 @@ function gsEnter(fast) {
   var sess = fast ? LS.getJSON('gsess') : null;
   if (sess && sess.today && sess.owner) {
     S.s = sess; S.site = LS.get('site'); pickSite(sess);
-    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc');
+    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
     go('hub'); loadFeed(false); dPrefetch();   // 先跟收件服務拿雲端鑰匙（點施工日誌就不用跳 Google 小視窗）
     api('login').then(function (s) { if (S.asCode || !S.gMode) return; S.s = s; LS.setJSON('gsess', s); pickSite(s); renderSoft(); }).catch(function (e) { failMsg(e); });
     return;
@@ -9986,7 +10095,7 @@ function gsEnter(fast) {
   S.busy = true; render();
   api('login').then(function (s) {
     S.busy = false; S.s = s; LS.setJSON('gsess', s); S.site = LS.get('site'); pickSite(s);
-    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc');
+    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
     go('hub'); loadFeed(true); dPrefetch();
   }).catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; S.gMode = false; S.route = 'login'; render(); } });
 }
@@ -10006,7 +10115,7 @@ ACT.gouthere = function () {
   if (!confirm('這台登出 Google（開發者）？\n\n這台的 Google 登入、Google 雲端的權限、記住的代碼都會清掉，回到登入畫面。之後要再用 Google 登入（或輸入代碼）。\n其他 iPad、電腦不受影響。')) return;
   try { if (DTOK.token && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(DTOK.token, function () { }); } catch (e) { }
   DTOK.token = ''; DTOK.exp = 0; try { sessionStorage.removeItem('bojie.dtok'); localStorage.removeItem('bojie.dtok'); } catch (e) { }
-  ['gs', 'gsess', 'code', 'sess', 'feed', 'here', 'fc', 'seen'].forEach(function (k) { LS.set(k, ''); });
+  ['gs', 'gsess', 'code', 'sess', 'feed', 'here', 'fc', 'swx', 'seen'].forEach(function (k) { LS.set(k, ''); });
   location.replace(location.pathname + location.search);   // 重新打開：記憶體裡的資料一起清掉
 };
 ACT.gout = function () {
@@ -12892,6 +13001,9 @@ function nsHome() {
   // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
   var wide = mq(900);
   var remH = nsSec('今日提醒') + '<div class="nscard fill">' + nsRemRows(wide) + '</div>';
+  // 各工地今天天氣（12/15j）：今日提醒的上面；一個工地一行，點了看那個工地這一週
+  var swxA = swxList();
+  if (swxA.length) remH = '<div class="nssec"><span>各工地今天天氣</span><em>點工地看這一週</em></div><div class="nscard">' + swxRows(swxA) + '</div>' + remH;
   var weekH = f && f.cal ? nsWeek(f.cal) : '';
   var newsH = '';
   if (news.length) newsH = nsSec('最新消息', fresh ? '新的 ' + fresh + ' 則 ›' : '全部 ›', 'nsnews', fresh ? 'var(--red)' : '#7A8492') + '<div class="nscard fill">' + news.slice(0, 3).map(function (n) {
