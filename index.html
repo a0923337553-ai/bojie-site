@@ -610,6 +610,7 @@ body.ns { background:var(--nsBg); }
 .nsrow:first-child { border-top:0; }
 .nsrow .nsico { flex:none; width:30px; height:30px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-right:11px; }
 .nsrow .tx { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nsrow.wrap .tx { white-space:normal; overflow:visible; line-height:1.35; padding:3px 0; overflow-wrap:anywhere; }
 .nsrow.hot .tx { color:#D9541E; font-weight:bold; }
 .nsrow.new .tx { font-weight:bold; }
 .nsrow .val { flex:none; font-size:13.5px; color:#7A8492; margin-left:8px; white-space:nowrap; }
@@ -839,7 +840,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15b';
+var WEB_VERSION = '12/15c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -12531,7 +12532,8 @@ function nsRemRows(big) {
   if (!list.length) return big ? '<div class="nsbig"><b>👍</b>今天沒有要特別注意的事</div>' : '<div class="nsempty">今天沒有要特別注意的事 👍</div>';
   return list.slice(0, 5).map(function (r, i) {
     var ic = nsLead(r.text, r.kind === 'cal' ? '📅' : r.kind === 'notice' ? '📢' : '⏰'), click = r.site || r.kind === 'cal' || r.kind === 'notice';
-    return '<button class="nsrow' + (r.hot ? ' hot' : '') + '"' + (click ? ' data-act="rem" data-v="' + i + '"' : '') + '><span class="nsico" style="background:' + ic[2] + '">' + ic[0] + '</span>' +
+    // 字太長換行、整句看得到（12/15b；使用者 2026-12-15「這個字被截斷看不到後面」）
+    return '<button class="nsrow wrap' + (r.hot ? ' hot' : '') + '"' + (click ? ' data-act="rem" data-v="' + i + '"' : '') + '><span class="nsico" style="background:' + ic[2] + '">' + ic[0] + '</span>' +
       '<span class="tx">' + esc(ic[1]) + '</span>' + (click ? '<span class="nsgo">›</span>' : '') + '</button>';
   }).join('');
 }
