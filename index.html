@@ -867,7 +867,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15h';
+var WEB_VERSION = '12/15i';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1392,6 +1392,9 @@ function loadFeed(fresh) {
   S.feedBusy = true; S.feedStale = false; renderSoft();
   var g = storedGeo(), body = { fresh: !!fresh };
   if (g) { body.lat = g.lat; body.lon = g.lon; }
+  // 手機沒有位置（沒允許、沒開定位）：改用工地的位置問天氣（12/15i，收件服務第 101 版；使用者 2026-12-15「施工人員的app也要有天氣」
+  // 「那為何有人的沒有顯示」「上面寫iphone 抓不到位置」）：他現在看的工地 → 他的工地清單 → 有設位置的第一個工地
+  var wq = g ? { lat: g.lat, lon: g.lon } : { any: true, site: S.site === UNFILED ? '' : (S.site || ''), sites: ((S.s && S.s.sites) || []).slice(0, 60) };
   if (!g && !S.here) S.hereHint = S.hereHint || '📍 點這裡允許位置，顯示所在地今天的天氣和這週天氣';
   var jobs = [
     api('feed', body).then(function (f) { S.feed = f; S.feedErr = ''; LS.setJSON('feed', f); settleTodos(); renderSoft(); if (!isOffice()) loadMyTasks(); })
@@ -1399,10 +1402,8 @@ function loadFeed(fresh) {
   ];
   // 管理者：施工人員待處理的筆數（5 分鐘問一次就好）
   if (isAdmin() && !S.asCode && (fresh || !S.adminAt || Date.now() - S.adminAt > 300000)) jobs.push(loadAdminAll());
-  if (g) {
-    jobs.push(api('here', { lat: g.lat, lon: g.lon }).then(function (h) { S.here = h; LS.setJSON('here', h); renderSoft(); }).catch(function () { }));
-    jobs.push(api('forecast', { lat: g.lat, lon: g.lon }).then(function (r) { S.fc = r; LS.setJSON('fc', r); renderSoft(); }).catch(function () { }));
-  }
+  jobs.push(api('here', wq).then(function (h) { S.here = h; LS.setJSON('here', h); renderSoft(); }).catch(function () { }));
+  jobs.push(api('forecast', wq).then(function (r) { S.fc = r; LS.setJSON('fc', r); renderSoft(); }).catch(function () { }));
   Promise.all(jobs).then(function () { S.feedBusy = false; renderSoft(); });
 }
 
@@ -2235,8 +2236,10 @@ function newsRow(n) {
     '<div style="font-size:14.5px;line-height:20px;margin-top:2px;' + (n.isNew || n.kind === 'cal' ? 'font-weight:bold;' : '') + (n.tag === 'del' ? 'color:var(--muted);' : '') + '">' + esc(n.text) + '</div>' +
     (n.sub ? '<div class="nsub">' + esc(n.sub) + '</div>' : '') + (meta ? '<div class="sub" style="font-size:12px;margin-top:1px">' + esc(meta) + '</div>' : '') + '</div></div>';
 }
+/** 這週天氣右上角那行小字：哪裡的預報（手機沒有位置、改用工地位置的時候寫「工地位置」；收件服務第 101 版 via=site） */
+function fcFrom(fc) { return (fc.via === 'site' ? '工地位置・' : '') + (fc.county ? fc.county + '・' : '') + '中央氣象署'; }
 function weekWeather(fc) {
-  var h = '<div class="card"><div class="row"><span class="ttl grow">🗓️ 這週天氣</span><span class="sub" style="font-size:12px">' + esc(fc.county || '') + '・中央氣象署</span></div><div class="days">';
+  var h = '<div class="card"><div class="row"><span class="ttl grow">🗓️ 這週天氣</span><span class="sub" style="font-size:12px">' + esc(fcFrom(fc)) + '</span></div><div class="days">';
   fc.days.forEach(function (d) {
     var rain = (d.pop || 0) >= 50;
     var t = [d.min, d.max].filter(function (x) { return typeof x === 'number' && isFinite(x); }).map(Math.round).join('～');
@@ -7917,7 +7920,13 @@ var ACT = {
   sheetfolder: function (v) { S.sheetFolder = v; S.sheetFolderSite = S.site; render(); window.scrollTo(0, 0); },
   // 首頁
   sync: function () { loadFeed(true); },
-  here: function () { askGeo(function () { loadFeed(false); }); },
+  here: function () {
+    askGeo(function () {
+      loadFeed(false);
+      // 天氣已經顯示了（工地那邊的）：沒允許位置的說明沒有地方寫，直接跳出來（12/15i）
+      if (S.here && S.hereHint && !storedGeo()) alert(S.hereHint.replace(/^📍\s*/, '').replace(/，再點這裡$/, '') + (S.here.via === 'site' ? '\n\n現在顯示的是工地那邊的天氣。' : ''));
+    });
+  },
   siteopen: function () { S.siteOpen = !S.siteOpen; S.siteDoneTab = null; render(); },
   sitetab: function (v) { S.siteDoneTab = v === '1'; render(); },   // 12/01f：在建工程｜已完工
   enter: function (v) {
@@ -12862,7 +12871,7 @@ function nsWx(fc) {
     return '<div class="nswxd' + (rain ? ' rain' : '') + '"><b>' + weekday(d.date) + '</b><em>' + md(d.date) + '</em><i>' + weatherEmoji(d.wx) + '</i><strong>' + num(d.max) + '</strong><small>' + num(d.min) + '</small>' +
       (d.pop != null ? '<u>☔' + d.pop + '%</u>' : '') + '</div>';
   }).join('');
-  return '<div class="nssec"><span>這週天氣</span><em>' + esc((fc.county ? fc.county + '・' : '') + '中央氣象署') + '</em></div>' +
+  return '<div class="nssec"><span>這週天氣</span><em>' + esc(fcFrom(fc)) + '</em></div>' +
     '<div class="nscard fill nswx"><div class="row7" style="grid-template-columns:repeat(' + days.length + ', minmax(0, 1fr))">' + cells + '</div></div>';
 }
 function nsHome() {
