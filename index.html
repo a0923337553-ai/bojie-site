@@ -556,6 +556,13 @@ img[data-cap] { cursor:zoom-in; }
 .wrow { font-size:13.5px; line-height:19px; color:var(--blue); padding:0 8px 6px 14px; white-space:pre-wrap; }
 .wrow.wait { color:#8A96A3; }
 .supnote { font-size:12.5px; line-height:17px; font-weight:bold; color:#6B7682; }
+/* 取消確認（12/15p）：管理者打開施工人員那筆 → 「✓ 已確認」＋右邊「↩ 取消確認」；還沒確認的寫「待確認（還不算）」 */
+.unokrow { display:grid; grid-template-columns:1fr auto; column-gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:10px; background:#EAF6EE; }
+.unokrow b { grid-column:1; color:var(--green); font-size:16px; }
+.unokrow span { grid-column:1; font-size:13px; line-height:18px; color:var(--muted); }
+.unokrow .ghost { grid-column:2; grid-row:1 / span 2; width:auto; margin:0; padding:8px 14px; font-size:15px; white-space:nowrap; }
+.unokrow.wait { background:#F1F3F5; }
+.unokrow.wait b { color:#6B7682; }
 .snrow { display:flex; align-items:center; gap:6px; width:100%; margin-top:6px; border:0; border-radius:8px; background:#fff; padding:7px 10px; font:inherit; font-size:15px; line-height:21px; color:var(--ink); text-align:left; }
 .snrow b { color:var(--navy); }
 .card.phlink { display:flex; align-items:center; gap:10px; width:100%; border:0; font:inherit; color:inherit; text-align:left; }
@@ -916,7 +923,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15o';
+var WEB_VERSION = '12/15p';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -10531,7 +10538,11 @@ function adminEditBox(d) {
   } else if (d.id && o && o.name && o.name !== s.name) {
     h += '<div class="box" style="border-color:#2D9CDB;background:#EEF6FD"><b>' + esc(o.name) + ' 的工作</b>' + (o.proxy ? '（你幫他填的）' : '') +
       (!o.proxy && Number(s.version) >= 25 ? '<div style="margin-top:4px">他原本寫的：' + esc(canonCat(o.category) + '｜' + hoursLabel(o.hours) + workHText(o.workH) + (otLabel(o.otH) ? '｜' + otLabel(o.otH) : '') + '｜' + (o.text || '（沒寫內容）')) + '</div>' +
-        '<div class="sub">你改了存檔＝確認：只改你的日誌（數量、累計、PDF、Excel）；他寫的不會被改，他只會看到「✓ 已確認」。</div>' : '<div class="sub">管理者可以直接改、刪。</div>') + '</div>';
+        '<div class="sub">你改了存檔＝確認：只改你的日誌（數量、累計、PDF、Excel）；他寫的不會被改，他只會看到「✓ 已確認」。</div>' +
+        // 取消確認（12/15p，使用者 2026-12-15「A 加」：按錯確認時用）：已經確認的那筆才有；App 的 WorkerSup.canUnconfirm 同一個條件
+        (canUnok(o) ? '<div class="unokrow"><b>✓ 已確認</b><span>這筆算進日誌、數量、累計、PDF、Excel。</span><button class="ghost red" data-act="unok"' + (S.busy ? ' disabled' : '') + '>↩ 取消確認</button></div>' :
+          o.status !== '已刪除' ? '<div class="unokrow wait"><b>待確認（還不算）</b><span>按下面的存檔＝確認。</span></div>' : '') :
+        '<div class="sub">管理者可以直接改、刪。</div>') + '</div>';
   }
   if (d.id && d.pending && o && o.req) {
     h += '<div class="box"><b style="color:var(--warn)">' + esc(o.name) + ' 申請修改，等你決定</b><div style="white-space:pre-wrap;margin-top:4px;font-size:15px">' + esc(o.reqText || '') + '</div>' +
@@ -10552,6 +10563,17 @@ ACT.decide = function (v) {
   if (!confirm(v === '1' ? '同意他的修改？（照他改的換掉）' : '不同意？（維持你填的原本）')) return;
   S.busy = true; S.err = ''; render();
   api('decide', { id: d.id, ok: v === '1' }).then(function () { S.busy = false; S.feedStale = true; editDone(); })
+    .catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; render(); } });
+};
+/** 取消確認（12/15p，使用者 2026-12-15「A 加」）：按錯確認時用。這筆變回「待確認（還不算）」，內容、照片、你上次改的那一份都不動；
+ *  同一個大項有幫他補一筆的話，收件服務會改回算補的那筆（supMark_）。收件服務 confirm ok=false（第 25 版就有）。App：WorkerViewScreen 的「↩ 取消確認」 */
+function canUnok(o) { return !!o && wxOk(o) && !o.proxy && o.status !== '已刪除' && !!S.s && S.s.role === '管理者' && o.name !== S.s.name && Number(S.s.version) >= 25; }
+ACT.unok = function () {
+  var d = S.d, o = d && d.orig; if (!d || !d.id || !canUnok(o) || S.busy) return;
+  if (!confirm('取消確認？\n\n' + o.name + '這筆會變回「待確認（還不算）」：不算進數量、累計、天氣、PDF。\n\n・內容、照片都不會動；之後再確認就算回來。\n・同一個大項你有幫他補一筆的話，改回算你補的那一筆。\n・他手機上會從「✓ 管理者確認了」變回「等管理者確認」。' +
+    '\n\n（這個畫面上剛剛改、還沒存的不會存。）')) return;
+  S.busy = true; S.err = ''; render();
+  api('confirm', { ids: [d.id], ok: false }).then(function () { S.busy = false; S.feedStale = true; editDone(); })
     .catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; render(); } });
 };
 ACT.fileit = function () {
