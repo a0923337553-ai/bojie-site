@@ -227,14 +227,28 @@ textarea { min-height:76px; resize:vertical; }
 .day { min-width:74px; border-radius:12px; background:#F4F8F9; padding:8px 4px; text-align:center; flex:none; }
 .day.rain { background:#E6F0FB; }
 /* 各工地今天天氣（12/15j）：一個工地一行，經典、新版共用；點了看那個工地這一週（.swd＝一天一列：日期｜白天｜晚上） */
-.swxl { max-height:372px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:4px; }
-.nscard .swxl { margin-top:0; }
-.swxr { display:flex; align-items:center; width:100%; min-height:52px; padding:6px 2px; margin:0; border:0; border-top:1px solid #EEF1F5; border-radius:0; background:none; text-align:left; color:#18222E; font-size:15px; font-weight:normal; }
+/* 12/15l：工地天氣放進「這週天氣」那一格（兩顆按鈕切換）；框跟這週天氣一樣大（那一排天氣留著只佔位置），工地多就在框裡往下滑 */
+.swxl { max-height:150px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.wxbox { position:relative; }
+.wxbox.st > .days, .wxbox.st > .row7 { visibility:hidden; }
+.wxbox.st > .swxl { position:absolute; top:0; left:0; right:0; bottom:0; max-height:none; }
+.wxbox .days { padding-top:0; }
+.card .wxbox { margin-top:8px; }
+.wxsub { font-size:12px; color:var(--muted); margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nswx .nsseg { margin-bottom:10px; }
+.nswx .wxbox.st { margin:0 -10px -10px; }
+.nswx .wxbox.st > .row7 { margin:0 10px 10px; }
+.nswx .swxl { margin:0 -10px -10px; }
+.nswx .wxbox.st > .swxl { margin:0; }
+/* 12/15l：寬的螢幕「最新消息」框的下緣照舊對齊今日提醒，消息多就在框裡往下滑（不把那一排撐高：最少 3 則高） */
+.nscols.eq .nscard.fill.nsnewsbox { position:relative; min-height:138px; display:block; }
+.nscols.eq .nsnewsbox > .in { position:absolute; top:0; left:0; right:0; bottom:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.swxr { display:flex; align-items:center; width:100%; min-height:46px; padding:4px 2px; margin:0; border:0; border-top:1px solid #EEF1F5; border-radius:0; background:none; text-align:left; color:#18222E; font-size:15px; font-weight:normal; }
 .swxr:first-child { border-top:0; }
-.nscard .swxr { padding:6px 12px; }
+.nscard .swxr { padding:4px 12px; }
 .swxr .ic { flex:none; width:32px; font-size:23px; line-height:1; text-align:center; margin-right:9px; }
 .swxr .nm { flex:1; min-width:0; }
-.swxr .nm b { display:block; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.swxr .nm b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .swxr .nm small { display:block; font-size:12.5px; color:#7A8492; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
 .swxr .sw { flex:none; text-align:right; margin-left:8px; font-size:13.5px; white-space:nowrap; }
 .swxr .sw small { display:block; font-size:12.5px; color:#7A8492; margin-top:1px; }
@@ -242,8 +256,8 @@ textarea { min-height:76px; resize:vertical; }
 .swxr .sw u.rain { color:var(--blue); font-weight:bold; }
 .swxr .no { flex:none; font-size:13px; color:#7A8492; margin-left:8px; white-space:nowrap; }
 .swxr .go { flex:none; font-size:19px; color:#C3C9D2; margin-left:6px; }
-.swxnote { font-size:12.5px; color:#7A8492; line-height:1.45; padding:7px 2px 0; border-top:1px solid #EEF1F5; }
-.nscard .swxnote { padding:7px 12px 9px; }
+.swxnote { font-size:12.5px; color:#7A8492; line-height:1.45; padding:4px 2px 7px; }
+.nscard .swxnote { padding:4px 12px 7px; }
 .swd { display:grid; grid-template-columns:52px minmax(0,1fr) minmax(0,1fr); gap:6px; padding:7px 0; border-top:1px solid #EEF1F5; align-items:stretch; }
 .swd.head { border-top:0; padding:2px 0 4px; font-size:12.5px; color:#7A8492; text-align:center; }
 .swd .dt { display:flex; flex-direction:column; justify-content:center; text-align:center; }
@@ -901,7 +915,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15k';
+var WEB_VERSION = '12/15l';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1883,11 +1897,13 @@ function renderHub() {
   // 手機一欄（照這個順序）；電腦兩欄，左右各自往下排（左：工地、提醒、天氣；右：這週行程、最新消息）
   var todos = off ? homeTodos() : null;
   // 各工地今天天氣（12/15j）：跟著工地那一張、放在今日提醒上面
-  var cSite = '<div class="a-site">' + siteCard(sites, news) + '</div>' + (swxList().length ? '<div class="a-swx">' + swxCard() + '</div>' : '');
+  var cSite = '<div class="a-site">' + siteCard(sites, news) + '</div>';
   var cRem = '<div class="a-rem">' + (todos ? remTodoCard(todos) : scrollCard('⏰ 今日提醒', 168, remRows(), '', null, 'rem')) + (wnSees() ? wnCard(false) : '') + '</div>';
   var cWeek = week ? '<div class="a-week">' + weekCalCard(f.cal) + '</div>' : '';
   var cNews = '<div class="a-news">' + newsCard(news) + '</div>';
-  var cWx = S.fc && S.fc.days && S.fc.days.length ? '<div class="a-wx">' + weekWeather(S.fc) + '</div>' : '';
+  // 這週天氣｜工地天氣（12/15l：各工地那張大卡片搬進這一格的第二顆按鈕）
+  var wxH = weekWeather(S.fc && S.fc.days && S.fc.days.length ? S.fc : null, swxList());
+  var cWx = wxH ? '<div class="a-wx">' + wxH + '</div>' : '';
   // 👷 工作狀況（所有工地；開發者、老闆、主任，收件服務第 46 版）：放在天氣那欄
   // 讀不到的時候不要每畫一次首頁就再讀一次（2026-11-21 本機測試發現：讀不到 → 重畫 → 又讀，幾分鐘打了一千多次）：一分鐘最多自己再試一次
   // 💰 專案盈餘（11/30s，使用者 2026-11-30「老闆也要看得到專案盈餘」）：老闆、開發者；跟工作狀況放同一格（上面）
@@ -2286,8 +2302,28 @@ function newsRow(n) {
 }
 /** 這週天氣右上角那行小字：哪裡的預報（手機沒有位置、改用工地位置的時候寫「工地位置」；收件服務第 101 版 via=site） */
 function fcFrom(fc) { return (fc.via === 'site' ? '工地位置・' : '') + (fc.county ? fc.county + '・' : '') + '中央氣象署'; }
-function weekWeather(fc) {
-  var h = '<div class="card"><div class="row"><span class="ttl grow">🗓️ 這週天氣</span><span class="sub" style="font-size:12px">' + esc(fcFrom(fc)) + '</span></div><div class="days">';
+/** 這週天氣那一格現在是哪一頁（true＝工地天氣）：兩邊都有才看按的那一顆；只有一邊就畫那一邊。按哪一顆記在這台（LS wxtab），下次打開一樣 */
+function wxSitesTab(hasFc, hasSwx) {
+  if (!hasSwx) return false;
+  if (!hasFc) return true;
+  if (S.wxTab == null) S.wxTab = LS.get('wxtab') || '';
+  return S.wxTab === 'sites';
+}
+/**
+ * 這週天氣（一天一格，左右滑）。swx＝各工地今天天氣（swxList()；收件服務第 102 版）：有的話上面變成兩顆按鈕「這週天氣｜工地天氣」
+ * （12/15l；使用者 2026-12-15 Fold 截圖把各工地那張大卡片畫箭頭到這裡：「我在想各工地放在本周天氣裡面然後按鈕分成本周天氣跟工地天氣」
+ * 「這個做捲動的不要那麼大」）。工地天氣的框跟這週天氣一樣大，工地多就在框裡往下滑。fc＝null 只有工地天氣；都沒有回 ''。
+ */
+function weekWeather(fc, swx) {
+  swx = swx || [];
+  if (!fc && !swx.length) return '';
+  var both = !!fc && swx.length > 0, st = wxSitesTab(!!fc, swx.length > 0);
+  if (!fc) return '<div class="card"><div class="row"><span class="ttl grow">🌤️ 工地天氣</span><span class="sub" style="font-size:12px">點工地看這一週</span></div><div class="wxbox">' + swxRows(swx) + '</div></div>';
+  var h = '<div class="card">' + (both
+    ? '<div class="tabs"><button class="tab' + (st ? '' : ' on') + '" data-act="wxtab" data-v="">🗓️ 這週天氣</button><button class="tab' + (st ? ' on' : '') + '" data-act="wxtab" data-v="sites">🌤️ 工地天氣</button></div>' +
+      '<div class="wxsub">' + esc(st ? '點工地看那個工地這一週' : fcFrom(fc)) + '</div>'
+    : '<div class="row"><span class="ttl grow">🗓️ 這週天氣</span><span class="sub" style="font-size:12px">' + esc(fcFrom(fc)) + '</span></div>') +
+    '<div class="wxbox' + (st ? ' st' : '') + '"><div class="days">';
   fc.days.forEach(function (d) {
     var rain = (d.pop || 0) >= 50;
     var t = [d.min, d.max].filter(function (x) { return typeof x === 'number' && isFinite(x); }).map(Math.round).join('～');
@@ -2295,7 +2331,7 @@ function weekWeather(fc) {
       '<div style="font-size:24px;margin:2px 0">' + weatherEmoji(d.wx) + '</div><div style="font-size:12.5px">' + (t ? t + '°' : '') + '</div>' +
       (d.pop != null ? '<div style="font-size:12px;' + (rain ? 'color:var(--blue);font-weight:bold' : 'color:var(--muted)') + '">☔ ' + d.pop + '%</div>' : '') + '</div>';
   });
-  return h + '</div></div>';
+  return h + '</div>' + (st ? swxRows(swx) : '') + '</div></div>';
 }
 
 // ===================== 各工地今天天氣（12/15j，收件服務第 102 版） =====================
@@ -2331,14 +2367,8 @@ function swxRow(x) {
 /** 一行一行的那一串（經典、新版共用）；一個工地都還沒設位置就多一句怎麼設 */
 function swxRows(a) {
   var none = !a.some(function (x) { return x.set; });
-  return '<div class="swxl">' + a.map(swxRow).join('') + '</div>' +
-    (none ? '<div class="swxnote">工地都還沒設位置：開發者人在工地時，在 App 那個工地的頁面按一次「📍 人在工地時按這裡…」，這裡就有那個工地的天氣。</div>' : '');
-}
-/** 經典首頁那一張（沒有資料＝不畫） */
-function swxCard() {
-  var a = swxList();
-  if (!a.length) return '';
-  return '<div class="card"><div class="row"><span class="ttl grow">🌤️ 各工地今天天氣</span><span class="sub" style="font-size:12px">點工地看這一週</span></div>' + swxRows(a) + '</div>';
+  return '<div class="swxl">' + (none ? '<div class="swxnote">工地都還沒設位置：開發者人在工地時，在 App 那個工地的頁面按一次「📍 人在工地時按這裡…」，這裡就有那個工地的天氣。</div>' : '') +
+    a.map(swxRow).join('') + '</div>';
 }
 /** 白天／晚上那半格；all＝這一天只有一整天的預報（縣市的），佔兩格 */
 function swxHalf(p, all) {
@@ -8064,6 +8094,8 @@ var ACT = {
     if (r.site) { setSite(r.site); if (isOffice() && r.kind === 'pour') openOffice('pours'); else render(); }
   },
   hubtab: function (v) { S.hubTab = +v; render(); },
+  // 這週天氣｜工地天氣（12/15l）：按哪一顆記在這台
+  wxtab: function (v) { S.wxTab = v === 'sites' ? 'sites' : ''; LS.set('wxtab', S.wxTab); render(); },
   todosite: function (v) { S.todoSite = v; render(); },
   todoadd: function () { var st = S.todoSite || S.site; S.modal = { type: 'todoadd', site: st === UNFILED ? '' : st, text: '', busy: false, err: '' }; renderModal(); },
   // 施工人員首頁「注意／待處理」的「＋ 新增」：先選注意事項或待處理（12/15d）
@@ -12983,15 +13015,20 @@ function nsWeek(events) {
   return nsSec('這週行程', '行事曆 ›', 'calopen') + '<div class="nscard fill">' + (rows || '<div class="nsempty">這週沒有行程</div>') + '</div>';
 }
 /** 這週天氣（寬的螢幕才用：跟這週行程並排、上下對齊；半邊寬要放得下七天所以不左右滑。手機窄的照舊用經典那張 weekWeather） */
-function nsWx(fc) {
+function nsWx(fc, swx) {
+  swx = swx || [];
+  if (!fc) return swx.length ? '<div class="nssec"><span>工地天氣</span><em>點工地看這一週</em></div><div class="nscard fill">' + swxRows(swx) + '</div>' : '';
+  var both = swx.length > 0, st = wxSitesTab(true, both);
   var days = fc.days.slice(0, 7), num = function (x) { return typeof x === 'number' && isFinite(x) ? Math.round(x) + '°' : ''; };
   var cells = days.map(function (d) {
     var rain = (d.pop || 0) >= 50;
     return '<div class="nswxd' + (rain ? ' rain' : '') + '"><b>' + weekday(d.date) + '</b><em>' + md(d.date) + '</em><i>' + weatherEmoji(d.wx) + '</i><strong>' + num(d.max) + '</strong><small>' + num(d.min) + '</small>' +
       (d.pop != null ? '<u>☔' + d.pop + '%</u>' : '') + '</div>';
   }).join('');
-  return '<div class="nssec"><span>這週天氣</span><em>' + esc(fcFrom(fc)) + '</em></div>' +
-    '<div class="nscard fill nswx"><div class="row7" style="grid-template-columns:repeat(' + days.length + ', minmax(0, 1fr))">' + cells + '</div></div>';
+  // 12/15l：兩顆按鈕「這週天氣｜工地天氣」；工地天氣的框跟七天那一排一樣大、裡面往下滑
+  return '<div class="nssec"><span>' + (both ? '天氣' : '這週天氣') + '</span><em>' + esc(st ? '點工地看這一週' : fcFrom(fc)) + '</em></div>' +
+    '<div class="nscard fill nswx">' + (both ? '<div class="nsseg"><button class="' + (st ? '' : 'on') + '" data-act="wxtab" data-v="">這週天氣</button><button class="' + (st ? 'on' : '') + '" data-act="wxtab" data-v="sites">工地天氣</button></div>' : '') +
+    '<div class="wxbox' + (st ? ' st' : '') + '"><div class="row7" style="grid-template-columns:repeat(' + days.length + ', minmax(0, 1fr))">' + cells + '</div>' + (st ? swxRows(swx) : '') + '</div></div>';
 }
 function nsHome() {
   var f = S.feed, off = isOffice(), news = shownNews(), now = new Date(), w = S.here, sites = feedSites();
@@ -13011,30 +13048,31 @@ function nsHome() {
   // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
   var wide = mq(900);
   var remH = nsSec('今日提醒') + '<div class="nscard fill">' + nsRemRows(wide) + '</div>';
-  // 各工地今天天氣（12/15j）：今日提醒的上面；一個工地一行，點了看那個工地這一週
+  // 各工地今天天氣：12/15j 是今日提醒上面的一張大卡片；12/15l 搬進「這週天氣」那一格的第二顆按鈕（使用者 2026-12-15 Fold 截圖
+  // 「這個做捲動的不要那麼大」「我在想各工地放在本周天氣裡面然後按鈕分成本周天氣跟工地天氣」）
   var swxA = swxList();
-  if (swxA.length) remH = '<div class="nssec"><span>各工地今天天氣</span><em>點工地看這一週</em></div><div class="nscard">' + swxRows(swxA) + '</div>' + remH;
   var weekH = f && f.cal ? nsWeek(f.cal) : '';
   var newsH = '';
-  if (news.length) newsH = nsSec('最新消息', fresh ? '新的 ' + fresh + ' 則 ›' : '全部 ›', 'nsnews', fresh ? 'var(--red)' : '#7A8492') + '<div class="nscard fill">' + news.slice(0, 3).map(function (n) {
+  // 寬的螢幕：框的下緣照舊對齊今日提醒，消息多就在框裡往下滑看更多則（以前只列 3 則、下面空一塊；使用者 2026-12-15「最新消息也是」）
+  if (news.length) newsH = nsSec('最新消息', fresh ? '新的 ' + fresh + ' 則 ›' : '全部 ›', 'nsnews', fresh ? 'var(--red)' : '#7A8492') + '<div class="nscard fill' + (wide ? ' nsnewsbox"><div class="in' : '') + '">' + news.slice(0, wide ? 20 : 3).map(function (n) {
     var ic = NEWS_ICON[n.kind] || ['📱', '#1C5D99'];
     return '<button class="nsrow' + (n.isNew ? ' new' : '') + '" data-act="news" data-v="' + esc(n.key) + '"><span class="nsico" style="background:' + hexA(ic[1], 0.18) + '">' + ic[0] + '</span><span class="tx">' + esc(n.text) + '</span>' +
       '<span class="val">' + esc(String(timeWord(n.at) || '').replace(/^今天\s*/, '')) + '</span></button>';
-  }).join('') + '</div>';
+  }).join('') + (wide ? '</div>' : '') + '</div>';
   else if (!f) newsH = nsSec('最新消息') + '<div class="nscard"><div class="nsempty">' + (S.feedBusy ? '讀取中…' : '讀不到：到「我的」按「⟳ 更新」') + '</div></div>';
   // 寬的螢幕（電腦、iPad 橫的）：兩欄，跟 Fold 打開一樣（使用者 2026-12-02 Fold 截圖「今日提醒放大，這周行程放在這周天氣左邊（對齊）」）：
   //   上面一排：左＝三個數字、今日提醒（拉長到跟右邊同一條下緣）；右＝專案盈餘、最新消息
   //   下面一排：左＝這週行程；右＝這週天氣（上下都對齊）。施工人員沒有這週行程：天氣自己一整排
-  var hasFc = !!(S.fc && S.fc.days && S.fc.days.length);
+  var hasFc = !!(S.fc && S.fc.days && S.fc.days.length), hasWx = hasFc || swxA.length > 0;
   if (wide) {
     h += '<div class="nscols eq"><div>' + stats + remH + '</div><div>' + extra + newsH + '</div></div>';
     // 高度照右邊天氣那張；行程多就在框裡往下滑（使用者 2026-12-02「這周行程太多的話可以往下滑不要做太大的眶」）
-    if (weekH && hasFc) h += '<div class="nscols eq wk2"><div class="wkl"><div class="wkin">' + weekH + '</div></div><div>' + nsWx(S.fc) + '</div></div>';
-    else h += weekH + (hasFc ? nsWx(S.fc) : '');
+    if (weekH && hasWx) h += '<div class="nscols eq wk2"><div class="wkl"><div class="wkin">' + weekH + '</div></div><div>' + nsWx(hasFc ? S.fc : null, swxA) + '</div></div>';
+    else h += weekH + (hasWx ? nsWx(hasFc ? S.fc : null, swxA) : '');
   }
   else h += stats + (extra ? extra.replace('class="nscells one"', 'class="nscells one" style="margin-top:11px"') : '') + remH + weekH + newsH;
   // 最下面：這週天氣（手機窄的才在這裡）、工作狀況、叫電腦同步日誌（跟 App 一樣放在最新消息的下面）
-  var bottom = (!wide && hasFc ? weekWeather(S.fc) : '');
+  var bottom = (!wide && hasWx ? weekWeather(hasFc ? S.fc : null, swxA) : '');
   // 施工人員：這週天氣下面「注意／待處理」（12/15d；使用者 2026-12-15 圈這裡「新增注意/待處理事項功能」）
   if (wnSees()) bottom += '<div class="nsw0">' + wnCard(true) + '</div>';
   if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } bottom += staffCard(); }
