@@ -901,7 +901,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15j';
+var WEB_VERSION = '12/15k';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1438,10 +1438,20 @@ function loadFeed(fresh) {
   if (isAdmin() && !S.asCode && (fresh || !S.adminAt || Date.now() - S.adminAt > 300000)) jobs.push(loadAdminAll());
   jobs.push(api('here', wq).then(function (h) { S.here = h; LS.setJSON('here', h); renderSoft(); }).catch(function () { }));
   jobs.push(api('forecast', wq).then(function (r) { S.fc = r; LS.setJSON('fc', r); renderSoft(); }).catch(function () { }));
-  // 各工地今天天氣（12/15j，收件服務第 102 版）：在建的工地一次問完（一個工地一行；點了看那個工地這一週）
-  var ws = Number(S.s.version) >= 102 ? swxAsk() : [];
-  if (ws.length) jobs.push(api('siteswx', { sites: ws }).then(function (r) { if (r && r.sites) { S.swx = r; LS.setJSON('swx', r); renderSoft(); } }).catch(function () { }));
+  jobs.push(loadSwx(fresh));
   Promise.all(jobs).then(function () { S.feedBusy = false; renderSoft(); });
+}
+/** 各工地今天天氣（12/15j，收件服務第 102 版）：在建的工地一次問完（一個工地一行；點了看那個工地這一週）。
+ *  12/15k：首頁每分鐘自己更新一次，天氣不用那麼常問 → 15 分鐘問一次；按「⟳ 更新」、工地清單變了馬上問。
+ *  記住的登入資料還是舊版收件服務（第一次打開新版）：背景登入回來是 102 版以後再補問一次，不用等下次打開 */
+function loadSwx(fresh) {
+  if (!S.s || !(Number(S.s.version) >= 102)) return Promise.resolve();
+  var ws = swxAsk(), key = ws.join('|');
+  if (!ws.length) return Promise.resolve();
+  if (!fresh && S.swxKey === key && S.swxAt && Date.now() - S.swxAt < 900000) return Promise.resolve();
+  S.swxAt = Date.now(); S.swxKey = key;
+  return api('siteswx', { sites: ws }).then(function (r) { if (r && r.sites) { S.swx = r; LS.setJSON('swx', r); renderSoft(); } else S.swxAt = 0; })
+    .catch(function () { S.swxAt = 0; });
 }
 
 // ---------- 畫面 ----------
@@ -7983,9 +7993,9 @@ var ACT = {
     var sess = S.saved ? LS.getJSON('sess') : null;
     if (sess && sess.today && Number(sess.version) >= 7) {
       S.s = sess; S.site = LS.get('site'); pickSite(sess);
-      loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
+      loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
       go('hub'); loadFeed(false);
-      api('login').then(function (s) { if (S.code !== c) return; S.s = s; LS.setJSON('sess', s); pickSite(s); renderSoft(); })
+      api('login').then(function (s) { if (S.code !== c) return; S.s = s; LS.setJSON('sess', s); pickSite(s); renderSoft(); loadSwx(false); })
         .catch(function (e) { if (e && e.error === 'CODE') codeGone(); });
       return;
     }
@@ -7993,7 +8003,7 @@ var ACT = {
     api('login').then(function (s) {
       S.busy = false; S.s = s; S.saved = c; LS.set('code', c); LS.setJSON('sess', s); S.site = LS.get('site'); pickSite(s);
       if (hasFeed()) {
-        loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
+        loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
         go('hub'); loadFeed(false);
       } else openWork(null);
     }).catch(function (e) {
@@ -10087,15 +10097,15 @@ function gsEnter(fast) {
   var sess = fast ? LS.getJSON('gsess') : null;
   if (sess && sess.today && sess.owner) {
     S.s = sess; S.site = LS.get('site'); pickSite(sess);
-    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
+    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
     go('hub'); loadFeed(false); dPrefetch();   // 先跟收件服務拿雲端鑰匙（點施工日誌就不用跳 Google 小視窗）
-    api('login').then(function (s) { if (S.asCode || !S.gMode) return; S.s = s; LS.setJSON('gsess', s); pickSite(s); renderSoft(); }).catch(function (e) { failMsg(e); });
+    api('login').then(function (s) { if (S.asCode || !S.gMode) return; S.s = s; LS.setJSON('gsess', s); pickSite(s); renderSoft(); loadSwx(false); }).catch(function (e) { failMsg(e); });
     return;
   }
   S.busy = true; render();
   api('login').then(function (s) {
     S.busy = false; S.s = s; LS.setJSON('gsess', s); S.site = LS.get('site'); pickSite(s);
-    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx');
+    loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
     go('hub'); loadFeed(true); dPrefetch();
   }).catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; S.gMode = false; S.route = 'login'; render(); } });
 }
