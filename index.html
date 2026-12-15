@@ -915,7 +915,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15m';
+var WEB_VERSION = '12/15n';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -3365,7 +3365,7 @@ function pourDev() { return !!S.s && !S.asCode && (S.s.dev === true || isOwner()
 SITE_ACTS.pouredit = function (id) {
   var d = ((S.office && S.office.pours) || []).filter(function (x) { return x.id === id; })[0]; if (!d || !pourDev()) return;
   var p = pourOf(d);
-  S.modal = { type: 'pouredit', id: id, name: d.name, part: p.part || docTitle(d), date: dateOf(p.pourDate) ? p.pourDate : '', m3: p.m3 || '', actual: p.actual || '', busy: '', err: '', ask: false };
+  S.modal = { type: 'pouredit', id: id, name: d.name, part: p.part || docTitle(d), date: dateOf(p.pourDate) ? p.pourDate : '', m3: p.m3 || '', actual: p.actual || '', note: pourNoteOf(p), busy: '', err: '', ask: false };
   renderModal();
 };
 function pourEditProblem(m) {
@@ -3384,7 +3384,9 @@ function pourActualNote(m3, actual) {
   var d = Math.round((Number(a) - Number(c)) * 100) / 100;
   return d > 0 ? '多 ' + d.toFixed(2) : d < 0 ? '少 ' + (-d).toFixed(2) : '一樣';
 }
-function pourEditNote(m) { var p = pourEditProblem(m); if (p) return p; var v = Number(m.m3), an = pourActualNote(m.m3, m.actual); return (an === '一樣' ? '實際跟合計一樣。' : an ? '實際比合計' + an + ' m³。' : '') + '約 ' + Math.ceil(Math.round(v * 1e6) / 1e6 / 9) + ' 車（一車 9 m³）。只改手機上顯示的名稱、日期、m³、實際數量，PDF 內容不變；要改 PDF 請在 BricsCAD 重新發布。'; }
+// 備註（收件服務第 104 版，使用者 2026-12-15「多一欄備註 可以寫原因」）：雲端一個欄位放不下長的字，收件服務切成 note、note2、note3 三段存，這裡接起來（跟摺疊機 SheetDoc.pourNote 一樣）
+function pourNoteOf(p) { return [p && p.note, p && p.note2, p && p.note3].map(function (x) { return String(x || ''); }).join(''); }
+function pourEditNote(m) { var p = pourEditProblem(m); if (p) return p; var v = Number(m.m3), an = pourActualNote(m.m3, m.actual); return (an === '一樣' ? '實際跟合計一樣。' : an ? '實際比合計' + an + ' m³。' : '') + '約 ' + Math.ceil(Math.round(v * 1e6) / 1e6 / 9) + ' 車（一車 9 m³）。只改手機上顯示的名稱、日期、m³、實際數量、備註，PDF 內容不變；要改 PDF 請在 BricsCAD 重新發布。'; }
 function pourEditModal(m) {
   if (m.ask) return '<h3>刪掉這份灌漿數量？</h3><div style="font-size:15.5px;line-height:24px;margin:4px 0 12px">「' + esc(m.part) + '」（' + esc(m.name) + '）會丟到雲端垃圾桶（30 天內救得回來），手機、網頁都不會再列出來。</div>' +
     (m.err ? '<div class="err">' + esc(m.err) + '</div>' : '') +
@@ -3394,6 +3396,7 @@ function pourEditModal(m) {
     '<div class="row2" style="margin-top:8px"><div><div class="label">灌漿日期</div><input type="date" data-f="m.date" value="' + esc(m.date) + '"></div>' +
     '<div><div class="label">合計 m³（計算的）</div><input type="text" inputmode="decimal" data-f="m.m3" value="' + esc(m.m3) + '"></div></div>' +
     '<div class="label" style="margin-top:8px">實際數量 m³（灌完填，還沒灌就空白）</div><input type="text" inputmode="decimal" data-f="m.actual" value="' + esc(m.actual) + '" style="font-weight:bold;color:#15804F">' +
+    '<div class="label" style="margin-top:8px">備註（可以寫原因）</div><textarea data-f="m.note" maxlength="100" rows="2" placeholder="例：筏基超挖、泵浦車管子裡剩的"' + (m.busy ? ' disabled' : '') + '>' + esc(m.note || '') + '</textarea>' +
     '<div class="note" id="mmsg" style="margin-top:6px">' + esc(m.err || pourEditNote(m)) + '</div>' +
     '<button class="big" style="margin-top:12px" id="msave" data-act="pourok"' + (pourEditProblem(m) || m.busy ? ' disabled' : '') + '>' + esc(m.busy || '存檔') + '</button>' +
     '<button class="ghost red" data-act="pourdelask"' + (m.busy ? ' disabled' : '') + '>刪除這份</button><button class="ghost" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button>';
@@ -3403,7 +3406,7 @@ function pourFail(m, e) { m.busy = ''; m.err = '沒有存到：' + (failMsg(e) |
 SITE_ACTS.pourok = function () {
   var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy || pourEditProblem(m)) return;
   m.busy = '存到雲端…'; m.err = ''; renderModal();
-  api('pour', { op: 'edit', id: m.id, part: String(m.part).trim(), pourDate: m.date, m3: String(m.m3).trim(), actual: String(m.actual == null ? '' : m.actual).trim() })
+  api('pour', { op: 'edit', id: m.id, part: String(m.part).trim(), pourDate: m.date, m3: String(m.m3).trim(), actual: String(m.actual == null ? '' : m.actual).trim(), note: Array.from(String(m.note == null ? '' : m.note).replace(/\s+/g, ' ').trim()).slice(0, 100).join('') })
     .then(function () { pourDone(m, '✅ 已改好「' + String(m.part).trim() + '」（手機重新整理後就是新的）'); }, function (e) { pourFail(m, e); });
 };
 SITE_ACTS.pourdelask = function () { var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy) return; m.ask = true; m.err = ''; renderModal(); };
@@ -3440,10 +3443,12 @@ function renderPours() {
       // 實際數量（開發者灌完填，收件服務第 42 版）：綠色粗體＋比合計多／少
       (p.actual ? '<span style="display:block;font-size:15px"><b style="color:#15804F">實際 ' + esc(p.actual) + ' m³</b>' +
         (pourActualNote(p.m3, p.actual) ? '<span style="font-size:13.5px;color:' + (Number(p.actual) > Number(p.m3) ? 'var(--warn)' : 'var(--muted)') + '">（' + esc(pourActualNote(p.m3, p.actual)) + '）</span>' : '') + '</span>' : '') +
+      // 備註（開發者寫的原因，收件服務第 104 版）
+      (pourNoteOf(p) ? '<span style="display:block;font-size:13.5px;line-height:19px;white-space:normal">📝 ' + esc(pourNoteOf(p)) + '</span>' : '') +
       '<span class="sub" style="display:block;font-size:12.5px">上傳 ' + esc(shortTime(d.modified) || '─') + (re ? ' ・ 第一次 ' + esc(shortTime(d.created)) : '') + '</span></span><span class="arrow">›</span></button>';
     if (dv) h += '<button class="key" style="flex:none;margin:0 0 8px" data-act="pouredit" data-v="' + esc(d.id) + '">✎ 編輯</button></div>';
   });
-  return h + '<div class="note" style="margin-top:4px">同一份重新上傳會自動換成新的，第一次上傳的時間也會留著。' + (pourDev() ? '開發者：「✎ 編輯」可以改名稱、灌漿日期、m³、填實際數量，或刪掉這份。' : '') + '</div></div>';
+  return h + '<div class="note" style="margin-top:4px">同一份重新上傳會自動換成新的，第一次上傳的時間也會留著。' + (pourDev() ? '開發者：「✎ 編輯」可以改名稱、灌漿日期、m³、填實際數量、寫備註，或刪掉這份。' : '') + '</div></div>';
 }
 
 /** 施工單在工地裡認的名字：「資料夾/檔名」（沒有資料夾就是檔名；施工單記號用，收件服務第 26 版） */
