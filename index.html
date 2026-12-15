@@ -839,7 +839,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15a';
+var WEB_VERSION = '12/15b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2305,16 +2305,18 @@ function renderEdit() {
       (d.pending || d.reqStatus === '不同意' ? '<div class="sub">管理者填的原本：' + esc(d.orig.category + '｜' + hoursLabel(d.orig.hours) + workHText(d.orig.workH) + '｜' + d.orig.text) + '</div>' + otHtml(d.orig.otH) : '') + '</div>';
   }
   var auto = S.wx[d.date];
-  h += '<div class="card"><div class="hd"><div><div class="label">工地</div><b style="font-size:18px">' + esc(S.site === UNFILED ? '未分組' : S.site) + '</b></div>' +
-    '<div style="text-align:right"><div class="label">天氣</div><div class="chips keep" style="justify-content:flex-end;gap:4px">' +
-    s.weathers.map(function (w) { return chip('wx', w, w, d.weather === w, true); }).join('') + '</div></div></div>';
-  if (!d.touchedWx && auto && d.weather === auto.weather) h += '<div class="note">' + esc(wxNote(auto)) + '</div>';
+  h += '<div class="card"><div class="label">工地</div><b style="font-size:18px">' + esc(S.site === UNFILED ? '未分組' : S.site) + '</b>';
   if (S.site === UNFILED) h += '<div style="margin-top:8px"><div class="label">工地名稱（你知道的叫法就好）</div><input type="text" data-f="siteText" value="' + esc(d.siteText) + '" placeholder="例：新竹王先生透天" maxlength="60"><div class="note">管理者會再歸到正確的工地。</div></div>';
   // 管理者可以改任何一天（第 13 版修正：以前 7 天前那筆打開來日期會被偷偷換成今天）
   var dd = windowDays(); if (d.date && dd.indexOf(d.date) < 0) dd = dd.concat([d.date]);
   h += '<div class="label" style="margin-top:10px">哪一天的工作' + (s.role === '管理者' ? '' : '（只能傳 ' + s.days + ' 天內的）') + '</div><div class="chips">' +
     dd.map(function (x) { var n = dayName(x); return chip('date', x, n.indexOf('/') >= 0 ? md(x) : n + ' ' + md(x), d.date === x); }).join('') + '</div>' +
-    (s.role === '管理者' ? '<div class="row" style="margin-top:8px"><span class="sub" style="font-size:14px">其他日子</span><input type="date" data-f="date" value="' + esc(d.date) + '" max="' + esc(s.today) + '" style="max-width:190px"></div>' : '') + '</div>';
+    (s.role === '管理者' ? '<div class="row" style="margin-top:8px"><span class="sub" style="font-size:14px">其他日子</span><input type="date" data-f="date" value="' + esc(d.date) + '" max="' + esc(s.today) + '" style="max-width:190px"></div>' : '');
+  // 天氣放在日期下面、一樣大的格子（12/15a；使用者 2026-12-15「天氣移到日期下」；App 0.9.226 一樣）
+  h += '<div class="label" style="margin-top:10px">天氣</div><div class="chips">' +
+    s.weathers.map(function (w) { return chip('wx', w, w, d.weather === w); }).join('') + '</div>';
+  if (!d.touchedWx && auto && d.weather === auto.weather) h += '<div class="note">' + esc(wxNote(auto)) + '</div>';
+  h += '</div>';
   if (d.multi) {
     // 上面只選大項：點了就在下面多一塊它自己的；點已經選的＝滑到那一塊
     var g = groupedItems(d), cats = uniq(g.map(function (x) { return x.it.cat; }));
