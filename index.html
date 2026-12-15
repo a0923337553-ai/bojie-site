@@ -853,7 +853,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15d';
+var WEB_VERSION = '12/15e';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -874,6 +874,8 @@ var DEV = IPAD ? 'iPad' : 'iPhone';
 // 在 LINE、FB 裡面打開的（App 裡的瀏覽器）多半存不了檔案，要提醒換瀏覽器
 var ANDROID = /Android/i.test(navigator.userAgent);
 var INAPP = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent) || (ANDROID && /; wv\)/.test(navigator.userAgent));
+// 一次性安裝連結（收件服務第 99 版；使用者 2026-12-15「給員工用的apk跟連結都只有一次性」）：網址帶 ?dl=<連結碼> → 只顯示下載頁，不用代碼
+var ILNK = (/[?&]dl=([A-Za-z0-9]{8,40})/.exec(location.search) || [])[1] || '';
 var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 var UNFILED = '未分組';
 // 照片、單據一筆不限張數（使用者 2026-11-11「一起放寬」）；收件服務第 17 版起一次傳 PHOTOS_BATCH 張
@@ -961,7 +963,7 @@ function failMsg(e) {
 // 改資料的動作不重送（免得存兩次）。
 // 11/24 中午（使用者截圖：電腦版工項累計一直「讀取中…」；「電腦版感覺都讀很久」）：工項累計（progress sum／get）也重送（等久一點）；
 // 每個動作照平常要幾秒決定等多久才再送；不重送的（存檔）最多等 2 分鐘就說沒有回應，不要一直轉。
-var API_READ = { login: 1, feed: 1, gauth: 1, appinfo: 1, apk: 1, contracts: 1, dtok: 1, forecast: 1, here: 1, logmonth: 1, logs: 1,
+var API_READ = { login: 1, feed: 1, gauth: 1, appinfo: 1, apk: 1, dlink: 1, contracts: 1, dtok: 1, forecast: 1, here: 1, logmonth: 1, logs: 1,
   logphoto: 1, pdf: 1, people: 1, photoget: 1, recent: 1, staffall: 1, weather: 1, cal: 1, smat: 1, snote: 1, task: 1, todo: 1, notice: 1, model3d: 1,
   progress: 1 };
 var API_READ_OP = { list: 1, get: 1, workers: 1, photo: 1, plans: 1 };
@@ -1435,6 +1437,7 @@ function render() {
   for (var i = 0; i < els.length; i++) keep[els[i].getAttribute('data-sk')] = els[i].scrollTop;
   var h;
   if (S.route === 'login') h = renderLogin();
+  else if (S.route === 'ilnk') h = renderIlnk();   // 一次性安裝連結的下載頁（不用登入）
   else if (!S.s || !S.s.today) h = topBar('柏捷工地', null) + '<div class="wrap">' + (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '<div class="card note" style="font-size:15px">讀取中…</div>') +
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
@@ -1462,7 +1465,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -1658,6 +1661,82 @@ function saveBlob(blob, name) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
 }
 
+// ===================== 一次性安裝連結的下載頁（收件服務第 99 版；使用者 2026-12-15「給員工用的apk跟連結都只有一次性」「如果他使用後就不能再安裝 要跟開發者在要一次」） =====================
+// 員工用 Android 的 Chrome 打開 網頁?dl=<連結碼>（開發者在首頁「📲 給員工的安裝連結」產生）→ 不用代碼就能下載 → 下載完這個連結就不能再用。
+// 收件服務：action dl op info（看能不能用，不會用掉）／op part（第一段綁這支手機；30 分鐘內同一支可以接著下載；最後一段拿完＝用掉）。
+// 只有 Android、而且不是在 LINE 裡面才給按下載（iPhone、電腦、LINE 裡面按了會白白用掉）。
+function ilnkStart() {
+  S.route = 'ilnk'; S.ilnk = { busy: true, info: null, err: '', dead: false }; render();
+  api('dl', { dl: ILNK, op: 'info' }).then(function (r) { S.ilnk.info = r; S.ilnk.busy = false; render(); },
+    function (e) { S.ilnk.busy = false; S.ilnk.err = errText(e); S.ilnk.dead = !!(e && /^DL/.test(String(e.error || ''))); render(); });
+}
+function ilnkStep(n, t, extra) {
+  return '<div class="row" style="align-items:flex-start;gap:8px;margin:8px 0"><b style="font-size:20px;color:var(--teal);line-height:24px">' + n + '</b>' +
+    '<div class="grow" style="font-size:16px;line-height:23px">' + t + (extra ? '<div style="margin-top:6px">' + extra + '</div>' : '') + '</div></div>';
+}
+function renderIlnk() {
+  var m = S.ilnk || {}, info = m.info, mb = info && info.size ? (info.size / 1048576).toFixed(1) + ' MB' : '';
+  var h = topBar('安裝柏捷工地 App', null) + '<div class="wrap narrow">';
+  if (m.busy) return h + '<div class="card note" style="font-size:16px">檢查連結中…</div></div>';
+  if (m.err && (m.dead || !info)) return h + '<div class="box" style="border-color:var(--red);background:#FDECEC"><b>' + (m.dead ? '這個連結不能用了' : '讀不到') + '</b><div style="font-size:16px;line-height:1.6">' + esc(m.err) + '</div></div>' +
+    (m.dead ? '' : '<button class="big" data-act="ilnkretry">再試一次</button>') + '</div>';
+  if (!ANDROID) return h + '<div class="box"><b>要用 Android 手機打開</b><div style="font-size:16px;line-height:1.6">這是 Android 手機的 App 安裝連結，請在<b>要裝 App 的那支 Android 手機</b>用 Chrome 打開。' +
+    (IOS ? '<br>iPhone、iPad 不能裝 App：跟開發者拿<b>代碼</b>，用 Safari 打開柏捷工地網頁版就好（功能一樣）。' : '') + '<br>（這裡沒有下載，連結還沒用掉）</div></div></div>';
+  if (INAPP) return h + '<div class="box" style="border-color:var(--warn);background:#FFF4E5"><b>請用 Chrome 打開</b><div style="font-size:16px;line-height:1.6">你現在是在 LINE（或別的 App）裡面，這裡存不了檔案。<br>按右上角「<b>⋮</b>」→「<b>用預設瀏覽器開啟</b>」（或「用 Chrome 開啟」），再下載。<br>（連結還沒用掉）</div></div>' +
+    '<button class="ghost" data-act="ilnkcopyme">' + (m.copied ? '✓ 已複製，貼到 Chrome 的網址列' : '複製這個連結（貼到 Chrome 打開）') + '</button></div>';
+  h += '<div class="note" style="font-size:15px">' + (info.to ? '給 <b>' + esc(info.to) + '</b>・' : '') + '最新版 ' + esc(info.versionName || '') + (mb ? '・' + mb : '') + '<br>' +
+    '<b style="color:var(--red)">這個連結只能下載一次</b>，下載完就不能再用；要再裝請跟開發者再要一個。</div>';
+  var act;
+  if (m.dl) act = '<div style="height:12px;border-radius:6px;background:#e3eaec;overflow:hidden"><div style="height:100%;width:' + (m.pct || 0) + '%;background:var(--teal)"></div></div>' +
+    '<div class="sub" style="margin-top:4px">' + esc(m.msg || '') + '　' + (m.pct || 0) + '%</div>';
+  else if (m.blob) act = '<div style="color:var(--teal);font-weight:bold;font-size:16px">✅ 下載好了：' + esc(m.file) + '</div>' +
+    '<button class="pill" style="margin:6px 0 0" data-act="ilnksave">沒看到下載？按這裡再存一次</button>';
+  else act = '<button class="big" style="margin:0" data-act="ilnkget">⬇ 下載安裝檔</button>';
+  if (m.dlErr) act += '<div style="color:var(--red);font-size:14px;margin-top:4px">' + esc(m.dlErr) + '</div>';
+  h += '<div class="card">' + ilnkStep('①', '按這個按鈕下載安裝檔' + (mb ? '（大約 ' + mb + '，用 Wi-Fi 比較快）' : ''), act) +
+    ilnkStep('②', '手機問「這類檔案可能有害」→ 按「<b>仍要下載</b>」') +
+    ilnkStep('③', '下載好了按「<b>開啟</b>」（沒看到的話：通知列往下拉點它，或「我的檔案」→「下載」）') +
+    ilnkStep('④', '第一次會說不能安裝 → 按「設定」→ 打開「<b>允許此來源</b>」→ 返回 → 按「安裝」。跳出「Play 安全防護」→「更多詳細資料」→「<b>仍要安裝</b>」') +
+    ilnkStep('⑤', '打開桌面的「柏捷工地」，輸入開發者給你的<b>代碼</b>') +
+    '<div class="note" style="font-size:14px;margin-top:6px">裝好以後有新版，App 會自己叫你更新，不用再要連結。</div></div>';
+  return h + '<div class="sub" style="text-align:center">網頁版 ' + WEB_VERSION + '</div></div>';
+}
+function ilnkDownload() {
+  var m = S.ilnk; if (!m || m.dl || !m.info || !ANDROID || INAPP) return;
+  var info = m.info, buf = new Uint8Array(info.size), got = 0;
+  m.dl = true; m.dlErr = ''; m.pct = 0; m.msg = '準備中…'; m.blob = null; render();
+  function getPart(i, tries) {
+    return api('dl', { dl: ILNK, op: 'part', part: i }).then(null, function (e) {
+      if (tries > 0 && !(e && /^DL/.test(String(e.error || '')))) return getPart(i, tries - 1);
+      throw e;
+    });
+  }
+  function next(i) {
+    if (i >= info.parts) return null;
+    m.msg = '下載中…（第 ' + (i + 1) + '／' + info.parts + ' 段）'; render();
+    return getPart(i, 2).then(function (p) {
+      var bin = atob(p.data || '');
+      if (got + bin.length > info.size) throw { error: '下載的檔案不完整，再按一次' };
+      for (var k = 0; k < bin.length; k++) buf[got + k] = bin.charCodeAt(k);
+      got += bin.length; m.pct = Math.round(got * 100 / info.size);
+      return next(i + 1);
+    });
+  }
+  next(0).then(function () {
+    if (got !== info.size) throw { error: '下載的檔案不完整，再按一次' };
+    return sha1Hex(buf);
+  }).then(function (hx) {
+    if (hx && info.sha1 && hx !== String(info.sha1).toLowerCase()) throw { error: '下載的檔案不完整，再按一次' };
+    m.dl = false; m.file = '柏捷工地App-' + (info.versionName || info.versionCode) + '.apk';
+    m.blob = new Blob([buf], { type: 'application/vnd.android.package-archive' });
+    render(); saveBlob(m.blob, m.file);
+  }, function (e) {
+    m.dl = false; m.dlErr = errText(e);
+    if (e && /^DL/.test(String(e.error || ''))) { m.err = m.dlErr; m.dead = true; m.info = null; }
+    render();
+  });
+}
+
 /** 電腦：寬度 900 以上首頁兩欄；2300 以上（29 吋 21:9、40 吋長條）三欄（使用者「排法要舒適不要那麼擠」：不再排四欄） */
 function mq(px) { return !!(window.matchMedia && window.matchMedia('(min-width: ' + px + 'px)').matches); }
 function wide() { return mq(900); }
@@ -1707,7 +1786,7 @@ function renderLogin() {
   } else if (MAC && !PCAPP) {
     if (!standalone()) h += '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>Mac 請先「加入 Dock」再登入</b><div>用 Safari 打開這個網頁 → 最上面選單「檔案」→「加入 Dock」→ 之後都從 Dock 的「柏捷工地」打開，在那裡輸入代碼（Safari 裡輸入的，Dock 那個不會記得）。要 macOS 14 以上；舊的 Mac 就直接用 Safari 打開、加到書籤。</div></div>';
   } else {
-    if (ANDROID && !PCAPP) h += '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>Android 手機可以裝 App</b><div>先在這裡輸入代碼登入 → 首頁最下面按「📲 下載 Android App」→ 照著裝。App 有桌面小工具，關著也會跳通知。</div></div>';
+    if (ANDROID && !PCAPP) h += '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>Android 手機可以裝 App</b><div>跟開發者要「安裝連結」→ 用 Chrome 打開 → 照著裝（一個連結只能裝一次）。App 有桌面小工具，關著也會跳通知。也可以直接在這裡輸入代碼用網頁版。</div></div>';
     else if (!standalone()) h += '<div class="box phone-only"><b>iPhone 請先「加入主畫面」再登入</b><div>用 Safari 打開這個網頁 → 按下面的「分享」⬆︎ →「加入主畫面」→ 之後都從桌面的「柏捷工地」圖示打開，在那裡輸入代碼（Safari 裡輸入的，圖示那邊不會記得）。</div></div>';
   // 電腦版程式（安裝檔，網址後面帶 ?app=pc；使用者 2026-11-10「電腦的部分我想做成安裝檔，不想給他們連結」）：不提網址
   if (PCAPP) h +='<div class="box pc-only" style="border-color:var(--teal);background:#E9F7F6"><b>柏捷工地 電腦版</b><div>第一次輸入自己的代碼（找管理者拿），之後會記在這台電腦的「柏捷工地」程式裡。</div></div>';
@@ -1759,8 +1838,10 @@ function renderHub() {
   h += wpCard();
   if ((IOS || MAC) && (S.code || S.saved || (S.gMode && isOwner()))) h += '<button class="ghost" style="margin-top:8px" data-act="widgethelp">' + (MAC ? '🖥️ 放到 Mac 桌面的小工具（教學）' : '📱 放到 ' + DEV + ' 桌面的小工具（教學）') + '</button>' +
     '<div class="note" style="padding:0 4px">' + (wpOn() ? '開了通知，網頁關著也會跳；打開就會更新。' : '還沒開通知：網頁關著時不會跳；打開就會更新。') + '</div></div>';
-  else if (ANDROID && !PCAPP) h += '<button class="ghost" style="margin-top:8px" data-act="apkhelp">📲 下載 Android App（安裝檔）</button>' +
-    '<div class="note" style="padding:0 4px">App 有桌面小工具，關著也會跳通知；網頁版要打開才會更新。</div></div>';
+  // 12/15e（收件服務第 99 版）：用代碼下載安裝檔只剩開發者；其他人跟開發者要一次性的「安裝連結」
+  else if (ANDROID && !PCAPP) h += (isAdmin() ? '<button class="ghost" style="margin-top:8px" data-act="apkhelp">📲 下載 Android App（安裝檔）</button>' +
+    '<div class="note" style="padding:0 4px">App 有桌面小工具，關著也會跳通知；網頁版要打開才會更新。</div></div>'
+    : '<div class="note" style="padding:4px 4px 0">要裝 Android App（有桌面小工具，關著也會跳通知）：跟開發者要「安裝連結」，一個連結只能裝一次。</div></div>');
   else h += '<div class="note" style="padding:4px 4px 0">' + (wpOn() ? '開了通知，網頁關著也會跳（瀏覽器要開著或在背景）；打開就會更新。' : '網頁版沒有桌面小工具；開了通知才會在關著時跳。') + '</div></div>';
   return h + '</div>';
 }
@@ -9887,6 +9968,7 @@ function renderPeople() {
   if (S.peopleErr) h += '<div class="err">' + esc(S.peopleErr) + '</div>';
   if (!P) return h + '<div class="card sub" style="font-size:15px">讀取中…</div></div>';
   if (own) h += '<button class="big" data-act="padd">＋ 新增人員（自動給代碼）</button>';
+  if (!S.asCode) h += '<button class="ghost" data-act="ilnkopen">📲 給員工的安裝連結（一次性，Android）</button>';
   ROLE_ORDER.forEach(function (role) {
     var list = (P.people || []).filter(function (p) { return (p.role || '施工人員') === role; });
     if (list.length) h += '<div class="card"><div class="ttl">' + esc(role) + '（' + list.length + '）</div>' + list.map(function (p) { return personRow(p, own); }).join('') + '</div>';
@@ -9990,6 +10072,67 @@ function personNewModal(m) {
     '<button class="big" style="margin-top:12px" data-act="mpcopy">' + (m.copied ? '✓ 已複製' : '複製代碼') + '</button><button class="ghost" data-act="mclose">關閉</button>';
 }
 
+// ---------- 給員工的安裝連結（一次性；收件服務第 99 版 action dlink：op make {to}／list／void {token}） ----------
+var ILNK_COLOR = { new: 'var(--teal)', busy: 'var(--warn)', used: '#7A8492', expired: '#7A8492', void: 'var(--red)' };
+var ILNK_TEXT = '柏捷工地 App 安裝連結（只能用一次）：請用要裝 App 的 Android 手機、用 Chrome 打開，按「下載安裝檔」照著裝；裝好輸入你自己的代碼。';
+function ilnkOpen() {
+  var m = { type: 'ilnk', to: '', busy: false, err: '', made: null, list: null, listErr: '', copied: false, copiedX: '' };
+  S.modal = m; renderModal(); ilnkList(m);
+}
+function ilnkList(m) {
+  api('dlink', { op: 'list' }).then(function (r) { m.list = r.items || []; m.listErr = ''; if (S.modal === m) renderModal(); },
+    function (e) { m.listErr = failMsg(e) || '讀不到'; if (S.modal === m) renderModal(); });
+}
+function ilnkModal(m) {
+  var h = '<h3>📲 給員工的安裝連結</h3><div class="note" style="font-size:14px">Android 手機用。<b>一個連結只能下載一次</b>：下載過、作廢或 7 天沒用就不能用，員工要再裝要跟你再要一個。iPhone 不用連結，給他代碼用網頁版。</div>';
+  if (m.made) {
+    h += '<div class="label" style="margin-top:10px">' + (m.made.to ? '給 ' + esc(m.made.to) + ' 的' : '') + '連結（傳給他，用手機 Chrome 打開）</div>' +
+      '<div style="font-size:15px;word-break:break-all;padding:10px;border:2px dashed var(--line);border-radius:12px;font-family:Consolas,Menlo,monospace">' + esc(m.made.url) + '</div>' +
+      '<div class="row2" style="margin-top:8px"><button class="mini" data-act="ilnkcopy">' + (m.copied ? '✓ 已複製' : '複製（含說明）') + '</button>' +
+      (navigator.share ? '<button class="mini" data-act="ilnkshare">分享（LINE…）</button>' : '<span></span>') + '</div>' +
+      '<button class="ghost" style="margin-top:8px" data-act="ilnkagain">＋ 再產生一個</button>';
+  } else {
+    h += '<div class="label" style="margin-top:10px">給誰（可以不填，方便你記得給了誰）</div><input type="text" data-f="m.to" maxlength="30" value="' + esc(m.to) + '">' +
+      '<button class="big" style="margin-top:10px" data-act="ilnkmake"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? '產生中…' : '產生安裝連結') + '</button>';
+  }
+  if (m.err) h += '<div class="err" style="margin-top:8px">' + esc(m.err) + '</div>';
+  h += '<div class="label" style="margin-top:14px">最近的連結</div>';
+  if (!m.list) h += '<div class="sub">' + esc(m.listErr || '讀取中…') + '</div>';
+  else if (!m.list.length) h += '<div class="sub">還沒有產生過</div>';
+  else h += m.list.slice(0, 15).map(function (x) {
+    var live = x.state === 'new' || x.state === 'busy';
+    return '<div class="prow" style="cursor:default"><div class="grow"><b>' + esc(x.to || '（沒寫給誰）') + '</b><div class="sub">' + esc(x.at) + ' 產生・<span style="color:' + (ILNK_COLOR[x.state] || 'inherit') + ';font-weight:700">' + esc(x.word) + '</span>' +
+      (x.when && x.state !== 'new' && x.state !== 'expired' ? '（' + esc(x.when) + '）' : '') + '</div></div>' +
+      (x.state === 'new' ? '<button class="mini" data-act="ilnkcopyx" data-v="' + esc(x.url) + '">' + (m.copiedX === x.url ? '✓' : '複製') + '</button>' : '') +
+      (live ? '<button class="mini red" data-act="ilnkvoid" data-v="' + esc(x.token) + '">作廢</button>' : '') + '</div>';
+  }).join('');
+  return h + '<div class="btns"><button data-act="mclose">關閉</button></div>';
+}
+ACT.ilnkopen = function () { ilnkOpen(); };
+ACT.ilnkmake = function () {
+  var m = S.modal; if (!m || m.type !== 'ilnk' || m.busy) return;
+  m.busy = true; m.err = ''; renderModal();
+  api('dlink', { op: 'make', to: String(m.to || '').trim() }).then(function (r) { m.busy = false; m.made = r; m.copied = false; renderModal(); ilnkList(m); },
+    function (e) { m.busy = false; var x = failMsg(e); if (x) m.err = x; renderModal(); });
+};
+ACT.ilnkcopy = function () {
+  var m = S.modal; if (!m || !m.made) return;
+  copyText(ILNK_TEXT + '\n' + m.made.url).then(function () { m.copied = true; renderModal(); }, function () { m.err = '複製不了，請長按上面的連結自己複製'; renderModal(); });
+};
+ACT.ilnkcopyx = function (v) { var m = S.modal; if (!m) return; copyText(ILNK_TEXT + '\n' + v).then(function () { m.copiedX = v; renderModal(); }, function () { }); };
+ACT.ilnkshare = function () { var m = S.modal; if (!m || !m.made || !navigator.share) return; navigator.share({ title: '柏捷工地 App 安裝連結', text: ILNK_TEXT, url: m.made.url }).catch(function () { }); };
+ACT.ilnkagain = function () { var m = S.modal; if (!m) return; m.made = null; m.to = ''; m.copied = false; m.err = ''; renderModal(); };
+ACT.ilnkvoid = function (v) {
+  var m = S.modal; if (!m) return;
+  if (!confirm('作廢這個連結？員工就不能再用它下載。')) return;
+  api('dlink', { op: 'void', token: v }).then(function () { ilnkList(m); }, function (e) { var x = failMsg(e); if (x) { m.err = x; renderModal(); } });
+};
+// 員工那頁（renderIlnk）
+ACT.ilnkget = function () { ilnkDownload(); };
+ACT.ilnksave = function () { var m = S.ilnk; if (m && m.blob) saveBlob(m.blob, m.file); };
+ACT.ilnkretry = function () { ilnkStart(); };
+ACT.ilnkcopyme = function () { copyText(location.href).then(function () { if (S.ilnk) S.ilnk.copied = true; render(); }, function () { }); };
+
 // ---------- 施工人員待處理（等你同意、未分組）＋管理者首頁卡片 ----------
 function loadAdminAll() {
   if (!isAdmin() || S.asCode) return Promise.resolve();
@@ -10004,7 +10147,8 @@ function adminCard() {
   var c = adminCounts(), own = isOwner(), n = c.pending + c.unfiled;
   var h = '<div class="card admin"><b style="font-size:17px">' + (own ? '⭐ 開發者（Google 已驗證）' : '管理者') + '</b>';
   h += '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="people">👥 人員管理</button>' +
-    '<button class="ghost" style="margin:0" data-act="adminq">👷 施工人員待處理' + badgeHtml(n) + '</button></div>';
+    '<button class="ghost" style="margin:0" data-act="adminq">👷 施工人員待處理' + badgeHtml(n) + '</button></div>' +
+    '<button class="ghost" style="margin:8px 0 0" data-act="ilnkopen">📲 給員工的安裝連結（一次性）</button>';
   if (S.adminAll) h += '<div class="sub" style="margin-top:6px">等你同意 ' + c.pending + ' 筆 ・ 未分組 ' + c.unfiled + ' 筆（最近 62 天）</div>';
   if (!own && gAllowed()) h += '<button class="link" data-act="gverify">🔐 要改人員名單：用 Google 登入（開發者）</button>';
   // 在裡面就能登出這一台（使用者 2026-11-14「要，加上去」：iPad 借別人用、不見了）
@@ -12741,7 +12885,8 @@ function nsMe() {
   h += nsSec('通知・小工具') + wpCard();
   if ((IOS || MAC) && (S.code || S.saved || (S.gMode && isOwner()))) h += '<button class="ghost" data-act="widgethelp">' + (MAC ? '🖥️ 放到 Mac 桌面的小工具（教學）' : '📱 放到 ' + DEV + ' 桌面的小工具（教學）') + '</button>' +
     '<div class="note" style="padding:0 4px">' + (wpOn() ? '開了通知，網頁關著也會跳；打開就會更新。' : '還沒開通知：網頁關著時不會跳；打開就會更新。') + '</div>';
-  else if (ANDROID && !PCAPP) h += '<button class="ghost" data-act="apkhelp">📲 下載 Android App（安裝檔）</button><div class="note" style="padding:0 4px">App 有桌面小工具，關著也會跳通知；網頁版要打開才會更新。</div>';
+  else if (ANDROID && !PCAPP) h += isAdmin() ? '<button class="ghost" data-act="apkhelp">📲 下載 Android App（安裝檔）</button><div class="note" style="padding:0 4px">App 有桌面小工具，關著也會跳通知；網頁版要打開才會更新。</div>'
+    : '<div class="note" style="padding:0 4px">要裝 Android App（有桌面小工具，關著也會跳通知）：跟開發者要「安裝連結」，一個連結只能裝一次。</div>';
   else h += '<div class="note" style="padding:0 4px">' + (wpOn() ? '開了通知，網頁關著也會跳（瀏覽器要開著或在背景）；打開就會更新。' : '網頁版沒有桌面小工具；開了通知才會在關著時跳。') + '</div>';
   return h + '<div class="sub" style="padding:14px 4px 0">' + (PCAPP ? '電腦版' : '網頁版') + ' ' + WEB_VERSION + '</div></div>';
 }
@@ -12904,7 +13049,8 @@ S.site = LS.get('site');
 // 開發者用 Google 登入過：打開就直接進去，不用每次按「以開發者進入」（使用者 2026-11-14「每次登入都會跑出這個畫面」）。
 // 通行證過期會回登入畫面；要換人用首頁的「🚪 這台登出 Google」
 // 小工具的全螢幕（FROM_SAPP）：代碼是小工具放進來的，直接進去，不用再按一次「登入」
-if (S.gs) gsEnter(true); else if (FROM_SAPP && S.saved) { render(); ACT.login(); } else render();
+// 一次性安裝連結（?dl=…）：只顯示下載頁，不登入
+if (ILNK) ilnkStart(); else if (S.gs) gsEnter(true); else if (FROM_SAPP && S.saved) { render(); ACT.login(); } else render();
 </script>
 </body>
 </html>
