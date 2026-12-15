@@ -203,6 +203,19 @@ textarea { min-height:76px; resize:vertical; }
 .tab.on { background:var(--teal); color:#fff; }
 .tbox { width:22px; height:22px; border-radius:5px; border:2px solid #5D7486; background:#fff; color:#fff; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none; padding:0; }
 .tbox.done { background:#9AA8B4; border-color:#9AA8B4; }
+/* 施工人員首頁「注意／待處理」（12/15d） */
+.wnrow { display:flex; align-items:flex-start; gap:10px; width:100%; padding:8px 2px; border:0; border-top:1px solid #EEF1F5; background:none; text-align:left; font-size:15px; color:var(--ink,#18222E); }
+.wnrow:first-child { border-top:0; }
+.wnrow .tx, .nsrow.wrap .tx { flex:1; min-width:0; }
+.wnic { flex:none; width:26px; height:26px; border-radius:13px; background:#FBE3D6; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.nsrow .wnic { width:30px; height:30px; border-radius:15px; margin-right:11px; }
+.nsrow .tbox { margin:2px 9px 0 4px; }
+.wsub { display:block; font-size:13px; color:#7A8492; font-weight:normal; margin-top:1px; }
+.wgrp { font-size:14px; font-weight:800; color:#1E5A8C; padding:8px 12px 4px; border-bottom:1px solid rgba(0,0,0,.06); }
+.wgrp:not(:first-child) { margin-top:4px; }
+.wdone .tx { color:#9AA6B2; }
+.wnpick { display:block; width:100%; text-align:left; border:2px solid #D6DEE6; border-radius:14px; background:#fff; padding:12px 14px; margin:10px 0 0; font-size:15px; color:#4A5866; line-height:1.45; }
+.wnpick b { display:block; font-size:18px; color:#18222E; margin-bottom:3px; }
 .trow { display:flex; align-items:flex-start; gap:6px; padding:4px 0; }
 .trow .t { font-size:15px; line-height:1.35; padding-top:2px; word-break:break-word; }
 .trow.done .t { color:#98A2B3; text-decoration:line-through; }
@@ -840,7 +853,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15c';
+var WEB_VERSION = '12/15d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1243,9 +1256,61 @@ function homeTodos() {
     var c = mk(t, l); c.doneBy = l ? '你' : ''; c.doneAt = l ? Date.now() : 0; return c;
   });
 }
+/**
+ * 施工人員首頁「注意／待處理」（12/15d，收件服務第 98 版；使用者 2026-12-15「新增注意/待處理事項功能」
+ * 「當施工人員選擇注意事項，他們可以新增日期工地，注意內容，然後在今日提醒就會出現；如果選擇待處理除了他們這裡有會有待處理事項，老闆主任開發者公司他們的待處理頁面有會產生」）：
+ * 注意事項＝今天以後的（選的那一天和前一天也在今日提醒）；待處理＝施工人員加的（feed.wtodos），可以打勾。
+ */
+function wnSees() { return !isOffice() && S.s && S.s.role === '施工人員' && !!(S.feed && Array.isArray(S.feed.wtodos)); }
+function wTodos() {
+  var f = S.feed; if (!f || !f.wtodos) return null;
+  return f.wtodos.filter(function (t) { return !todoGone(t.id); }).map(function (t) {
+    var l = S.localTodo[t.id]; if (l === undefined || l === t.done) return t;
+    var c = {}; for (var k in t) c[k] = t[k]; c.done = l; c.doneBy = l ? '你' : ''; c.doneAt = l ? Date.now() : 0; return c;
+  });
+}
+function wnRows(ns) {
+  // 照工地分組（工地照「我的工地」的順序），每個工地裡照日期排（使用者 2026-12-15「他們這裡也要照工地及日期排序」）：
+  // 注意事項看「哪一天」、待處理看「加的那天」；做完的放那個工地最後面
+  var t = todayYmd(), f = S.feed, items = [];
+  ((f && f.news) || []).forEach(function (n) { if (n.kind === 'notice' && n.date && n.date >= t) items.push({ n: n, site: n.site || '', d: n.date, at: n.at || 0 }); });
+  (wTodos() || []).forEach(function (x) { items.push({ x: x, site: x.site || '', d: ymdOf(new Date(x.at || 0)), at: x.at || 0, done: !!x.done }); });
+  if (!items.length) return '<div class="' + (ns ? 'nsempty' : 'sub') + '" style="padding:10px 12px;font-size:14px">沒有要注意或待處理的事。按「＋ 新增」</div>';
+  var order = siteNames(), pos = function (s) { var i = order.indexOf(s); return i < 0 ? 9999 : i; };
+  items.sort(function (a, b) {
+    return (pos(a.site) - pos(b.site)) || (a.site < b.site ? -1 : a.site > b.site ? 1 : 0) || ((a.done ? 1 : 0) - (b.done ? 1 : 0)) ||
+      (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (a.at - b.at);
+  });
+  function sub(s) { return '<span class="wsub">' + esc(s) + '</span>'; }
+  var rows = '', last = null;
+  items.forEach(function (it) {
+    if (it.site !== last) { last = it.site; rows += '<div class="wgrp">' + esc(it.site || '沒有工地') + '</div>'; }
+    if (it.n) {
+      var n = it.n;
+      rows += '<button class="' + (ns ? 'nsrow wrap' : 'wnrow') + '" data-act="news" data-v="' + esc(n.key) + '"><span class="wnic">📢</span><span class="tx">' + esc(n.text) +
+        sub('注意事項・' + String(n.sub || md(n.date)).replace(/^📅\s*/, '')) + '</span></button>';
+    } else {
+      var x = it.x;
+      rows += '<div class="' + (ns ? 'nsrow wrap' : 'wnrow') + (x.done ? ' wdone' : '') + '"><button class="tbox' + (x.done ? ' done' : '') + '" data-act="todotoggle" data-v="' + esc(x.id) + '">' + (x.done ? '✓' : '') + '</button>' +
+        '<span class="tx">' + esc(x.text) + sub(x.done ? (x.doneBy || '有人') + ' 完成' : '待處理・' + x.by + ' ' + md(it.d)) + '</span></div>';
+    }
+  });
+  return rows;
+}
+function wnCard(ns) {
+  if (ns) return nsSec('注意／待處理', '＋ 新增', 'wnadd', '#E0662B') + '<div class="nscard">' + wnRows(true) + '</div>';
+  return scrollCard('📢 注意／待處理', 200, wnRows(false), '', { label: '＋ 新增', act: 'wnadd' }, 'wn');
+}
+function wnAddModal() {
+  return '<h3>新增注意／待處理</h3>' +
+    '<button class="wnpick" data-act="wnnotice"><b>📢 注意事項</b><span>選日期、工地，寫要注意什麼 → 那一天和前一天會出現在大家的「今日提醒」</span></button>' +
+    '<button class="wnpick" data-act="wntodo"><b>✅ 待處理</b><span>選工地，寫要處理什麼 → 這裡看得到，老闆、主任、公司、開發者的「待辦」也會有</span></button>' +
+    '<div class="btns"><button class="dim" data-act="mclose">取消</button></div>';
+}
 function settleTodos() {
   var f = S.feed; if (!f) return;
   var done = {}; (f.todosDone || []).forEach(function (t) { done[t.id] = 1; });
+  (f.wtodos || []).forEach(function (t) { if (t.done) done[t.id] = 1; });
   for (var id in S.localTodo) if (!!done[id] === S.localTodo[id]) delete S.localTodo[id];
 }
 function todoLine(c) {
@@ -1395,7 +1460,7 @@ function renderSoft() {
 function renderModal() {
   var m = S.modal;
   if (!m) { $('modal').innerHTML = ''; return; }
-  var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
+  var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
     padd: personAddModal, pnew: personNewModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
@@ -1660,7 +1725,7 @@ function renderHub() {
   // 手機一欄（照這個順序）；電腦兩欄，左右各自往下排（左：工地、提醒、天氣；右：這週行程、最新消息）
   var todos = off ? homeTodos() : null;
   var cSite = '<div class="a-site">' + siteCard(sites, news) + '</div>';
-  var cRem = '<div class="a-rem">' + (todos ? remTodoCard(todos) : scrollCard('⏰ 今日提醒', 168, remRows(), '', null, 'rem')) + '</div>';
+  var cRem = '<div class="a-rem">' + (todos ? remTodoCard(todos) : scrollCard('⏰ 今日提醒', 168, remRows(), '', null, 'rem')) + (wnSees() ? wnCard(false) : '') + '</div>';
   var cWeek = week ? '<div class="a-week">' + weekCalCard(f.cal) + '</div>' : '';
   var cNews = '<div class="a-news">' + newsCard(news) + '</div>';
   var cWx = S.fc && S.fc.days && S.fc.days.length ? '<div class="a-wx">' + weekWeather(S.fc) + '</div>' : '';
@@ -6024,9 +6089,12 @@ function nviewModal(m) {
     (m.ask ? '<button class="redb" data-act="mndel">' + (m.busy ? '刪除中…' : '刪除') + '</button>' : '<button data-act="mclose">關閉</button>') + '</div>';
 }
 function todoAddModal(m) {
-  var sites = uniq(siteNames().concat(((S.feed && S.feed.todos) || []).map(function (t) { return t.site; })));
-  return '<h3>✅ 新增待辦</h3><div class="label">哪個工地</div><div class="chips">' + sites.map(function (n) { return chip('mtsite', n, n, m.site === n, true); }).join('') + '</div>' +
-    '<textarea data-f="m.text" style="margin-top:10px" maxlength="300" placeholder="要做什麼">' + esc(m.text) + '</textarea>' + (m.err ? '<div style="color:var(--red);font-size:14px">' + esc(m.err) + '</div>' : '') +
+  var sites = uniq(siteNames().concat(((S.feed && S.feed.todos) || []).map(function (t) { return t.site; }))).filter(function (n) { return n !== UNFILED; });
+  var wk = !isOffice();   // 施工人員（12/15d）：叫「待處理」，下面寫老闆、主任…也看得到
+  return '<h3>✅ ' + (wk ? '新增待處理' : '新增待辦') + '</h3><div class="label">哪個工地</div><div class="chips">' + sites.map(function (n) { return chip('mtsite', n, n, m.site === n, true); }).join('') + '</div>' +
+    '<textarea data-f="m.text" style="margin-top:10px" maxlength="300" placeholder="' + (wk ? '要處理什麼（例：3F 樓梯口模板要補）' : '要做什麼') + '">' + esc(m.text) + '</textarea>' +
+    (wk ? '<div class="note" style="margin-top:6px">送出後這裡看得到，老闆、主任、公司、開發者的「待辦」也會有；做完誰都可以打勾。</div>' : '') +
+    (m.err ? '<div style="color:var(--red);font-size:14px">' + esc(m.err) + '</div>' : '') +
     '<div class="btns"><button class="dim" data-act="mclose">取消</button><button id="msave" data-act="mtadd"' + (modalOk(m) && !m.busy ? '' : ' disabled') + '>' + (m.busy ? '加入中…' : '加入') + '</button></div>';
 }
 function todoEditModal(m) {
@@ -7741,9 +7809,13 @@ var ACT = {
   },
   hubtab: function (v) { S.hubTab = +v; render(); },
   todosite: function (v) { S.todoSite = v; render(); },
-  todoadd: function () { S.modal = { type: 'todoadd', site: S.todoSite || S.site, text: '', busy: false, err: '' }; renderModal(); },
+  todoadd: function () { var st = S.todoSite || S.site; S.modal = { type: 'todoadd', site: st === UNFILED ? '' : st, text: '', busy: false, err: '' }; renderModal(); },
+  // 施工人員首頁「注意／待處理」的「＋ 新增」：先選注意事項或待處理（12/15d）
+  wnadd: function () { S.modal = { type: 'wnadd' }; renderModal(); },
+  wnnotice: function () { ACT.noticeadd(); if (S.modal && S.site === UNFILED) { S.modal.site = ''; renderModal(); } },
+  wntodo: function () { ACT.todoadd(); },
   todotoggle: function (id) {
-    var t = (homeTodos() || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    var t = (homeTodos() || []).concat(wTodos() || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
     var d = !t.done; S.localTodo[id] = d; render();
     api('todo', { op: 'check', id: id, done: d }).catch(function () { delete S.localTodo[id]; render(); }).then(function () { loadFeed(false); });
   },
@@ -12600,6 +12672,8 @@ function nsHome() {
   else h += stats + (extra ? extra.replace('class="nscells one"', 'class="nscells one" style="margin-top:11px"') : '') + remH + weekH + newsH;
   // 最下面：這週天氣（手機窄的才在這裡）、工作狀況、叫電腦同步日誌（跟 App 一樣放在最新消息的下面）
   var bottom = (!wide && hasFc ? weekWeather(S.fc) : '');
+  // 施工人員：這週天氣下面「注意／待處理」（12/15d；使用者 2026-12-15 圈這裡「新增注意/待處理事項功能」）
+  if (wnSees()) bottom += '<div class="nsw0">' + wnCard(true) + '</div>';
   if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } bottom += staffCard(); }
   if (pcSyncSees()) bottom += pcSyncCard();
   return h + (bottom ? '<div class="nsbot">' + bottom + '</div>' : '') + '</div>';
