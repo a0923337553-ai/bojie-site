@@ -839,7 +839,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/14a';
+var WEB_VERSION = '12/15a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2143,11 +2143,13 @@ function wmergeModal(m) {
 function renderWork() {
   var s = S.s;
   var h = topBar('我的工作', hasFeed() ? S.workFrom : null, S.loading ? '更新中…' : '⟳ 更新', 'reload') + '<div class="wrap">';
+  // 從首頁點工地進來＝工地已經選好：施工人員這裡不再出現選工地（12/15a；使用者 2026-12-15「施工人員點進工地後不要跑出這個」；App 0.9.226 一樣）；管理者、辦公室照舊
+  var pick = !(hasFeed() && S.workFrom && S.site && !isOffice() && s.role !== '管理者');
   h += '<div class="card"><b style="font-size:18px">' + esc(s.name + (s.full ? '（' + s.full + '）' : '')) + '</b>' +
     '<div class="sub">' + (s.role === '管理者' ? '管理者：不受期限限制' : '可以傳 ' + md(addDays(s.today, -(s.days - 1))) + '～' + md(s.today) + ' 的工作（含今天 ' + s.days + ' 天）') + '</div>' +
-    '<div class="label" style="margin-top:10px">工地</div><div class="chips">' +
+    (pick ? '<div class="label" style="margin-top:10px">工地</div><div class="chips">' +
     s.sites.map(function (n) { return chip('site', n, n, n === S.site); }).join('') + chip('site', UNFILED, '未分組（自己打工地）', S.site === UNFILED) + '</div>' +
-    '<div class="note" style="margin-top:6px">沒有你的工地？選「未分組」，新增時自己打工地名稱，管理者會再歸到正確的工地。</div></div>';
+    '<div class="note" style="margin-top:6px">沒有你的工地？選「未分組」，新增時自己打工地名稱，管理者會再歸到正確的工地。</div>' : '') + '</div>';
   if (S.err) h += '<div class="err">' + esc(S.err) + '</div>';
   h += '<button class="big" data-act="add"' + (S.site ? '' : ' disabled') + '>＋ 新增我的工作</button>';
   // 管理者（第 13 版）：幫施工人員補一筆（跟 App「＋ 幫施工人員補一筆（他忘了寫）」一樣）
