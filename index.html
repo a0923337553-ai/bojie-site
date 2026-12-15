@@ -867,7 +867,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15g';
+var WEB_VERSION = '12/15h';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -9112,10 +9112,10 @@ function awToggleMat(m) {
 }
 /** 快選換一家：標了追加的還是留著 */
 function awPickVendor(m, v) { return awHas(m.vendor) ? awMark(v) : v; }
-function awMarkRow(act, v, m) {
+function awMarkRow(act, v, m, pc) {   // pc＝這天的材料／機具是電腦 Excel 傳來的（12/15h「那如果是電腦上傳的呢」）：提醒 Excel 也要寫
   var fixed = awHas(m.note), on = awMatMarked(m);
   return '<div class="awmk"><button class="awmkb' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (fixed ? ' disabled' : '') + '>' + (on ? '✓ 追加' : '＋ 追加') + '</button>' +
-    '<span' + (on ? ' class="on"' : '') + '>' + (fixed ? '電腦 Excel 的工作內容寫了「追加」；要拿掉在 Excel 改' : on ? '這一筆會列進「追加項目」；再按一下拿掉' : '追加的按這顆，會列進「追加項目」') + '</span></div>';
+    '<span' + (on ? ' class="on"' : '') + '>' + (fixed ? '電腦 Excel 的工作內容寫了「追加」；要拿掉在 Excel 改' : pc && on ? '會列進「追加項目」。這天是電腦傳來的：Excel 那一列也要寫（追加），不然電腦再傳會蓋掉' : pc ? '追加的按這顆。這天是電腦傳來的：Excel 那一列寫（追加）也一樣會列進去' : on ? '這一筆會列進「追加項目」；再按一下拿掉' : '追加的按這顆，會列進「追加項目」') + '</span></div>';
 }
 function awSplitVendor(v) {
   var m = /^(.*?)\s*[(（](.*)[)）]\s*$/.exec(String(v || '').trim());
@@ -11457,7 +11457,7 @@ function dlMatsPage(dl) {
       // Excel 的工作內容、深藍色字（2026-12-02）：照 Excel 顯示，要改在 Excel 改
       (m.blue ? '<div style="color:' + MAT_BLUE + ';font-weight:700;font-size:13px;margin:-2px 0 4px">■ 深藍色字（會計日報表）</div>' : '') +
       (matNote(m) ? '<div style="font-size:15px;background:#F3F6FA;border-radius:8px;padding:6px 10px;margin-bottom:6px;' + (m.blue ? 'color:' + MAT_BLUE + ';font-weight:700' : '') + '">工作內容：' + esc(matNote(m)) + '</div>' : '') +
-      awMarkRow('dlmaw', String(i), m) +
+      awMarkRow('dlmaw', String(i), m, e.materialsSrc === '電腦') +
       '<div class="chips" style="margin-bottom:4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v || awUnmark(m.vendor) === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
       '<div class="chips">' + L.units.map(function (u) { return dlChip('dlmu', i + '|' + u, u, m.unit === u, 'units'); }).join('') + dlAddChip('units', 'mu.' + i) + '</div>' +
       '<button class="link red" data-act="dlmdel" data-v="' + i + '">刪掉這筆</button>';
