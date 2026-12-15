@@ -439,6 +439,20 @@ img[data-cap] { cursor:zoom-in; }
 .mini.red { border-color:var(--red); color:var(--red); }
 .ptag { display:inline-block; font-size:12px; font-weight:bold; border-radius:6px; padding:1px 6px; background:#FFF1C2; color:#8A6200; vertical-align:middle; }
 .ptag.red { background:#FDE3E1; color:var(--red); }
+.ptag.bind { background:#E3F4F3; color:#0E7C77; }
+/* 材料／機具那一列的「追加」（12/15g） */
+.awmk { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.awmk .awmkb { flex:none; width:96px; height:36px; margin:0; padding:0; border:1.5px solid #C2185B; border-radius:11px; background:#fff; color:#C2185B; font-weight:700; font-size:14px; }
+.awmk .awmkb.on { background:#C2185B; color:#fff; }
+.awmk .awmkb:disabled { opacity:.85; }
+.awmk span { font-size:12.5px; line-height:17px; color:#7A8794; }
+.awmk span.on { color:#C2185B; }
+.pbind { display:flex; align-items:center; gap:10px; margin-top:10px; padding:9px 10px; border-radius:10px; background:#F3F6F8; border:1px solid #DCE5EB; }
+.pbind.on { background:#E9F7F6; border-color:#9ED6D2; }
+.pbind .grow { flex:1; min-width:0; }
+.pbind b { font-size:15px; }
+.pbind .sub { font-size:13px; line-height:19px; margin-top:2px; }
+.pbind .mini { flex:none; padding:8px 12px; }
 .card.admin { border:2px solid #7B3FBF22; background:#FBF8FF; }
 .wlog { cursor:pointer; }
 /* 待辦的刪除按鈕（使用者 2026-11-11「刪除目前是點紅色的字，不直覺」） */
@@ -853,7 +867,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15e';
+var WEB_VERSION = '12/15g';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -936,6 +950,20 @@ function deviceId() {
   return d;
 }
 
+// 12/15f 代碼綁一支手機（收件服務第 100 版，使用者 2026-12-15「那幫我做一個代碼綁一支手機」）：施工人員的代碼綁在第一次登入的那個手機編號。
+// iPhone 的桌面小工具點進 Safari（bojie-widget.js 12/15a：…?from=widget#dv=小工具的編號）→ 這裡跟小工具用同一個編號，才不會被當成別支手機。
+// 編號放在 # 後面（不會送到網站）；讀完就從網址拿掉。這裡已經登入別的編號時先不換，被收件服務擋（BIND）才換（bindGone）。
+var HASH_DV = (function () {
+  try {
+    var m = /[#&]dv=([A-Za-z0-9]{8,40})(?:&|$)/.exec(location.hash || '');
+    if (!m) return '';
+    if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    return m[1];
+  } catch (e) { return ''; }
+})();
+function adoptDv() { if (!HASH_DV || LS.get('device') === HASH_DV) return false; LS.set('device', HASH_DV); return true; }
+if (HASH_DV && !LS.get('code')) adoptDv();
+
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
 }
@@ -952,7 +980,7 @@ function errText(r) {
 }
 /** 錯誤：代碼不能用了 → 回登入；鎖住 → 鎖住的畫面；其他 → 回傳要顯示的字（空的＝不用顯示） */
 function failMsg(e) {
-  if (e && e.error === 'LOCKED') return '';
+  if (e && (e.error === 'LOCKED' || e.error === 'BIND')) return '';   // BIND（12/15f 代碼綁在別支手機）：api() 已經請回登入畫面
   if (e && e.error === 'GS') { gsGone(e.message); return ''; }
   if (e && e.error === 'CODE') { codeGone(); return ''; }
   return errText(e);
@@ -1016,6 +1044,7 @@ function api(action, body) {
     .then(function (r) {
       if (r && r.ok) return r;
       if (r && r.error === 'LOCKED') lockedNow(r.message);
+      if (r && r.error === 'BIND') bindGone(r.message, req.device);   // 12/15f：這個代碼綁在別支手機 → 回登入畫面
       throw (r || {});
     }, function (e) { throw (e && e.error ? e : { error: '收件服務回覆看不懂，等一下再試' }); });
 }
@@ -1493,6 +1522,8 @@ function widgetInstaller(code) {
     '} else {',
     "  fm.writeString(fm.joinPath(fm.documentsDirectory(), '柏捷工地.js'), src);",
     "  Keychain.set('bojie.widget.code', K.match(/.{4}/g).map(h => String.fromCharCode(parseInt(h, 16))).join(''));",
+    // 12/15f 代碼綁一支手機：小工具跟這一頁用同一個手機編號（不然收件服務會把小工具當成別支手機）
+    "  Keychain.set('bojie.widget.device', '" + deviceId().replace(/[^A-Za-z0-9]/g, '') + "');",
     "  a.title = '✅ 裝好了';",
     "  a.message = 'Scriptable 裡多了一個「柏捷工地」。\\n\\n放到桌面：回到桌面長按空白處 → 左上角「編輯」→「加入小工具」→ 搜尋「Scriptable」→ 選大小 →「加入小工具」；再點一下那個小工具，「Script」選「柏捷工地」。\\n\\n這個安裝用的可以刪掉（往左滑 → 刪除）。';",
     "  a.addAction('先看看'); a.addCancelAction('好');",
@@ -1762,7 +1793,7 @@ function renderLogin() {
   }
   h += (S.err ? '<div class="err" style="margin-top:10px">' + esc(S.err) + '</div>' : '') +
     '<button class="big" data-act="login" style="margin-top:12px"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '登入中…' : '登入') + '</button>';
-  h += S.saved ? '<div class="note">要換人或換代碼，請找開發者。</div>' : '<div class="note">代碼只給你自己用；打錯 3 次這支手機會先鎖 30 分鐘。</div>';
+  h += S.saved ? '<div class="note">要換人或換代碼，請找開發者。</div>' : '<div class="note">代碼只給你自己用；打錯 3 次這支手機會先鎖 30 分鐘。<br>施工人員的代碼會綁在第一次登入的這支手機（這個圖示／瀏覽器）；換手機要先請開發者解除綁定。</div>';
   h += '</div>';
   // 開發者：用 Google 登入（iPad、Mac、電腦才顯示；使用者 2026-11-11「讓開發者要登入他的 Google 帳號做驗證比較保險」）
   if (S.gs) {
@@ -5881,8 +5912,9 @@ function omatModal(m) {
       '<button class="pill" data-act="omaddok"' + (m.addBusy ? ' disabled' : '') + '>' + (m.addBusy ? '加入中…' : '加入') + '</button><button class="link" style="white-space:nowrap" data-act="omaddno">取消</button></div>' +
       (m.addErr ? '<div class="err" style="margin-top:4px">' + esc(m.addErr) + '</div>' : '') + '<div>';
   };
-  h += '<div class="label">廠商</div><input type="text" data-f="m.vendor" maxlength="30" value="' + esc(m.vendor) + '">' +
-    '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + vs.map(function (v) { return chip('omv', v, v, m.vendor === v, true); }).join('') + addRow('vendors') + '</div>';
+  h += '<div class="label">廠商</div><input type="text" data-f="m.vendor" maxlength="40" value="' + esc(m.vendor) + '">' +
+    awMarkRow('omaw', '', m) +   // 12/15g「追加」：寫進日誌以後會列進追加項目
+    '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + vs.map(function (v) { return chip('omv', v, v, m.vendor === v || awUnmark(m.vendor) === v, true); }).join('') + addRow('vendors') + '</div>';
   h += '<div class="row2" style="margin-top:8px"><div><div class="label">數量</div><input type="text" inputmode="decimal" data-f="m.qty" maxlength="12" value="' + esc(m.qty) + '"></div>' +
     '<div><div class="label">單位</div><input type="text" data-f="m.unit" maxlength="10" value="' + esc(m.unit) + '"></div></div>' +
     '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + us.map(function (u) { return chip('omu', u, u, m.unit === u, true); }).join('') + addRow('units') + '</div>';
@@ -5918,7 +5950,8 @@ ACT.omaddok = function () {
   api('omat', { op: 'listadd', kind: k, v: v }).then(function (r) { if (S.s) S.s[k] = (r && r.list) || list.concat([v]); pick(); })
     .catch(function (e) { m.addBusy = false; var x = failMsg(e); if (x) { m.addErr = '加不進清單：' + x; renderModal(); } });
 };
-ACT.omv = function (v) { var m = S.modal; if (!m) return; m.vendor = v; renderModal(); };
+ACT.omv = function (v) { var m = S.modal; if (!m) return; m.vendor = awPickVendor(m, v); renderModal(); };
+ACT.omaw = function () { var m = S.modal; if (!m || m.type !== 'omat') return; awToggleMat(m); renderModal(); var b = $('msave'); if (b) b.disabled = !modalOk(m); };
 ACT.omu = function (v) { var m = S.modal; if (!m) return; m.unit = v; renderModal(); };
 ACT.omsave = function () {
   var m = S.modal; if (!m || !modalOk(m)) return;
@@ -6581,6 +6614,20 @@ function codeGone(msg) {
   LOGCACHE = {};
   S.saved = ''; S.code = ''; S.s = null; S.entries = []; S.codeInput = ''; S.feed = null; S.office = null; S.route = 'login'; S.modal = null; renderModal();
   S.err = msg || '這支手機記的代碼已經不能用（管理者換了代碼或停用），請輸入新的代碼。'; render();
+}
+
+/**
+ * 這個代碼綁在別支手機（收件服務第 100 版 BIND）：這裡記的代碼清掉、回登入畫面，告訴他找開發者解除綁定。
+ * 從小工具點進來、網址帶著小工具的編號（HASH_DV）：換成那個編號，請他再輸入一次代碼就會過。
+ */
+function bindGone(msg, sentDev) {
+  var took = adoptDv();
+  // 換編號以前送出去的請求現在才回來（登入、最新消息同時問）：畫面上的字不要被換掉
+  var stale = !took && !!sentDev && sentDev !== LS.get('device');
+  S.busy = false; S.loading = false;
+  if (stale && S.route === 'login') return;
+  codeGone(took ? '這裡改成跟桌面小工具用同一個手機編號了，請再輸入一次代碼。' :
+    (msg || '這個代碼已經綁在別支手機了。換手機請找開發者在「人員管理」按「解除綁定」，再登入一次。'));
 }
 
 /** 收件服務說這支手機鎖住了 */
@@ -7841,7 +7888,7 @@ var ACT = {
       } else openWork(null);
     }).catch(function (e) {
       S.busy = false; S.code = '';
-      if (e.error === 'LOCKED') return;
+      if (e.error === 'LOCKED' || e.error === 'BIND') return;   // BIND（12/15f）：api() 已經把字放在登入畫面
       if (e.error === 'CODE' && S.saved) { codeGone(); return; }
       S.codeInput = ''; S.err = e.error === 'CODE' ? (e.message || '代碼不對，或已經停用，請找管理者') : errText(e); render();
     });
@@ -9036,7 +9083,7 @@ function staffActs() {
 //  1. 大項的工作內容：那一行（或那一行的廠商）有「追加」。數量＝那一行自己的人數×工時；沒有就照名字分（幾組人數×工時對得上幾行的人、或一組時那一行幾個人 × 工時）；
 //     整個大項都是追加又分不出來＝合成一筆用大項的數量；只有幾行是追加又分不出來＝用大項的數量、標「整個大項」
 //     電腦傳來的：每一行的 total 是「那一家的合計」，不是那一行的；照 qtyText（Excel 那一格的寫法）分
-//  2. 材料／機具：廠商（括號裡）或說明有「追加」，或那天那一家的單據照片施作位置有「追加」；3. 單據有「追加」、材料沒有這一家：只列廠商、施作位置
+//  2. 材料／機具：那一列的廠商、數量、單位、說明哪一格有「追加」都算（12/15g；那一列有一顆「追加」可以按），或那天那一家的單據照片施作位置有「追加」；3. 單據有「追加」、材料沒有這一家：只列廠商、施作位置
 S.aw = {}; S.awOpen = null;
 var AW_MARK = '追加';
 function awHas(s) { return String(s || '').indexOf(AW_MARK) >= 0; }
@@ -9044,6 +9091,31 @@ function awClean(s) {
   s = String(s || '');
   var t = s.replace(/[(（]\s*追加\s*[)）]/g, '').replace(/[\s,，、.。]*追加\s*$/, '').trim().replace(/[,，、]+$/, '');
   return t || s.trim();
+}
+// ---- 材料／機具那一列標「追加」（12/15g；使用者 2026-12-15「材料機具也要列入追加項目」「若有標註（追加）」；跟 App AddedWork.kt 的 strip／mark／unmark／toggleMat 同一套）----
+/** 跟 awClean 一樣，但整格只有「追加」＝空的 */
+function awStrip(s) { return String(s || '').replace(/[(（]\s*追加\s*[)）]/g, '').replace(/[\s,，、.。]*追加\s*$/, '').trim().replace(/[,，、]+$/, ''); }
+/** 這一列有沒有標追加：廠商、數量、單位、Excel 的工作內容，哪一格寫了都算 */
+function awMatMarked(m) { return !!m && (awHas(m.vendor) || awHas(m.qty) || awHas(m.unit) || awHas(m.note)); }
+function awMark(v) { v = String(v || ''); if (awHas(v)) return v; var s = awSplitVendor(v); return s[0] + '(' + s[1].concat([AW_MARK]).join(',') + ')'; }
+function awUnmark(v) {
+  v = String(v || ''); if (!awHas(v)) return v;
+  var s = awSplitVendor(v), rest = s[1].map(awStrip).filter(Boolean), n = awStrip(s[0]);
+  var out = rest.length ? n + '(' + rest.join(',') + ')' : n;
+  return awHas(out) ? out.split(AW_MARK).join('').trim() : out;
+}
+function awOff(s) { s = String(s || ''); if (!awHas(s)) return s; var t = awStrip(s); return awHas(t) ? t.split(AW_MARK).join('').trim() : t; }
+/** 「追加」那一顆按一下（直接改 m）：沒標＝廠商後面加（追加）；標了＝廠商、數量、單位裡的追加都拿掉（Excel 的工作內容不動） */
+function awToggleMat(m) {
+  if (awMatMarked(m)) { m.vendor = awUnmark(m.vendor); m.qty = awOff(m.qty); m.unit = awOff(m.unit); }
+  else m.vendor = awMark(m.vendor);
+}
+/** 快選換一家：標了追加的還是留著 */
+function awPickVendor(m, v) { return awHas(m.vendor) ? awMark(v) : v; }
+function awMarkRow(act, v, m) {
+  var fixed = awHas(m.note), on = awMatMarked(m);
+  return '<div class="awmk"><button class="awmkb' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (fixed ? ' disabled' : '') + '>' + (on ? '✓ 追加' : '＋ 追加') + '</button>' +
+    '<span' + (on ? ' class="on"' : '') + '>' + (fixed ? '電腦 Excel 的工作內容寫了「追加」；要拿掉在 Excel 改' : on ? '這一筆會列進「追加項目」；再按一下拿掉' : '追加的按這顆，會列進「追加項目」') + '</span></div>';
 }
 function awSplitVendor(v) {
   var m = /^(.*?)\s*[(（](.*)[)）]\s*$/.exec(String(v || '').trim());
@@ -9098,12 +9170,12 @@ function awDay(date, l) {
   var rc = (l.photos || []).filter(function (p) { return p.category === '材料單據' && String(p.vendor || '').trim() && awHas(p.line); }), used = {};
   (l.materials || []).filter(function (m) { return String(m.vendor || '').trim() || String(m.qty || '').trim(); }).forEach(function (m) {
     var key = awKey(m.vendor), lines = rc.filter(function (p) { return awKey(p.vendor) === key; }).map(function (p) { return awClean(p.line); });
-    if (!awHas(m.vendor) && !awHas(m.note) && !lines.length) return;
+    if (!awMatMarked(m) && !lines.length) return;   // 12/15g：那一列哪一格寫了「追加」都算（以前只認廠商、說明）
     used[key] = 1;
-    var sv = awSplitVendor(m.vendor), unit = String(m.unit || '').trim();
-    var desc = sv[1].filter(function (x) { return x !== AW_MARK && x !== unit; }).join('、');
+    var sv = awSplitVendor(m.vendor), unit = awStrip(m.unit);
+    var desc = sv[1].map(awStrip).filter(function (x) { return x && x !== unit; }).join('、');
     var place = uniq([desc, m.note ? awClean(m.note) : ''].concat(lines).map(function (x) { return String(x).trim(); }).filter(function (x) { return x && x !== AW_MARK; })).join('・');
-    out.push({ date: date, vendor: sv[0] || String(m.vendor || '').trim(), place: place, qty: awNum(m.qty), unit: unit, kind: 1 });
+    out.push({ date: date, vendor: awStrip(sv[0]) || awStrip(m.vendor), place: place, qty: awNum(awStrip(m.qty)), unit: unit, kind: 1 });
   });
   var seen = {};
   rc.forEach(function (p) {
@@ -9206,13 +9278,17 @@ function renderAdded() {
     '<div class="label">' + esc(site) + ' ・ 施工日誌裡寫「追加」的工作內容、材料／機具、單據；舊的在前、新的在後。點一筆看那一天的日誌</div>';
   if (c.err) h += '<div class="err">' + esc(c.err) + '</div>';
   if (!L) return h + (c.err && !c.busy ? '' : '<div class="card sub">' + esc(c.busy || '讀取中…') + '</div>') + '</div>';
-  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地的日誌還沒有寫「追加」的。<br>工作內容、材料廠商括號裡、單據的施作位置寫「追加」（例：綁汙水池(追加)），這裡就會列出來。</div></div>';
+  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地的日誌還沒有寫「追加」的。<br>工作內容、單據的施作位置寫「追加」（例：綁汙水池(追加)），材料／機具那一筆按「＋ 追加」，這裡就會列出來。</div></div>';
   if (c.busy) h += '<div class="sub" style="margin:0 4px 8px">' + esc(c.busy) + '</div>';
   var shown = awApply(L, f), vs = awVendors(L);
   var ys = uniq(L.map(function (r) { return String(Number(r.date.slice(0, 4)) - 1911); })).map(Number).sort(function (a, b) { return b - a; });
   h += '<div class="card"><div class="row"><b class="grow" style="font-size:16px">篩選</b>' + (awFActive(f) ? '<button class="link" style="color:#C2185B;font-weight:bold;margin:0" data-act="awfclear">清除篩選</button>' : '') + '</div>';
   h += '<div class="label" style="margin-top:6px">種類</div><div class="chips" style="--cols:4">' + chip('awfk', '-1', '全部', f.kind < 0, true) +
     AW_KINDS.map(function (n, k) { return chip('awfk', String(k), n, f.kind === k, true); }).join('') + '</div>';
+  // 12/15g：哪一種還沒有、材料／機具怎麼標
+  var awNone = AW_KINDS.filter(function (n, k) { return !L.some(function (r) { return r.kind === k; }); });
+  if (awNone.length) h += '<div class="sub" style="font-size:12px;line-height:17px;margin-top:4px">還沒有：' + awNone.join('、') + '。' +
+    (awNone.indexOf(AW_KINDS[1]) >= 0 ? '材料／機具：那一天日誌「材料/機具」那一筆按「＋ 追加」，或那一列寫（追加）。' : '') + '</div>';
   if (vs.length > 1 || f.vendor) h += '<div class="label" style="margin-top:8px">廠商</div><div class="chips">' + chip('awfv', '', '全部', !f.vendor, true) +
     vs.map(function (v) { return chip('awfv', v[0], v[0] + ' ' + v[1], f.vendor === v[0], true); }).join('') + '</div>';
   if (ys.length > 1 || f.year) h += '<div class="label" style="margin-top:8px">年度</div><div class="chips">' + chip('awfy', '0', '全部', !f.year, true) +
@@ -9962,7 +10038,7 @@ function findP(name) { return ((S.people && S.people.people) || []).filter(funct
 function renderPeople() {
   var P = S.people, own = (P ? !!P.owner : isOwner()) && !S.asCode;   // 還在讀：先照登入時的
   var h = topBar('人員管理', 'hub', S.peopleBusy ? '更新中…' : '⟳ 更新', 'peoplereload') + '<div class="wrap narrow">';
-  if (own) h += '<div class="box" style="border-color:var(--green);background:#EAF6EF"><b>⭐ 開發者（Google 已驗證）</b><div>最終權限：新增、剔除、換代碼、看代碼、改角色、解除鎖住的手機。</div></div>';
+  if (own) h += '<div class="box" style="border-color:var(--green);background:#EAF6EF"><b>⭐ 開發者（Google 已驗證）</b><div>最終權限：新增、剔除、換代碼、看代碼、改角色、解除鎖住的手機、解除代碼綁的手機。</div></div>';
   else h += '<div class="box"><b>只看得到名單</b><div>代碼、新增、剔除、換代碼只有開發者本人可以' + (gAllowed() ? '：按下面「用 Google 登入（開發者）」。' : '（摺疊機 App，或 iPad／電腦用 Google 登入）。') + '</div>' +
     (gAllowed() ? '<button class="ghost" style="margin:8px 0 0" data-act="gverify">🔐 用 Google 登入（開發者）</button>' : '') + '</div>';
   if (S.peopleErr) h += '<div class="err">' + esc(S.peopleErr) + '</div>';
@@ -9997,8 +10073,9 @@ function personRow(p, own) {
   var open = S.peopleOpen === p.name;
   var info = [p.lastLogin ? '最後登入 ' + p.lastLogin + (p.client ? '・' + p.client : '') : '還沒登入過'];
   if (p.used) info.push('本人用過');
+  // 12/15f 代碼綁一支手機（收件服務第 100 版）：只有施工人員要綁（bindRole）
   var h = '<div class="prow' + (p.on ? '' : ' off') + '" data-act="popen" data-v="' + esc(p.name) + '"><div class="grow"><b style="font-size:17px">' + esc(p.name) + '</b>' + (p.full ? '　' + esc(p.full) : '') +
-    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') +
+    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') + (p.bound ? ' <span class="ptag bind">📱 已綁手機</span>' : '') +
     '<div class="sub">' + esc(info.join('・')) + '</div></div>' + (own && p.code ? '<span class="pcode">' + esc(p.code) + '</span>' : '') + '<span class="chev">' + (open ? '▲' : '▼') + '</span></div>';
   if (!open) return h;
   h += '<div class="pact">';
@@ -10010,6 +10087,9 @@ function personRow(p, own) {
     '<button class="mini" data-act="pcode" data-v="' + esc(p.name) + '">換代碼</button><button class="mini" data-act="pcopy" data-v="' + esc(p.name) + '">複製代碼</button></div>' +
     '<div class="row2" style="margin-top:8px">' + (p.on && p.role !== '管理者' ? '<button class="mini" data-act="asgo" data-v="' + esc(p.name) + '">🔁 切換成他測試</button>' : '<span></span>') +
     '<button class="mini red" data-act="pdel" data-v="' + esc(p.name) + '">整列刪除</button></div>';
+  if (p.bindRole) h += '<div class="pbind' + (p.bound ? ' on' : '') + '"><div class="grow"><b>' + (p.bound ? '📱 這個代碼已經綁一支手機' : '📱 還沒綁手機') + '</b>' +
+    '<div class="sub">' + (p.bound ? esc(p.bindAt || '') + (p.bindDev ? '・編號 ' + esc(p.bindDev) : '') + '。別支手機用這個代碼登不進去。' : '他下一次登入的那支手機會自動綁上去，之後別支手機就登不進去。') + '</div></div>' +
+    (p.bound ? '<button class="mini" data-act="punbind" data-v="' + esc(p.name) + '">解除綁定</button>' : '') + '</div>';
   return h + '</div>';
 }
 /** 改人員：做完重新讀名單 */
@@ -10045,6 +10125,12 @@ ACT.pdel = function (v) {
   pEdit({ op: 'del', name: v });
 };
 ACT.punlock = function (v) { pEdit({ op: 'unlock', target: v }); };
+// 12/15f 解除綁定（換手機：先退掉之前那支，他在新手機登入就重新綁；以前傳的資料都還在）
+ACT.punbind = function (v) {
+  var p = findP(v); if (!p) return;
+  if (!confirm('解除「' + v + '」綁的手機？\n\n原本那支手機就不算了，他下一次登入的那支手機會重新綁上去。\n代碼不變、以前傳的資料都還在。')) return;
+  pEdit({ op: 'unbind', name: v }).then(function (r) { if (r) { S.peopleOpen = v; render(); } });
+};
 ACT.gsout = function () { if (!confirm('用 Google 登入過的 iPad／電腦全部登出？（這台也會登出，要再用 Google 登入一次）')) return; pEdit({ op: 'gsout' }); };
 ACT.padd = function () { S.modal = { type: 'padd', name: '', full: '', role: '施工人員', busy: false, err: '' }; renderModal(); };
 ACT.mprole = function (v) { S.modal.role = v; renderModal(); };
@@ -11371,7 +11457,8 @@ function dlMatsPage(dl) {
       // Excel 的工作內容、深藍色字（2026-12-02）：照 Excel 顯示，要改在 Excel 改
       (m.blue ? '<div style="color:' + MAT_BLUE + ';font-weight:700;font-size:13px;margin:-2px 0 4px">■ 深藍色字（會計日報表）</div>' : '') +
       (matNote(m) ? '<div style="font-size:15px;background:#F3F6FA;border-radius:8px;padding:6px 10px;margin-bottom:6px;' + (m.blue ? 'color:' + MAT_BLUE + ';font-weight:700' : '') + '">工作內容：' + esc(matNote(m)) + '</div>' : '') +
-      '<div class="chips" style="margin-bottom:4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
+      awMarkRow('dlmaw', String(i), m) +
+      '<div class="chips" style="margin-bottom:4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v || awUnmark(m.vendor) === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
       '<div class="chips">' + L.units.map(function (u) { return dlChip('dlmu', i + '|' + u, u, m.unit === u, 'units'); }).join('') + dlAddChip('units', 'mu.' + i) + '</div>' +
       '<button class="link red" data-act="dlmdel" data-v="' + i + '">刪掉這筆</button>';
   });
@@ -11610,7 +11697,8 @@ ACT.dliw = function (v) {
 };
 ACT.dlmadd = function () { var dl = S.dl; if (!dl) return; dl.e.materials = (dl.e.materials || []).concat([{ vendor: '', qty: '', unit: '' }]); dlTouch(); render(); };
 ACT.dlmdel = function (v) { var dl = S.dl; if (!dl) return; dl.e.materials.splice(+v, 1); dlTouch(); render(); };
-ACT.dlmv = function (v) { var dl = S.dl, p = v.split('|'); if (!dl) return; dl.e.materials[+p[0]].vendor = p[1]; dlTouch(); render(); };
+ACT.dlmv = function (v) { var dl = S.dl, p = v.split('|'); if (!dl) return; var m = dl.e.materials[+p[0]]; m.vendor = awPickVendor(m, p[1]); dlTouch(); render(); };
+ACT.dlmaw = function (v) { var dl = S.dl; if (!dl) return; var m = (dl.e.materials || [])[+v]; if (!m) return; awToggleMat(m); dlTouch(); render(); };   // 12/15g「追加」
 ACT.dlmu = function (v) { var dl = S.dl, p = v.split('|'); if (!dl) return; dl.e.materials[+p[0]].unit = p[1]; dlTouch(); render(); };
 
 // ---------- 清單自己加減（跟摺疊機一樣；使用者 2026-11-15「iPad 跟網頁都要有新增的功能」）----------
