@@ -923,7 +923,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/15p';
+var WEB_VERSION = '12/17a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1214,56 +1214,53 @@ function hoursLabel(h) { h = String(h == null ? '' : h).trim(); return !h ? '' :
 var HOURS_PER_DAY = 8;
 /** 管理者確認時改的那一份（e.conf）蓋上去；沒有就是原文 */
 function effW(e) { return e && e.conf ? Object.assign({}, e, e.conf, { category: e.conf.category || e.category, hours: e.conf.hours || e.hours }) : e; }
-/* WXVOTE-BEGIN：這天的天氣照多數（使用者 2026-11-30「若有人填的日誌天氣跟其他人不一樣時，依據多數決定」；
-   App 的 WeatherVote.kt、電腦 drive_pc.ps1 的 Get-WeatherVote 同一套，三邊要一樣）。
-   同一個工地、同一天，每人一票：開發者（日誌上點的）一票＋每個施工人員一票（同一個人填好幾筆算他最後填的那筆）。
-   票最多的＝這天的天氣；平手：開發者那一票在裡面就照開發者，不然照最早填的。少數的人自己那筆不改。 */
-function wxOk(x) { return x.ok === true || (typeof x.ok === 'number' && x.ok !== 0) || (typeof x.ok === 'string' && !!x.ok.trim() && x.ok !== '0'); }
+/* WXVOTE-BEGIN：這天的天氣（使用者 2026-11-30 照多數；2026-12-17 改「如果施工人員填了天氣，其他人一樣會顯示他填的，除非他填錯，其他人可以點下去修正」；
+   收件服務 wxDay_、App 的 WeatherVote.kt、電腦 drive_pc.ps1 的 Get-WeatherVote 同一套，四邊要一樣）。
+   ① 開發者在日誌上點了 → 照開發者的（他點下去就是修正）。② 沒點 → 照施工人員填的：每人一票（同一個人填好幾筆算他最後填的那筆），
+   票最多的；一樣多照比較後面填的。③ 只算確認過的；都還沒確認 → 先用還沒確認的。「測試」、未分組、不算的代填不投票。每個人自己那筆不會被改。 */function wxOk(x) { return x.ok === true || (typeof x.ok === 'number' && x.ok !== 0) || (typeof x.ok === 'string' && !!x.ok.trim() && x.ok !== '0'); }
 /* SUP：確認用誰的（收件服務第 105 版，使用者 2026-12-15 草圖「按確認＝用他們的／沒確認＝用我的／他們那邊照原樣」）。開發者幫施工人員補的那一筆（代填），跟他自己傳的撞在一起（同一天、同一個工地、同一個人、同一個大項）：他自己那筆確認了＝用他的，代填那筆不算（e.sup；數量、累計、天氣、PDF 都跳過）；沒確認＝照舊算代填的。兩筆都留著；施工人員那邊收件服務不給 sup，看到的跟以前一樣。平常 sup 是收件服務算好給的；supMark 是畫面上合併以後先自己重算一次。收件服務 supMark_、App 的 WorkerSup.kt、電腦 drive_pc.ps1 同一套，四邊要一樣。 */
 var SUP_LABEL = '不算（已用他自己填的）';
 function supKey(e) { var c = e.conf; return [e.date, e.site, e.name, canonCat((c && typeof c === 'object' && c.category) || e.category || '')].join('\n'); }
 function supMark(list) { var own = {}; (list || []).forEach(function (e) { if (e && !e.proxy && e.status !== '已刪除' && wxOk(e)) own[supKey(e)] = 1; }); (list || []).forEach(function (e) { if (e) e.sup = e.proxy && e.status !== '已刪除' && own[supKey(e)] ? 1 : 0; }); return list; }
 function supOn(e) { return !!e && (e.sup === true || Number(e.sup) > 0); }
 function supHtml(e, style) { return supOn(e) ? '<div class="supnote"' + (style ? ' style="' + style + '"' : '') + '>🚫 ' + SUP_LABEL + '</div>' : ''; }
-/** dev＝開發者這天點的天氣；ws＝這個工地這一天施工人員傳的（收件服務給的原樣，或 lpW 整理過的都可以）；all＝沒確認的也算（預設只算確認過的） */
+/** dev＝開發者這天點的天氣；ws＝這個工地這一天施工人員傳的（收件服務給的原樣，或 lpW 整理過的都可以）；all＝確認沒確認都算（預設先只算確認過的） */
 function wxVote(dev, ws, all) {
-  var votes = [], last = {}, order = [];
-  dev = String(dev || '').trim(); if (dev) votes.push([true, dev]);
-  (ws || []).filter(function (x) { return x && String(x.name || '').trim() !== '測試' && String(x.site || '').trim() !== UNFILED && (all || wxOk(x)) && !supOn(x); })
-    .map(function (x) { var c = x.conf; return { name: String(x.name || ''), wx: String((c && typeof c === 'object' && c.weather) || x.weather || '').trim(), created: String(x.created || '') }; })
-    .filter(function (x) { return x.wx; })
-    .sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; })
-    .forEach(function (x) { var k = 'n:' + x.name; if (!(k in last)) order.push(k); last[k] = x.wx; });
-  order.forEach(function (k) { votes.push([false, last[k]]); });
-  return wxCount(votes);
-}
-/** 純算票：votes＝[是不是開發者, 天氣]，照填的先後。回 weather、same（大家一樣）、tie（平手）、text「3 人晴、1 人陰」、note（不一樣才有）、shown「晴（3 人晴、1 人陰）」 */
-function wxCount(votes) {
-  var vs = (votes || []).map(function (v) { return [!!v[0], String(v[1] || '').trim()]; }).filter(function (v) { return v[1]; });
-  var r = { weather: '', same: true, tie: false, text: '', voters: vs.length, note: '', shown: '' };
-  if (!vs.length) return r;
-  var cnt = {}, order = [];
-  vs.forEach(function (v) { var k = 'w:' + v[1]; if (!(k in cnt)) { cnt[k] = 0; order.push(v[1]); } cnt[k]++; });
-  var n = function (w) { return cnt['w:' + w]; }, max = Math.max.apply(null, order.map(n));
-  var top = order.filter(function (w) { return n(w) === max; });
-  var devW = (vs.filter(function (v) { return v[0]; })[0] || [])[1] || '';
-  r.weather = top.length > 1 && devW && top.indexOf(devW) >= 0 ? devW : top[0];
-  r.same = order.length === 1; r.tie = top.length > 1;
-  r.text = order.slice().sort(function (a, b) { return n(b) - n(a) || order.indexOf(a) - order.indexOf(b); }).map(function (w) { return n(w) + ' 人' + w; }).join('、');
-  r.note = r.same ? '' : r.text;
-  r.shown = r.note ? r.weather + '（' + r.note + '）' : r.weather;
+  var list = (ws || []).filter(function (x) { return x && String(x.name || '').trim() !== '測試' && String(x.site || '').trim() !== UNFILED && !supOn(x); });
+  var ok = wxLast(all ? list : list.filter(wxOk)), vs = ok.length ? ok : wxLast(list), r = wxCount(dev, vs);
+  r.waiting = !all && !ok.length && vs.length > 0 && !r.byDev;
   return r;
 }
-/** 開發者日誌天氣下面那一行（大家一樣＝''）：「👥 這天的天氣照多數：晴（3 人晴、1 人陰）。你點的是陰，PDF、Excel 會寫晴。」 */
-function wxDevLine(v, dev) {
-  if (!v || !v.note) return '';
-  var d = String(dev || '').trim();
-  var head = !v.tie ? '👥 這天的天氣照多數：' + v.weather + '（' + v.text + '）'
-    : '👥 這天的天氣：' + v.weather + '（' + v.text + '，一樣多照' + (d && d === v.weather ? '你點的' : '最早填的') + '）';
-  return d && d !== v.weather ? head + '。你點的是' + d + '，PDF、Excel 會寫' + v.weather + '。' : head;
+/** 每個人最後填的 [名字, 天氣]，照最後填的先後排 */
+function wxLast(list) {
+  var last = {}, order = [];
+  list.map(function (x) { var c = x.conf; return { name: String(x.name || ''), wx: String((c && typeof c === 'object' && c.weather) || x.weather || '').trim(), created: String(x.created || '') }; })
+    .filter(function (x) { return x.wx; })
+    .sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; })
+    .forEach(function (x) { order = order.filter(function (n) { return n !== x.name; }); order.push(x.name); last['n:' + x.name] = x.wx; });
+  return order.map(function (n) { return [n, last['n:' + n]]; });
 }
-/** 老闆、主任、公司看的日誌：那一行「👥 這天的天氣照多數：晴（3 人晴、1 人陰）」 */
-function wxVoteHtml(text) { return text ? '<div class="wxvote">' + esc(text) + '</div>' : ''; }
+/** 純算票：votes＝[名字, 天氣]，一個人一個。回 weather、byDev、by（填這個天氣的人）、text「2 人陰、1 人晴」、mixed（不一樣）、tie（一樣多）、fixed（開發者改過）、
+    note（老闆、主任看的那一行；大家一樣＝''）、devLine（開發者日誌那一行：沒點過＝寫是誰填的） */
+function wxCount(dev, votes) {
+  var d = String(dev || '').trim(), cnt = {}, order = [];
+  votes.forEach(function (v) { var k = 'w:' + v[1]; if (!(k in cnt)) { cnt[k] = 0; order.push(v[1]); } cnt[k]++; });
+  var n = function (w) { return cnt['w:' + w] || 0; }, max = Math.max.apply(null, [0].concat(order.map(n)));
+  var top = votes.filter(function (v) { return n(v[1]) === max; }), win = d || (top.length ? top[top.length - 1][1] : '');
+  var r = { weather: win, byDev: !!d, by: votes.filter(function (v) { return v[1] === win; }).map(function (v) { return v[0]; }), mixed: order.length > 1,
+    tie: order.filter(function (w) { return n(w) === max; }).length > 1, waiting: false, note: '', devLine: '',
+    text: order.slice().sort(function (a, b) { return n(b) - n(a) || order.indexOf(a) - order.indexOf(b); }).map(function (w) { return n(w) + ' 人' + w; }).join('、') };
+  r.fixed = r.byDev && !!r.text && (r.mixed || !r.by.length);
+  if (!win) return r;
+  var said = votes.length === 1 ? votes[0][0] + ' 填的是' + votes[0][1] : '施工人員填的是 ' + r.text;
+  if (r.fixed) { r.note = '👷 ' + said + '，開發者改成' + win; r.devLine = '✎ 照你點的：' + win + '（' + said + '）。'; }
+  else if (!r.byDev && r.mixed) {
+    r.note = '👥 施工人員填的不一樣（' + r.text + '），' + (r.tie ? '照後面填的' : '照多數') + '：' + win;
+    r.devLine = '👥 施工人員填的不一樣（' + r.text + '），先' + (r.tie ? '照後面填的' : '照多數') + '：' + win + '。不對就點別的。';
+  } else if (!r.byDev) r.devLine = '👷 ' + r.by.join('、') + ' 填的。填錯了就點別的。';
+  return r;
+}
+/** 日誌天氣下面那一行 */function wxVoteHtml(text) { return text ? '<div class="wxvote">' + esc(text) + '</div>' : ''; }
 /* WXVOTE-END */
 function hasHours() { return !!S.s && Number(S.s.version) >= 24; }
 function hrsOf(h) { var s = String(h == null ? '' : h).trim(); if (!s) return null; var n = Number(s); return isFinite(n) && n > 0 && n <= 24 ? n : null; }
@@ -1295,6 +1292,8 @@ function matLineHtml(m, by) {
 function reqLabel(s) { return s === '待確認' ? '改過了：等管理者同意' : s === '已同意' ? '改過了：管理者已同意' : s === '不同意' ? '改過了：管理者沒同意（維持原本的）' : s; }
 function reqColor(s) { return s === '待確認' ? 'var(--warn)' : s === '不同意' ? 'var(--red)' : 'var(--green)'; }
 function wxNote(w) {
+  // 這天已經有人填了（收件服務第 106 版，使用者 2026-12-17）：寫是誰填的
+  if (w.source === 'log') return '👷 ' + String(w.by || '').split('、').map(function (n) { return S.s && n === S.s.name ? '你' : n; }).join('、') + ' 填的；不對就點別的';
   var t = '自動帶入：中央氣象署' + (w.station ? ' ' + w.station + '站' : '') + (w.km != null ? '（約 ' + Math.round(w.km) + ' 公里）' : '') + (w.text ? '・' + w.text : '');
   if (w.rainToday > 0) t += '・當天雨量 ' + (Math.round(w.rainToday * 10) / 10) + ' mm';
   if (w.source === 'record') t += '・那天下午記的';
@@ -6153,10 +6152,10 @@ function renderLogsLead() {
   h += '<div class="card"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="logdate" data-v="' + (older || '') + '"' + (older ? '' : ' disabled') + '>‹</button>' +
     '<button class="dldate" data-act="logdates">' + rocDate(L.date) + '（' + weekday(L.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="logdate" data-v="' + (newer || '') + '"' + (newer ? '' : ' disabled') + '>›</button></div></div>';
-  // 天氣照多數（使用者 2026-11-30）：開發者點的一票＋每個施工人員（確認過的）一票
+  // 這天的天氣（wxVote；使用者 2026-12-17）：開發者點的最大，沒點就照施工人員填的
   var wxv = wxVote(log && log.weather, L.workers), wx = wxv.weather;
   h += '<div class="chips" style="margin-top:8px">' + (wx ? uniq(['晴', '陰', '雨', '颱風', wx]).map(function (w) { return '<span class="chip' + (w === wx ? ' on' : '') + '" style="' + (w === wx ? '' : 'color:#9AA5B1') + '">' + weatherEmoji(w) + ' ' + esc(w) + '</span>'; }).join('')
-    : '<span class="sub" style="font-size:14px">這天沒有填天氣</span>') + '</div>' + wxVoteHtml(wxv.note ? '👥 這天的天氣照多數：' + wxv.shown : '') + '</div>';
+    : '<span class="sub" style="font-size:14px">這天沒有填天氣</span>') + '</div>' + wxVoteHtml(wxv.note) + '</div>';
   if (isOwner()) h += '<button class="ghost" style="margin:0 0 10px" data-act="dlopenday" data-v="' + esc(L.date) + '">✏️ 寫／改這天的日誌（開發者）</button>';
   var hasPc = log && (((log.items || []).some(function (x) { return x.src === '電腦'; })) || log.materialsSrc === '電腦' || log.discussionSrc === '電腦');
   if (hasPc) h += '<div class="pcnote">🖥＝電腦（Excel 施工日誌）傳來的。點大項可以看完整內容。</div>';
@@ -6226,9 +6225,9 @@ function renderLogs() {
   if (isOwner()) h += '<button class="ghost" style="margin:0 0 10px" data-act="dlopenday" data-v="' + esc(L.date) + '">✏️ 寫／改這天的日誌（開發者）</button>';
   var log = L.log, ws = L.workers || [];
   if (!log && !ws.length) return h + '<div class="card sub" style="font-size:15px">這天沒有日誌。按 ‹ › 看別天。</div></div>';
-  // 天氣照多數（使用者 2026-11-30）；施工人員看不到開發者的日誌（log 是空的）：照舊不寫
-  var wxv = log ? wxVote(log.weather, L.workers) : wxCount([]);
-  if (wxv.weather) h += '<div style="font-size:15px;font-weight:bold;margin:0 4px 10px">天氣：' + weatherEmoji(wxv.weather) + ' ' + esc(wxv.shown) + '</div>';
+  // 這天的天氣（收件服務第 106 版算好的 L.wx；使用者 2026-12-17：施工人員填了大家都看得到。施工人員也看得到開發者的日誌——不含誰來做、出工數、累計）
+  var wx = L.wx || wxVote(log && log.weather, L.workers).weather;
+  if (wx) h += '<div style="font-size:15px;font-weight:bold;margin:0 4px 10px">天氣：' + weatherEmoji(wx) + ' ' + esc(wx) + '</div>';
   var cats = uniq((s.categories && s.categories.length ? s.categories : DEFAULT_CATS).concat(((log && log.items) || []).map(function (x) { return x.category; })).concat(ws.map(function (e) { return e.category; })).map(canonCat));
   h += '<div class="logcards">';   // 寬螢幕：大項卡片排兩、三欄
   cats.forEach(function (c) {
@@ -11159,12 +11158,13 @@ function dlLoad() {
   var dl = S.dl; if (!dl) return;
   dl.busy = '讀取雲端的日誌…'; dl.err = ''; dl.loaded = false; render();
   // 這天施工人員傳的（放在各大項下面、最下面的照片）：跟收件服務拿，不用等
-  var wd = dl.date; dl.day = null;
+  var wd = dl.date; dl.day = null; dl.dayWait = true;
   logFetch(dl.site, wd).then(function (day) {
     if (S.dl !== dl || dl.date !== wd) return;
+    dl.dayWait = false;
     dl.day = day.date === wd ? day : { log: null, workers: [], dates: day.dates, noteDates: day.noteDates };   // 那天沒資料：月曆的記號照樣要
     if (dl.loaded && !dl.view && S.route === 'dlog') render();   // 在填大項、打字的時候不重畫
-  }).catch(function () { });
+  }).catch(function () { if (S.dl !== dl || dl.date !== wd) return; dl.dayWait = false; if (dl.loaded && !dl.view && S.route === 'dlog') render(); });
   Promise.all([dl.lists ? Promise.resolve(dl.lists) : dlLists(), dlReadDay(dl.site, dl.date), dlIdbGet(dlKey(dl))]).then(function (r) {
     if (S.dl !== dl) return;
     dl.lists = r[0]; dl.fileId = r[1].id; dl.e0 = r[1].log; dl.e = dlCopy(r[1].log); dl.newPh = []; dl.dirty = false; dl.msg = '';
@@ -11521,13 +11521,17 @@ function dlDayCard(dl) {
     '<button data-act="dlday" data-v="' + addDays(dl.date, 1) + '"' + (today ? ' disabled' : '') + '>›</button></div><span class="grow"></span>' +
     (today ? '' : '<button class="link" style="font-size:14px;white-space:nowrap" data-act="dlday" data-v="' + t + '">回今天</button>') + '</div>';
   // 天氣一定要先填（使用者 2026-11-30）：沒點天氣就去點大項／材料（dlNeedWx）→ 這裡變紅字，點了天氣就接著進去
-  if (!e.weather && dl.wxThen) h += '<div class="wxhint" style="border:2px solid var(--red);color:var(--red);background:#FFF1F1">🌤️ 先點這天的天氣，點了就接著進去寫。</div>';
-  else if (!e.weather) h += '<div class="wxhint">🌤️ ' + (today ? '今天的天氣還沒點喔～點一下下面的天氣，日誌就更完整了，謝謝你！' : '這天的天氣還沒點喔～點一下下面的天氣就好，辛苦了！') + '</div>';
-  h += '<div class="chips" style="margin-top:8px">' + dl.lists.weathers.map(function (w) { return chip('dlwx', w, weatherEmoji(w) + ' ' + w, e.weather === w); }).join('') + (e.weatherSrc === '電腦' ? PC_TAG : '') + '</div>' +
-    // 天氣照多數（使用者 2026-11-30）：我點的一票＋每個施工人員（確認過的）一票；有人不一樣才寫這一行
-    wxVoteHtml(wxDevLine(wxVote(e.weather, (dl.day && dl.day.workers) || []), e.weather)) + '</div>';
+  // 施工人員已經填了：直接亮他填的，不用再點；填錯了點別的就改成我的（使用者 2026-12-17）。還在讀他們填的：先不說「還沒點」
+  var vote = dlWx(dl), wx = vote.weather;
+  if (!wx && dl.wxThen) h += '<div class="wxhint" style="border:2px solid var(--red);color:var(--red);background:#FFF1F1">🌤️ 先點這天的天氣，點了就接著進去寫。</div>';
+  else if (!wx && dl.dayWait) h += '<div class="sub" style="font-size:13.5px;margin-top:8px">看施工人員填的天氣…</div>';
+  else if (!wx) h += '<div class="wxhint">🌤️ ' + (today ? '今天的天氣還沒點喔～點一下下面的天氣，日誌就更完整了，謝謝你！' : '這天的天氣還沒點喔～點一下下面的天氣就好，辛苦了！') + '</div>';
+  h += '<div class="chips" style="margin-top:8px">' + dl.lists.weathers.map(function (w) { return chip('dlwx', w, weatherEmoji(w) + ' ' + w, wx === w); }).join('') + (e.weatherSrc === '電腦' ? PC_TAG : '') + '</div>' +
+    wxVoteHtml(vote.devLine) + '</div>';
   return h;
 }
+/** 開發者日誌這一天的天氣：我點的最大，沒點就照施工人員填的 */
+function dlWx(dl) { return wxVote(dl.e && dl.e.weather, (dl.day && dl.day.workers) || []); }
 /** 最下面：這天的照片（開發者拍的點了可以改；施工人員傳的點了放大） */
 function dlGridCard(dl, cats) {
   var e = dl.e, roc = rocDate(dl.date), list = [], todo = [];   // todo＝還沒分工項的（排最上面、紅框，點了去分；使用者 2026-11-30）
@@ -11757,7 +11761,7 @@ ACT.dlback = function () {
 /** 天氣一定要先填（使用者 2026-11-30「如何強制一定要先填天氣才能開始寫日誌」；App 0.9.156 的 WeatherFirstDialog）：
  *  這天還沒點天氣 → 記下原本要去哪（dl.wxThen），畫面捲到天氣那張卡（紅字），點了天氣（ACT.dlwx）就接著進去。拍照、傳照片不擋。 */
 function dlNeedWx(dl, act, v) {
-  if (!dl || !dl.e || dl.e.weather || !(dl.lists && dl.lists.weathers && dl.lists.weathers.length)) return false;
+  if (!dl || !dl.e || dl.dayWait || dlWx(dl).weather || !(dl.lists && dl.lists.weathers && dl.lists.weathers.length)) return false;
   dl.wxThen = { act: act, v: v }; render();
   var el = $('dlwxcard'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (x) { el.scrollIntoView(); } }
   return true;
@@ -12359,8 +12363,8 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
     var fm = e.materials.filter(function (m) { return m.vendor.trim() || m.qty.trim(); }), head = fm.length === 1 ? fm[0].vendor + '-' + fm[0].qty + fm[0].unit : e.name;
     e.receipts.forEach(function (fid) { photos.push({ category: LPD.RECEIPT, head: head, date: roc, text: e.receiptLocs[fid] || '', receipt: e.receiptKinds[fid] !== 'site', load: function () { return wphoto(fid); }, key: 'w:' + fid }); });
   });
-  // 天氣照多數（使用者 2026-11-30；以前＝開發者點的，沒點才用第一個有填的施工人員）：ws 已經只剩要算的那幾筆
-  var wx = wxVote(log.weather, ws, true).weather;
+  // 這天的天氣（跟畫面上一樣）：開發者點的最大，沒點就照施工人員填的（使用者 2026-12-17）
+  var wx = wxVote(log.weather, dayWs, !confirmedOnly).weather;
   return { site: site.name, date: date, weather: wx, company: company, start: site.start || '', end: site.end || '', rows: rows, materials: mats, discussion: String(log.discussion || '').trim(), photos: photos, notes: notes };
 }
 // ---- 畫（LogPdf.render）：先記下每一頁要畫的東西，再一頁一頁畫 ----
