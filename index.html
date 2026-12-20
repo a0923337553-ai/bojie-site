@@ -3,6 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// 字體大小（12/20a；使用者 2026-12-20「幫我在(我的)功能內新增可以調整字體大小功能」「調整字體後要隨螢幕大小調整,不要像之前那樣被遮掉」）：
+// 不是只把字放大（格子不變，字就被擋住）——手機、平板上把「這一頁當成比較窄的螢幕」再整頁放大（改上面那一行 viewport 的寬度）：
+// 字、按鈕、格子同一個比例，版面照比較窄的螢幕重新排。存在這支手機（bojie.fz），每個人自己選。要在畫面出來以前套好，所以放最上面。
+// 電腦的瀏覽器不看 viewport：電腦用 Ctrl ＋／－。App 那邊是 FontZoom（四級一樣）。
+var FZ = (function () {
+  var F = { steps: [[0.9, '小'], [1, '標準'], [1.15, '大'], [1.3, '特大']], z: 1, base: 0, w: 0 };
+  F.touch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  F.fix = function (v) { var b = 1, d = 9; F.steps.forEach(function (s) { var x = Math.abs(s[0] - v); if (x < d) { d = x; b = s[0]; } }); return b; };
+  F.label = function () { var t = '標準'; F.steps.forEach(function (s) { if (s[0] === F.z) t = s[1]; }); return t; };
+  var meta = document.querySelector('meta[name=viewport]'), PLAIN = 'width=device-width, initial-scale=1, viewport-fit=cover', busy = false;
+  var sig = function () { return screen.width + 'x' + screen.height + '|' + (window.orientation || 0) + '|' + (screen.orientation ? screen.orientation.type : '') + '|' + (window.outerWidth || 0); };
+  var last = sig();
+  /** 這台現在真的多寬（沒放大時的寬度；viewport 是 device-width 的時候量） */
+  F.measure = function () {
+    var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    var land = (typeof window.orientation === 'number' && Math.abs(window.orientation) === 90) || (!!screen.orientation && /landscape/.test(screen.orientation.type || ''));
+    var sw = land ? b : a, w = document.documentElement.clientWidth || window.innerWidth || 0;
+    F.base = w > 0 && w <= sw * 1.02 ? w : sw;
+  };
+  F.apply = function () {
+    if (!F.touch || !meta) return;
+    if (F.z === 1 || !F.base) { F.w = 0; meta.setAttribute('content', PLAIN); return; }
+    F.w = Math.round(F.base / F.z);
+    meta.setAttribute('content', 'width=' + F.w + ', initial-scale=' + (F.base / F.w).toFixed(4) + ', viewport-fit=cover');
+  };
+  /** 重新量再套（換大小、手機轉方向、分割畫面改寬度）；done＝套好以後 */
+  F.redo = function (done) {
+    if (!F.touch || !meta) { if (done) done(); return; }
+    busy = true; meta.setAttribute('content', PLAIN);
+    setTimeout(function () { F.measure(); F.apply(); setTimeout(function () { last = sig(); busy = false; if (done) done(); }, 250); }, 80);
+  };
+  F.set = function (v) {
+    F.z = F.fix(v);
+    try { if (F.z === 1) localStorage.removeItem('bojie.fz'); else localStorage.setItem('bojie.fz', String(F.z)); } catch (e) { }
+    // 套完看一下真的變了沒（有的瀏覽器畫面出來以後不肯換）：沒變就整頁重開一次，一打開就是新的大小
+    F.redo(function () {
+      var want = F.z === 1 ? F.base : F.w, vv = window.visualViewport, got = vv && vv.width ? vv.width : (document.documentElement.clientWidth || 0);
+      if (want && got && Math.abs(got - want) > 4) location.reload();
+    });
+  };
+  try { F.z = F.fix(parseFloat(localStorage.getItem('bojie.fz') || '1') || 1); } catch (e) { }
+  if (F.touch) {
+    F.measure(); F.apply();
+    var t = 0, again = function () { if (busy) return; clearTimeout(t); t = setTimeout(function () { if (busy) return; if (F.z !== 1 && sig() !== last) F.redo(); else last = sig(); }, 200); };
+    window.addEventListener('orientationchange', again); window.addEventListener('resize', again);
+  }
+  return F;
+})();
+</script>
 <title>柏捷工地</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -673,7 +723,16 @@ body.ns { background:var(--nsBg); }
 .nschip { flex:none; border:0; border-radius:16px; background:var(--nsCard); box-shadow:0 1px 4px rgba(20,40,70,.12); font-size:13.5px; font-weight:bold; color:#445060; padding:7px 12px; max-width:210px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .nsback { flex:none; border:0; background:none; color:var(--nsDeep); font-size:16px; font-weight:bold; padding:4px 10px 4px 0; }
 .nsstats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:9px; margin-top:2px; }
-.nsstat { background:var(--nsCard); border-radius:15px; box-shadow:0 2px 6px rgba(20,40,70,.08); text-align:center; padding:10px 6px; }
+.nsstat { background:var(--nsCard); border-radius:15px; box-shadow:0 2px 6px rgba(20,40,70,.08); text-align:center; padding:10px 6px; border:0; width:100%; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.nsstat:active { filter:brightness(.95); }
+/* 頭貼（收件服務第 108 版；使用者 2026-12-17「所有人都可以自己換頭貼」）：有照片放照片、沒有＝皮膚顏色的圓＋名字第一個字（經典＝藍） */
+.avc { display:inline-flex; align-items:center; justify-content:center; flex:none; border-radius:50%; overflow:hidden; position:relative; color:var(--nsOn, #fff); font-weight:800; background:linear-gradient(135deg, var(--nsA, #6FB3F2), var(--nsB, #2F7FD8)); }
+.avc img { width:100%; height:100%; object-fit:cover; display:block; }
+.nsme { display:flex; align-items:center; gap:12px; width:100%; border:0; text-align:left; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.nsme .cam { position:absolute; right:-2px; bottom:-2px; width:21px; height:21px; border-radius:50%; background:var(--nsDeep, #2F7FD8); border:2px solid #fff; font-size:10px; display:flex; align-items:center; justify-content:center; }
+.nsme .tx { flex:1; min-width:0; }
+.nsme .go { flex:none; font-size:14px; font-weight:bold; color:var(--nsDeep, #2F7FD8); white-space:nowrap; }
+.avhd { display:inline-flex; vertical-align:middle; margin-right:10px; border:0; padding:0; background:none; cursor:pointer; }
 .nsstat b { display:block; font-size:24px; line-height:28px; font-weight:800; }
 .nsstat span { display:block; font-size:12.5px; color:#6A7482; white-space:nowrap; }
 .nscells { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:11px; }
@@ -772,6 +831,16 @@ body.ns { background:var(--nsBg); }
 .nspick .g4 { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 .nspick button { border:1.5px solid #D5DBE3; border-radius:12px; background:#fff; color:#445060; font-size:14.5px; font-weight:bold; padding:9px 2px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .nspick button.on { border-color:var(--nsDeep, #4A9FEA); box-shadow:0 0 0 2px var(--nsDeep, #4A9FEA) inset; color:#18222E; }
+/* 字體大小（12/20a）：四格一樣大，上面一個「字」照那一級的大小 */
+.nspick button.fzb { display:flex; flex-direction:column; align-items:center; padding:4px 2px 8px; }
+.nspick .g2 button { white-space:normal; line-height:1.25; }   /* 很窄（字體放大）時「經典（原本的）」換行，不要被切掉 */
+/* 很窄（字體放大以後版面當成比較窄的螢幕，或很窄的手機）：字不要被切掉（使用者 2026-12-20「不要像之前那樣被遮掉」） */
+@media (max-width:330px) {
+  .nspick .g4 button { font-size:12.5px; }                       /* 顏色四格：「深海藍」「天空藍」三個字放得下 */
+  .hrow { flex-wrap:wrap; }
+  .hrow .r { flex:1 0 100%; }                                    /* 「加班」那一列右邊的說明排到下一行，不要一個字一行 */
+}
+.nspick button.fzb .fzc { height:36px; display:flex; align-items:center; font-weight:800; line-height:1; color:#18222E; }
 .nspick button i { display:block; width:30px; height:30px; border-radius:15px; margin:0 auto 5px; border:1px solid rgba(0,0,0,.08); }
 /* 底下那一排分頁：首頁在正中間凸出來的圓鈕 */
 .nstab { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--nsBar); border-top:1px solid var(--nsBarLine); padding-bottom:env(safe-area-inset-bottom); }
@@ -923,7 +992,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/17a';
+var WEB_VERSION = '12/20a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1263,6 +1332,8 @@ function wxCount(dev, votes) {
 /** 日誌天氣下面那一行 */function wxVoteHtml(text) { return text ? '<div class="wxvote">' + esc(text) + '</div>' : ''; }
 /* WXVOTE-END */
 function hasHours() { return !!S.s && Number(S.s.version) >= 24; }
+/** 施工人員也可以加細項（收件服務第 108 版 subadd；使用者 2026-12-20「施工人員工項也讓他們可以新增」） */
+function canSubAdd() { return !!S.s && S.s.role === '施工人員' && Number(S.s.version) >= 108; }
 function hrsOf(h) { var s = String(h == null ? '' : h).trim(); if (!s) return null; var n = Number(s); return isFinite(n) && n > 0 && n <= 24 ? n : null; }
 function numTxt(v) { return String(Math.round(v * 1000) / 1000); }
 function hoursToWork(h) { var n = hrsOf(h); return n == null ? '' : numTxt(n / HOURS_PER_DAY); }
@@ -1569,7 +1640,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -1938,7 +2009,11 @@ function renderHub() {
   h += '<div class="a-foot"><div class="card"><button class="big" style="margin:0" data-act="sync">' + (S.feedBusy ? '更新中…' : '⟳ 更新') + '</button>' +
     (sub ? '<div class="sub" style="margin-top:6px">' + esc(sub) + '</div>' : '') + '</div>';
   // 外觀（換皮膚；12/01i）：經典這邊從這裡進去選「新版」和顏色；新版在「我的」裡面
+  // 頭貼（第 108 版）：經典這邊在外觀上面一顆；新版在「我的」點最上面那張卡片
+  h += '<button class="ghost" data-act="avopen" style="display:flex;align-items:center;justify-content:center;gap:10px;padding-top:6px;padding-bottom:6px">' + avCircle(s.name, 36) + '<span>' + (AV.busy ? '傳送中…' : '📷 換頭貼') + '</span></button>' +
+    (AV.err ? '<div class="note" style="color:#D33;padding:0 4px">' + esc(AV.err) + '</div>' : '');
   h += '<button class="ghost" data-act="nsskin">🎨 外觀（換皮膚：經典／新版）</button>';
+  h += '<button class="ghost" data-act="fzopen">🔠 字體大小' + (FZ.touch ? '（現在：' + FZ.label() + '）' : '') + '</button>';   // 12/20a：經典這邊從這裡進去選；新版在「我的」裡面
   h += '<div class="sub" style="padding-left:4px">' + esc(s.name + (s.full ? '（' + s.full + '）' : '') + '・' + s.role) + '　' + (PCAPP ? '電腦版' : '網頁版') + ' ' + WEB_VERSION + '</div>';
   // iPhone 桌面小工具（使用者 2026-11-10 選「甲」：用免費的 Scriptable）
   // iPad 一樣；Mac 借 iPhone 的小工具（macOS 14 以上可以把 iPhone 的小工具放到 Mac 桌面）
@@ -2417,7 +2492,7 @@ function entryRow(e) {
   if (e.materials && e.materials.length) x.push('材料 ' + e.materials.map(matText).join('、'));
   var rc = (e.receipts || []).length;
   return '<div class="entry' + (e.mine ? ' mine' : '') + '" data-act="open" data-v="' + esc(e.id) + '"><div class="who2">' + esc(e.name) + '</div><div class="body">' +
-    '<div class="sub">' + esc(catHours(e.category, e.hours) + workHText(e.workH) + (e.proxy ? '｜管理者代填' : '')) + '</div>' + otHtml(e.otH) +
+    '<div class="sub">' + esc(catHours(e.category, e.hours) + workHText(e.workH) + (e.proxy ? '｜管理者代填' : '') + (e.by ? '｜' + e.by + ' 幫忙填' : '')) + '</div>' + otHtml(e.otH) +
     // 管理者確認了沒（收件服務第 25 版，使用者 2026-11-12「全a可以」）
     (e.mine && S.s && Number(S.s.version) >= 25 ? '<div class="sub" style="font-weight:bold;color:' + (e.ok ? 'var(--green)' : '#8A96A3') + '">' + (e.ok ? '✓ 管理者確認了' : '等管理者確認') + '</div>' : '') +
     supHtml(e) +   // 這筆代填不算了（收件服務第 105 版；施工人員那邊收不到 sup，不會出現）
@@ -2607,7 +2682,7 @@ function editItemBody(it, j) {
   var h = '<div data-j="' + j + '"' + (cur ? ' id="mcur"' : '') + '>';
   // 細項（裝修工程：泥作、磁磚…；一定要選一個；開發者可以加）
   if (subs.length) h += '<div class="subchips"><div class="label">細項（' + esc(canonCat(it.cat)) + '，選一個）</div><div class="chips">' +
-    subs.map(function (x) { return chip('sub', x, x, it.sub === x, true); }).join('') + (isOwner() ? '<button class="chip small" data-act="subadd" style="border-style:dashed">＋ 新增</button>' : '') + '</div></div>';
+    subs.map(function (x) { return chip('sub', x, x, it.sub === x, true); }).join('') + (isOwner() || canSubAdd() ? '<button class="chip small" data-act="subadd" style="border-style:dashed">＋ 新增</button>' : '') + '</div></div>';
   if (hasHours()) {
     // 按小時（使用者 2026-11-18 ⑤A）：1～8 或「其他」自己打；8 小時＝1 工
     h += '<div class="label" style="margin-top:10px">花了幾小時</div><div class="chips">' +
@@ -2660,6 +2735,18 @@ function renderEdit() {
     s.weathers.map(function (w) { return chip('wx', w, w, d.weather === w); }).join('') + '</div>';
   if (!d.touchedWx && auto && d.weather === auto.weather) h += '<div class="note">' + esc(wxNote(auto)) + '</div>';
   h += '</div>';
+  // 改的是幫同事填的那一筆（第 108 版）
+  if (d.orig && d.orig.by && d.orig.by === s.name && d.orig.name && d.orig.name !== s.name) h += '<div class="card" style="background:#F1EEFF"><b style="color:#5B3FC4;font-size:15.5px">這一筆是你幫 ' + esc(d.orig.name) + ' 填的</b>' +
+    '<div style="font-size:14.5px;line-height:21px">他做的跟你不一樣（例：只做半天）就在這裡改，改好按送出。</div></div>';
+  // 沒有手機的同事（第 108 版；使用者 2026-12-20「在其他施工人員那也多一個吉」「讓有一起工作的同事幫她填寫」）：一起做的就點他，送出時幫他存一筆一樣的（只有新增）
+  var hf = d.multi && s.role === '施工人員' ? (s.helpFor || []) : [];
+  if (hf.length) {
+    var hs = d.helpSel || [];
+    h += '<div class="card" style="background:#F1EEFF"><div class="label">一起做的同事（他沒有手機，幫他一起填）</div><div class="chips">' +
+      hf.map(function (n) { return chip('helpsel', n, (hs.indexOf(n) >= 0 ? '✓ ' : '') + n, hs.indexOf(n) >= 0); }).join('') + '</div>' +
+      '<div class="note"' + (hs.length ? ' style="color:#5B3FC4"' : '') + '>' + (hs.length ? '送出時會幫 ' + esc(hs.join('、')) + ' 各存一筆一樣的（大項、小時、內容）。照片、材料只記在你這一筆；他做的不一樣，送出後點他那一筆改。'
+        : '今天有一起做就點他的名字；沒有一起做就不用點。') + '</div></div>';
+  }
   if (d.multi) {
     // 上面只選大項：點了就在下面多一塊它自己的；點已經選的＝滑到那一塊
     var g = groupedItems(d), cats = uniq(g.map(function (x) { return x.it.cat; }));
@@ -2742,6 +2829,7 @@ function renderEdit() {
 function renderView() {
   var e = S.view;
   var h = topBar(e.name + ' 的工作', 'work') + '<div class="wrap">';
+  if (e.by) h += '<div class="box" style="border-color:#B9ACEF;background:#F1EEFF"><b style="color:#5B3FC4">' + esc(e.by) + ' 幫' + esc(e.name) + '填的</b><div>' + esc(e.name) + '沒有手機，一起做的同事幫他存的。</div></div>';   // 第 108 版
   if (e.proxy) h += '<div class="box"><b style="color:var(--warn)">管理者幫' + esc(e.name) + '填的</b>' + (supOn(e) ? '<div style="font-weight:bold;color:#6B7682">🚫 這筆不算了：' + esc(e.name) + '自己傳的那筆已經確認，日誌、數量、PDF、Excel 都用他的。這筆留著沒刪。</div>' : '') + (e.reqStatus ? '<div style="font-weight:bold;color:' + reqColor(e.reqStatus) + '">' + esc(reqLabel(e.reqStatus)) + '</div>' : '') + '</div>';
   h += '<div class="card"><div class="sub" style="font-size:15px">' + md(e.date) + '（' + dayName(e.date) + '）' + esc(e.site) + (e.siteText ? '（他打的：' + esc(e.siteText) + '）' : '') + '</div>' +
     '<div style="font-weight:bold;margin-top:4px">' + esc(catHours(e.category, e.hours) + workHText(e.workH)) + '</div>' + otHtml(e.otH, 15) + '<div style="font-size:19px;margin-top:4px;white-space:pre-wrap">' + esc(e.text || '（沒寫內容）') + '</div>' +
@@ -6834,6 +6922,19 @@ function saveDraft(d, tag) {
     if (d.id) entry.id = d.id;
     else if (d.forName && d.forName !== '?') entry.name = d.forName;   // 管理者幫施工人員補一筆
     var chain = api('save', { entry: entry }).then(function (r) { d.id = r.id; });
+    // 一起做的同事（沒有手機；收件服務第 108 版）：這一件也幫他存一筆一樣的（大項、小時、內容、天氣；照片、材料、單據不跟）。
+    // 他那天這個大項已經有一筆（別的同事幫過了）＝收件服務回 HELPED：不算錯、不重複。d.helped＝這一件已經幫誰存好（再按一次送出不重複）
+    (d.helpSel || []).forEach(function (n) {
+      chain = chain.then(function () {
+        d.helped = d.helped || []; if (d.helped.indexOf(n) >= 0) return;
+        S.progress = tag + '幫 ' + n + ' 存一筆…'; render();
+        var e2 = Object.assign({}, entry, { name: n, materials: [] }), log = d.helpLog || { ok: {}, skip: [] }; delete e2.id;
+        return api('save', { entry: e2 }).then(function () { d.helped.push(n); log.ok[n] = (log.ok[n] || 0) + 1; }, function (e) {
+          if (!e || !/^HELPED/.test(String(e.error || ''))) throw e;
+          d.helped.push(n); log.skip.push(errText(e));
+        });
+      });
+    });
     d.removed.concat(d.removedR).forEach(function (fid) {
       chain = chain.then(function () { return api('delphoto', { id: d.id, fileId: fid }); })
         .then(function () { d.removed = d.removed.filter(function (x) { return x !== fid; }); d.removedR = d.removedR.filter(function (x) { return x !== fid; }); });
@@ -8223,10 +8324,19 @@ var ACT = {
     dropItems([j]);
   },  // 開發者加細項（跟廠商、單位一樣存在 手機新增.json：added.subs ＝ ['裝修工程/隔間']）
   subadd: function () {
-    var d = S.d, c = canonCat(d.cat); if (!isOwner() || !c) return;
+    var d = S.d, c = canonCat(d.cat); if (!(isOwner() || canSubAdd()) || !c) return;
     var v = window.prompt('「' + c + '」要加哪個細項？（最多 8 個字）', '');
     v = String(v || '').replace(/[\s【】\/]+/g, '').slice(0, 8); if (!v) return;
     if (subsOf(c).indexOf(v) >= 0) { d.sub = v; render(); return; }
+    // 施工人員（第 108 版）：請收件服務加（跟開發者加的存同一個地方，大家的清單都多這一個）
+    if (!isOwner()) {
+      api('subadd', { category: c, name: v }).then(function (r) {
+        if (r && r.subs) { S.s.subs = r.subs; if (S.saved && !S.gMode) LS.setJSON('sess', S.s); }
+        if (S.d === d && canonCat(d.cat) === c) d.sub = v;
+        S.err = ''; render();
+      }).catch(function (e) { var m = failMsg(e); if (m) { S.err = '細項「' + v + '」沒有加到：' + m; render(); } });
+      return;
+    }
     dCustomEdit(function (j) {
       j.added = j.added || {}; var a = Array.isArray(j.added.subs) ? j.added.subs : [];
       if (a.indexOf(c + '/' + v) < 0) a.push(c + '/' + v); j.added.subs = a;
@@ -8275,6 +8385,7 @@ var ACT = {
     var d = S.d; if (S.busy) return;
     if (!editOk()) { S.err = '還差：' + editMissing(); render(); return; }
     S.busy = true; S.err = ''; S.progress = '上傳內容…'; render();
+    d.helpLog = d.helpLog || { ok: {}, skip: [] };   // 幫沒有手機的同事存了幾筆（送出以後列給他看）
     // 一天好幾項（2026-11-18）：每一項存成一筆；材料、單據、加班跟第 1 項；傳好的那項記 done，再按一次不會重複
     var its = d.multi ? (function () { d.items[d.cur] = itemTake(d); return groupedItems(d).map(function (x) { return { it: d.items[x.i], i: x.i }; }); })() : null;   // 照大項一塊一塊的順序；每一件帶自己的加班
     var one = function (draft, tag) { return saveDraft(draft, tag); };
@@ -8288,7 +8399,7 @@ var ACT = {
           if (x.it.done) return;
           var draft = Object.assign({}, d, x.it, k === 0 ? {} : { mats: [], localR: [], remoteR: [], removedR: [], rLocs: {}, rLocs0: {}, rKinds: {}, rKinds0: {} });
           return one(draft, n > 1 ? '第 ' + (k + 1) + '/' + n + ' 件：' : '').then(function (err) {
-            ITEM_F.forEach(function (f) { x.it[f] = draft[f]; });
+            ITEM_F.forEach(function (f) { x.it[f] = draft[f]; }); x.it.helped = draft.helped;
             if (k === 0) ['localR', 'remoteR', 'removedR', 'rLocs', 'rLocs0', 'rKinds', 'rKinds0'].forEach(function (f) { d[f] = draft[f]; });
             if (err) errs.push((n > 1 ? '第 ' + (k + 1) + ' 件' : '') + err); else x.it.done = true;
           });
@@ -8305,6 +8416,10 @@ var ACT = {
         return { t: it.cat + (it.sub && subsOf(it.cat).length ? '【' + it.sub + '】' : '') + (hrsOf(it.workH) ? '　' + numTxt(hrsOf(it.workH)) + ' 小時' : '') + (hrsOf(it.otH) ? '　加班 ' + numTxt(hrsOf(it.otH)) + ' 小時' : ''),
           s: (String(it.text || '').trim() || '（沒寫內容）') + (pics ? '　照片 ' + pics + ' 張' : '') };
       }) } : null;
+      if (sent && d.helpLog) {
+        Object.keys(d.helpLog.ok).forEach(function (n) { sent.rows.push({ t: '👥 也幫 ' + n + ' 存了 ' + d.helpLog.ok[n] + ' 筆一樣的', s: '他做的不一樣，點他那一筆改' }); });
+        d.helpLog.skip.forEach(function (m) { sent.rows.push({ t: '👥 沒有再加', s: m }); });
+      }
       editDone();
       if (sent && sent.rows.length) showSent(sent);
     }).catch(function (e) {
@@ -8745,6 +8860,7 @@ function onPicked(ev) {
     shrink(f, 1000, 0.65).then(function (p) { if (S.modal === m) { m.photo = p; m.nophoto = false; renderModal(); } }).catch(function () { });
   } else if (S.pickFor === 'smat') smatAddFiles(files);   // 現場材料數量的視窗（第 53 版）
   else if (S.pickFor === 'dlog') dlAddFiles(files);   // 開發者寫日誌（2026-11-13）
+  else if (S.pickFor === 'avatar') avSetFile(files && files[0]);   // 頭貼（第 108 版）
   else addFiles(files, S.pickFor === 'receipt');
 }
 $('cam').addEventListener('change', onPicked);
@@ -10272,6 +10388,10 @@ function personRow(p, own) {
   if (p.bindRole) h += '<div class="pbind' + (p.bound ? ' on' : '') + '"><div class="grow"><b>' + (p.bound ? '📱 這個代碼已經綁一支手機' : '📱 還沒綁手機') + '</b>' +
     '<div class="sub">' + (p.bound ? esc(p.bindAt || '') + (p.bindDev ? '・編號 ' + esc(p.bindDev) : '') + '。別支手機用這個代碼登不進去。' : '他下一次登入的那支手機會自動綁上去，之後別支手機就登不進去。') + '</div></div>' +
     (p.bound ? '<button class="mini" data-act="punbind" data-v="' + esc(p.name) + '">解除綁定</button>' : '') + '</div>';
+  // 沒有手機（收件服務第 108 版；使用者 2026-12-20）：標了以後，其他施工人員新增工作時可以點他，幫他存一筆一樣的
+  if (p.role === '施工人員' && p.on && Number(S.s.version) >= 108) h += '<div class="pbind"' + (p.noPhone ? ' style="background:#F1EEFF;border-color:#CFC6F5"' : '') + '><div class="grow"><b' + (p.noPhone ? ' style="color:#5B3FC4"' : '') + '>' +
+    (p.noPhone ? '📵 沒有手機：同事幫他填' : '有手機：他自己填') + '</b><div class="sub">' + (p.noPhone ? '其他施工人員新增工作時可以點他的名字，幫他存一筆一樣的。' : '他沒有智慧型手機的話按右邊，一起做的同事就可以幫他填。') + '</div></div>' +
+    '<button class="mini" data-act="pnophone" data-v="' + esc(p.name) + '">' + (p.noPhone ? '改成有手機' : '標成沒有手機') + '</button></div>';
   return h + '</div>';
 }
 /** 改人員：做完重新讀名單 */
@@ -13008,7 +13128,7 @@ function nsTabBar(sel) {
   }).join('') + '<button class="nshome" data-act="nstab" data-v="home" aria-label="首頁"><i>' + NS_SVG.home + '</i></button></div></div>';
 }
 NS_ACTS.nstab = function (v) {
-  S.nsNews = false;
+  S.nsNews = false; S.nsRem = false;
   if (v === 'cal') { ACT.calopen(''); return; }
   S.nsTab = v;
   if (S.route !== 'hub') go('hub'); else { render(); window.scrollTo(0, 0); }
@@ -13018,13 +13138,31 @@ NS_ACTS.nstab = function (v) {
 function nsHub() {
   var tab = S.nsTab || 'home';
   if (tab === 'todo' && !isOffice()) tab = 'home';
-  var body = tab === 'site' ? nsSites() : tab === 'todo' ? nsTodo() : tab === 'me' ? nsMe() : S.nsNews ? nsNewsPage() : nsHome();
+  var body = tab === 'site' ? nsSites() : tab === 'todo' ? nsTodo() : tab === 'me' ? nsMe() : S.nsNews ? nsNewsPage() : S.nsRem ? nsRemPage() : nsHome();
   return '<div class="nsp' + (tab === 'home' && S.nsNews ? ' nsnewsp' : '') + '">' + body + '</div>' + nsTabBar(tab);
 }
 function nsSec(title, right, act, color) {
   return '<div class="nssec"><span>' + esc(title) + '</span>' + (right ? '<button data-act="' + act + '" data-v="" style="color:' + (color || 'var(--nsDeep)') + '">' + esc(right) + '</button>' : '') + '</div>';
 }
-function nsStat(n, label, color) { return '<div class="nsstat"><b style="color:' + color + '">' + n + '</b><span>' + label + '</span></div>'; }
+// 12/17b：三個數字點進去（使用者 2026-12-17 圈「今天要注意｜新消息｜待辦還沒做」：「這三個可以點進去」）
+function nsStat(n, label, color, act, v) { return '<button class="nsstat" data-act="' + act + '" data-v="' + (v || '') + '"><b style="color:' + color + '">' + n + '</b><span>' + label + '</span></button>'; }
+/** 一條今日提醒（首頁、「今天要注意」那一頁共用）；i＝在 feed.reminders 裡第幾條（點了用） */
+function nsRemRow(r, i) {
+  var ic = nsLead(r.text, r.kind === 'cal' ? '📅' : r.kind === 'notice' ? '📢' : '⏰'), click = r.site || r.kind === 'cal' || r.kind === 'notice';
+  // 字太長換行、整句看得到（12/15b；使用者 2026-12-15「這個字被截斷看不到後面」）
+  return '<button class="nsrow wrap' + (r.hot ? ' hot' : '') + '"' + (click ? ' data-act="rem" data-v="' + i + '"' : '') + '><span class="nsico" style="background:' + ic[2] + '">' + ic[0] + '</span>' +
+    '<span class="tx">' + esc(ic[1]) + '</span>' + (click ? '<span class="nsgo">›</span>' : '') + '</button>';
+}
+NS_ACTS.nsrem = function () { S.nsRem = true; S.nsNews = false; render(); window.scrollTo(0, 0); };
+NS_ACTS.nsremback = function () { S.nsRem = false; render(); window.scrollTo(0, 0); };
+/** 「今天要注意」那一格點進去：今天的提醒全部，要注意的（紅字）排前面、再其他的 */
+function nsRemPage() {
+  var list = (S.feed && S.feed.reminders) || [], hot = [], rest = [];
+  list.forEach(function (r, i) { (r.hot ? hot : rest).push(nsRemRow(r, i)); });
+  return '<div class="nsw"><div class="nshd"><button class="nsback" data-act="nsremback">‹ 首頁</button><h1>今天要注意</h1></div>' +
+    (hot.length ? nsSec('要注意的（' + hot.length + '）') + '<div class="nscard">' + hot.join('') + '</div>' : '<div class="nscard"><div class="nsempty">今天沒有要特別注意的事 👍</div></div>') +
+    (rest.length ? nsSec('其他提醒（' + rest.length + '）') + '<div class="nscard">' + rest.join('') + '</div>' : '') + '</div>';
+}
 /** 前面的小圖示（提醒、消息的字開頭那個符號）拿出來放進圓圈：[符號, 剩下的字, 圓圈的底色] */
 function nsLead(text, def) {
   var m = /^\s*((?:[☀-➿⭐⭕️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+)\s*([\s\S]*)$/.exec(String(text || ''));
@@ -13037,12 +13175,7 @@ function nsRemRows(big) {
   if (!f) return '<div class="nsempty">' + (S.feedBusy ? '讀取中…' : '讀不到：到「我的」按「⟳ 更新」') + '</div>';
   // big＝寬的螢幕（卡片拉長到跟右邊最新消息一樣下緣）：大字置中（使用者 2026-12-02「今日提醒放大」）
   if (!list.length) return big ? '<div class="nsbig"><b>👍</b>今天沒有要特別注意的事</div>' : '<div class="nsempty">今天沒有要特別注意的事 👍</div>';
-  return list.slice(0, 5).map(function (r, i) {
-    var ic = nsLead(r.text, r.kind === 'cal' ? '📅' : r.kind === 'notice' ? '📢' : '⏰'), click = r.site || r.kind === 'cal' || r.kind === 'notice';
-    // 字太長換行、整句看得到（12/15b；使用者 2026-12-15「這個字被截斷看不到後面」）
-    return '<button class="nsrow wrap' + (r.hot ? ' hot' : '') + '"' + (click ? ' data-act="rem" data-v="' + i + '"' : '') + '><span class="nsico" style="background:' + ic[2] + '">' + ic[0] + '</span>' +
-      '<span class="tx">' + esc(ic[1]) + '</span>' + (click ? '<span class="nsgo">›</span>' : '') + '</button>';
-  }).join('');
+  return list.slice(0, 5).map(nsRemRow).join('');
 }
 /** 這週行程：今天起 8 天，一天一段（跟經典、App 一樣）；前面那一小條＝那個工地在行事曆上的顏色 */
 function nsWeek(events) {
@@ -13079,13 +13212,14 @@ function nsHome() {
   var todos = off ? homeTodos() : null;
   // 右上角：所在地的天氣；還不能顯示（沒允許位置）就寫那一句，點了去允許／重新抓
   var chip = w ? [w.text || w.weather || '', hasTemp(w) ? Math.round(w.temp) + '°' : ''].filter(Boolean).join(' ') + ((w.town || w.county) ? '・' + (w.town || w.county) : '') : (S.hereHint || '');
-  var h = '<div class="nsw"><div class="nshd"><h1>' + hello(now) + ' 👷</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
+  var avd = S.s ? avImg(S.s.name) : '';   // 自己的頭貼（第 108 版）：有就放在問候前面（點了去「我的」），沒有照舊 👷
+  var h = '<div class="nsw"><div class="nshd"><h1>' + (avd ? '<button class="avhd" data-act="nstab" data-v="me">' + avCircle(S.s.name, 40) + '</button>' + hello(now) : hello(now) + ' 👷') + '</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
   if (S.feedErr) h += '<div class="box" style="font-size:14px">' + esc(S.feedErr) + '</div>';
   // 經典首頁最上面那幾張：管理者的待處理、施工人員「派給你的工作」
   if (isAdmin() && !S.asCode) h += adminCard();
   if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
-  var stats = '<div class="nsstats">' + nsStat(hot, '今天要注意', '#F5821F') + nsStat(fresh, '新消息', 'var(--red)') +
-    (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)')) + '</div>';
+  var stats = '<div class="nsstats">' + nsStat(hot, '今天要注意', '#F5821F', 'nsrem') + nsStat(fresh, '新消息', 'var(--red)', 'nsnews') +
+    (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)', 'nstab', 'todo') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)', 'nstab', 'site')) + '</div>';
   // 專案盈餘（老闆、開發者）
   var extra = profitSees() ? '<div class="nscells one"><button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>每個工地：合約 − 發包廠商（只算已發包的）</em></span></button></div>' : '';
   // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
@@ -13177,10 +13311,15 @@ NS_ACTS.nstododone = function (v) { S.nsTodoDone = v === '1'; render(); };
 function nsMe() {
   var s = S.s, sub = S.feedErr || (!S.feed && !S.feedBusy ? '讀不到最新消息：網路好了按「⟳ 更新」' : '');
   var h = '<div class="nsw"><div class="nshd"><h1>我的</h1></div>' +
-    '<div class="nscard pad"><div style="font-size:20px;font-weight:800">' + esc(s.name + (s.full ? '（' + s.full + '）' : '')) + '</div><div style="font-size:14px;color:#7A8492;margin-top:2px">' + esc(s.role) + '</div></div>';
+    // 頭貼（第 108 版）：點這一張卡片換（拍照／從相簿選／拿掉）
+    '<button class="nscard pad nsme" data-act="avopen"><span style="position:relative;display:inline-flex">' + avCircle(s.name, 54) + '<span class="cam">📷</span></span>' +
+    '<span class="tx"><span style="display:block;font-size:20px;font-weight:800">' + esc(s.name + (s.full ? '（' + s.full + '）' : '')) + '</span><span style="display:block;font-size:14px;color:#7A8492;margin-top:2px">' + esc(s.role) + '</span></span>' +
+    '<span class="go">' + (AV.busy ? '傳送中…' : '換頭貼 ›') + '</span></button>' + (AV.err ? '<div class="note" style="color:#D33;padding:6px 4px 0">' + esc(AV.err) + '</div>' : '');
   h += nsSec('同步') + '<div class="nscard"><button class="nsrow big" data-act="sync"><span class="nsico" style="background:' + hexA('#12A3A8', 0.18) + '">⟳</span><span class="tx">' + (S.feedBusy ? '更新中…' : '更新') +
     (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="nsgo">›</span></button></div>';
   h += nsSec('外觀') + '<div class="nscard pad">' + nsPicker() + '<div class="note" style="margin-top:10px">選了馬上換；存在' + (PCAPP || (!IOS && !ANDROID) ? '這台電腦' : '這支手機') + '，每個人可以不一樣。</div></div>';
+  // 字體大小（12/20a；使用者 2026-12-20「幫我在(我的)功能內新增可以調整字體大小功能」）
+  h += nsSec('字體大小') + '<div class="nscard pad">' + fzPicker() + '</div>';
   // 通知、桌面小工具（跟經典首頁最下面一樣的那幾顆）
   h += nsSec('通知・小工具') + wpCard();
   if ((IOS || MAC) && (S.code || S.saved || (S.gMode && isOwner()))) h += '<button class="ghost" data-act="widgethelp">' + (MAC ? '🖥️ 放到 Mac 桌面的小工具（教學）' : '📱 放到 ' + DEV + ' 桌面的小工具（教學）') + '</button>' +
@@ -13200,6 +13339,94 @@ function nsPicker() {
       return '<button class="' + (NS.color === c[0] ? 'on' : '') + '" data-act="nscolor" data-v="' + c[0] + '"><i style="background:linear-gradient(135deg,' + c[2] + ',' + c[3] + ')"></i>' + c[1] + '</button>'; }).join('') + '</div>';
   return h + '</div>';
 }
+// ===================== 頭貼（收件服務第 108 版；使用者 2026-12-17「幫我新增一個功能 所有人都可以自己換頭貼」） =====================
+// 收件服務 login、feed 帶 avatars＝{名字: 換的時間}；這支手機存一份（localStorage av:名字＝{v, d}），時間變了才去拿（op get）。
+// 每個人只能換、拿掉自己的；照片先裁中間的正方形、縮成 256×256 的 JPG 才傳（跟 App 一樣）。
+var AV = { busy: false, err: '', asked: {} };
+function avKnown() { return S.feed && S.feed.avatars && typeof S.feed.avatars === 'object' ? S.feed.avatars : null; }
+/** 這個人的頭貼（data:image/jpeg…）；沒有＝''。手機裡的跟收件服務說的時間不一樣就去拿一次，拿到重畫 */
+function avImg(name) {
+  if (!name) return '';
+  var c = LS.getJSON('av:' + name), k = avKnown();
+  if (!k) return c && c.d || '';   // 還沒拿到最新消息（或舊的收件服務）：先用手機裡的
+  var v = +k[name] || 0;
+  if (!v) { if (c) LS.set('av:' + name, ''); return ''; }   // 別支手機拿掉了
+  if (c && c.v === v) return c.d;
+  if (!AV.asked[name + '|' + v]) {
+    AV.asked[name + '|' + v] = 1;
+    api('avatar', { op: 'get', name: name }).then(function (r) {
+      if (r && r.img && r.v) { LS.setJSON('av:' + name, { v: r.v, d: 'data:image/jpeg;base64,' + r.img }); render(); }
+    }).catch(function () { });
+  }
+  return c && c.d || '';
+}
+/** 圓形頭貼：有照片放照片，沒有＝皮膚顏色的圓＋名字第一個字 */
+function avCircle(name, px) {
+  var d = avImg(name);
+  return '<span class="avc" style="width:' + px + 'px;height:' + px + 'px;font-size:' + Math.round(px * 0.44) + 'px">' +
+    (d ? '<img src="' + d + '" alt="">' : esc(String(name || '柏').slice(0, 1))) + '</span>';
+}
+function avModal() {
+  var has = !!(S.s && avImg(S.s.name));
+  return '<h3>換頭貼</h3><div class="note" style="margin-bottom:10px">拍一張或從相簿選一張，會裁成正方形。大家看到的都是這一張。</div>' +
+    '<button class="ghost" data-act="avcam">📷 拍照</button>' +
+    '<button class="ghost" style="margin-top:8px" data-act="avpick">🖼 從相簿選</button>' +
+    (has ? '<button class="ghost" style="margin-top:8px;color:#D33;border-color:#D33" data-act="avdel">拿掉頭貼</button>' : '') +
+    '<button class="ghost" style="margin-top:8px;border-color:transparent;color:#7A8492" data-act="mclose">取消</button>';
+}
+ACT.avopen = function () { if (AV.busy) return; S.modal = { type: 'avatar' }; renderModal(); };
+// 拍照：自拍鏡頭（拍完換回原本的後鏡頭，其他地方拍照照舊）
+ACT.avcam = function () { closeModal(); S.pickFor = 'avatar'; var c = $('cam'); c.setAttribute('capture', 'user'); c.value = ''; c.click(); setTimeout(function () { c.setAttribute('capture', 'environment'); }, 3000); };
+ACT.avpick = function () { closeModal(); S.pickFor = 'avatar'; $('pick').value = ''; $('pick').click(); };
+ACT.avdel = function () { closeModal(); avSend({ op: 'del' }, ''); };
+/** 照片 → 裁中間的正方形、縮成 256×256、JPG（data:…） */
+function avSquare(file, side) {
+  side = side || 256;
+  return new Promise(function (ok, bad) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+      var c = document.createElement('canvas'); c.width = side; c.height = side;
+      c.getContext('2d').drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, side, side);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.86));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('這張照片讀不出來')); };
+    img.src = url;
+  });
+}
+function avSetFile(f) {
+  if (!f) return;
+  avSquare(f).then(function (du) { avSend({ op: 'set', img: du.split(',')[1] }, du); })
+    .catch(function (e) { AV.err = '頭貼沒有換成：' + (e && e.message || '照片讀不出來'); render(); });
+}
+function avSend(body, du) {
+  AV.busy = true; AV.err = ''; render();
+  api('avatar', body).then(function (r) {
+    AV.busy = false;
+    if (!r || r.ok === false) throw r || {};
+    if (S.feed) { S.feed.avatars = r.avatars || {}; LS.setJSON('feed', S.feed); }
+    if (r.name) { if (du && r.v) LS.setJSON('av:' + r.name, { v: r.v, d: du }); else LS.set('av:' + r.name, ''); }
+    render();
+  }).catch(function (e) { AV.busy = false; AV.err = '頭貼沒有換成：' + (e && e.error || '網路有問題，等一下再試'); render(); });
+}
+
+/** 字體大小（12/20a）：四格一樣大（小／標準／大／特大），每格一個「字」照那一級的大小畫；電腦用 Ctrl ＋／－ */
+function fzPicker() {
+  if (!FZ.touch) return '<div class="note">電腦：按住 Ctrl 再按 ＋ 或 －（或按住 Ctrl 滾滑鼠滾輪）就可以放大、縮小，版面會照視窗寬度重新排。</div>';
+  return '<div class="nspick"><div class="g g4">' + FZ.steps.map(function (s) {
+    // 「字」除掉現在放大的比例：不管現在選哪一級，四格看起來都是 小→特大
+    return '<button class="fzb' + (FZ.z === s[0] ? ' on' : '') + '" data-act="fzset" data-v="' + s[0] + '"><span class="fzc" style="font-size:' + (19 * s[0] / FZ.z).toFixed(1) + 'px">字</span>' + s[1] + '</button>'; }).join('') +
+    '</div></div><div class="note" style="margin-top:10px">放大以後按鈕、格子會一起放大，版面照螢幕寬度重新排，字不會被擋住。只改這' + (IPAD ? '台 iPad' : '支手機') + '。</div>';
+}
+function fzModal() { return '<h3>字體大小</h3>' + fzPicker() + '<button class="ghost" style="margin-top:12px" data-act="mclose">好了</button>'; }
+ACT.fzopen = function () { S.modal = { type: 'fz' }; renderModal(); };
+ACT.fzset = function (v) { FZ.set(parseFloat(v)); render(); if (S.modal && S.modal.type === 'fz') renderModal(); };
+// 沒有手機的同事（收件服務第 108 版；使用者 2026-12-20「讓有一起工作的同事幫她填寫」）：新增工作時點他，送出時幫他存一筆一樣的
+ACT.helpsel = function (v) { var d = S.d; if (!d || S.busy) return; d.helpSel = d.helpSel || []; var i = d.helpSel.indexOf(v); if (i >= 0) d.helpSel.splice(i, 1); else d.helpSel.push(v); render(); };
+// 人員管理：標成沒有手機／改成有手機（只有施工人員）
+ACT.pnophone = function (v) { var p = findP(v); if (!p) return; pEdit({ op: 'nophone', name: v, on: !p.noPhone }).then(function (r) { if (r) { S.peopleOpen = v; render(); } }); };
+
 /** 經典那邊進「外觀」用的小視窗（新版在「我的」裡面就有） */
 function nsSkinModal() {
   return '<h3>外觀（換皮膚）</h3>' + nsPicker() + '<div class="note" style="margin:10px 0">選了馬上換；存在' + (PCAPP || (!IOS && !ANDROID) ? '這台電腦' : '這支手機') + '，每個人可以不一樣。新版＝底下一排分頁（工地、行事曆、首頁、待辦、我的）。</div>' +
