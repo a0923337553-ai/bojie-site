@@ -996,7 +996,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/21c';
+var WEB_VERSION = '12/21d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1081,14 +1081,17 @@ function deviceId() {
 
 /**
  * 這裡是手機還是電腦（12/21c，收件服務第 111 版；使用者 2026-12-21「公司可以在一支手機跟2台電腦,老闆則是一台手機一台電腦」）：
- * 電腦版程式、電腦的瀏覽器＝pc；手機、平板（iPad 的 Safari 會說自己是 Mac，用有沒有觸控分）＝phone。每一次問收件服務都帶著（dk）。
+ * 電腦版程式、電腦的瀏覽器＝pc；手機＝phone。每一次問收件服務都帶著（dk）。
+ * 平板算電腦那一格（12/21d，收件服務第 112 版；我問他「平板（iPad）要算手機那一格還是電腦那一格」，他回「算電腦」）：
+ * iPad（它的 Safari 會說自己是 Mac，用有沒有觸控分）、Android 平板（瀏覽器說 Android 但沒有 Mobile）＝pc，另外帶 tab＝1（人員管理上寫「平板網頁」）。
  */
-function deviceKind() {
-  if (PCAPP) return 'pc';
+function isTablet() {
   var ua = navigator.userAgent || '';
-  if (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)) return 'phone';
-  if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return 'phone';
-  return 'pc';
+  return /iPad/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+}
+function deviceKind() {
+  if (PCAPP || isTablet()) return 'pc';
+  return /Android|iPhone|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '') ? 'phone' : 'pc';
 }
 
 // 12/15f 代碼綁一支手機（收件服務第 100 版，使用者 2026-12-15「那幫我做一個代碼綁一支手機」）：施工人員的代碼綁在第一次登入的那個手機編號。
@@ -1171,6 +1174,7 @@ function apiHedge(once, gap, tries) {
 }
 function api(action, body) {
   var req = { action: action, code: S.code, client: 'page', device: deviceId(), dk: deviceKind() };
+  if (!PCAPP && isTablet()) req.tab = 1;   // 平板：算電腦那一格（收件服務第 112 版）
   // 開發者用 Google 登入的（gMode）：帶通行證 gs；沒帶代碼＝開發者本人（gsme），帶別人的代碼＝切換成他測試
   if (S.gMode && S.gs) { req.gs = S.gs; if (!S.code) req.gsme = 1; }
   for (var k in (body || {})) req[k] = body[k];
@@ -10495,13 +10499,13 @@ function bindLeftText(p) {
   if (mx.any) return bs.length < mx.any ? '還沒綁：他下一次登入的那個裝置（手機或電腦）會自動綁上去，之後別的裝置就登不進去。' : '名額用完了：別的手機、電腦用這個代碼登不進去。';
   var ph = (mx.phone || 0) - bs.filter(function (b) { return b.k !== 'pc'; }).length, pc = (mx.pc || 0) - bs.filter(function (b) { return b.k === 'pc'; }).length, left = [];
   if (ph > 0) left.push('手機 ' + ph + ' 支'); if (pc > 0) left.push('電腦 ' + pc + ' 台');
-  return left.length ? '還可以再綁：' + left.join('、') + '（他下一次在那個裝置登入就自動綁上去）。' : '名額用完了：別的手機、電腦用這個代碼登不進去。';
+  return left.length ? '還可以再綁：' + left.join('、') + '（平板算電腦；他下一次在那個裝置登入就自動綁上去）。' : '名額用完了：別的手機、電腦用這個代碼登不進去。';
 }
 function bindBoxHtml(p) {
   var bs = p.binds || [];
   var h = '<div class="pbind' + (bs.length ? ' on' : '') + '" style="display:block"><b>📱 可以用的裝置：' + esc(p.bindRule) + '</b>';
   bs.forEach(function (b) {
-    h += '<div class="row" style="margin-top:6px;align-items:center"><div class="grow" style="min-width:0;font-size:14px;line-height:1.4">' + (b.k === 'pc' ? '💻 電腦' : b.k === 'phone' ? '📱 手機' : '📱 裝置') +
+    h += '<div class="row" style="margin-top:6px;align-items:center"><div class="grow" style="min-width:0;font-size:14px;line-height:1.4">' + (b.k === 'pc' ? (/平板/.test(b.at || '') ? '💻 平板（算電腦）' : '💻 電腦') : b.k === 'phone' ? '📱 手機' : '📱 裝置') +
       '<span class="sub" style="font-size:13px">　' + esc(b.at || '') + (b.dev ? '・編號 ' + esc(b.dev) : '') + '</span></div>' +
       '<button class="mini" style="flex:none" data-act="punbind" data-v="' + esc(p.name + '|' + (b.dev || '')) + '">解除</button></div>';
   });
@@ -10545,7 +10549,7 @@ ACT.punbind = function (v) {
   // 12/21c：「名字|編號前 6 碼」＝只解除那一個裝置；只有名字＝全部解除（舊的收件服務）
   var i = v.indexOf('|'), name = i < 0 ? v : v.slice(0, i), which = i < 0 ? '' : v.slice(i + 1), p = findP(name); if (!p) return;
   var b = which ? (p.binds || []).filter(function (x) { return x.dev === which; })[0] : null;
-  var what = b ? (b.k === 'pc' ? '這台電腦' : b.k === 'phone' ? '這支手機' : '這個裝置') + '（' + (b.at || '') + '）' : '綁的裝置';
+  var what = b ? (b.k === 'pc' ? (/平板/.test(b.at || '') ? '這台平板' : '這台電腦') : b.k === 'phone' ? '這支手機' : '這個裝置') + '（' + (b.at || '') + '）' : '綁的裝置';
   if (!confirm('解除「' + name + '」' + what + '？\n\n解除以後那個裝置就不算了、登不進去；他下一次登入的裝置會重新綁上去。\n代碼不變、以前傳的資料都還在。')) return;
   var body = { op: 'unbind', name: name }; if (which) body.which = which;
   pEdit(body).then(function (r) { if (r) { S.peopleOpen = name; render(); } });
