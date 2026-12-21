@@ -996,7 +996,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/21b';
+var WEB_VERSION = '12/21c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1079,6 +1079,18 @@ function deviceId() {
   return d;
 }
 
+/**
+ * 這裡是手機還是電腦（12/21c，收件服務第 111 版；使用者 2026-12-21「公司可以在一支手機跟2台電腦,老闆則是一台手機一台電腦」）：
+ * 電腦版程式、電腦的瀏覽器＝pc；手機、平板（iPad 的 Safari 會說自己是 Mac，用有沒有觸控分）＝phone。每一次問收件服務都帶著（dk）。
+ */
+function deviceKind() {
+  if (PCAPP) return 'pc';
+  var ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)) return 'phone';
+  if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return 'phone';
+  return 'pc';
+}
+
 // 12/15f 代碼綁一支手機（收件服務第 100 版，使用者 2026-12-15「那幫我做一個代碼綁一支手機」）：施工人員的代碼綁在第一次登入的那個手機編號。
 // iPhone 的桌面小工具點進 Safari（bojie-widget.js 12/15a：…?from=widget#dv=小工具的編號）→ 這裡跟小工具用同一個編號，才不會被當成別支手機。
 // 編號放在 # 後面（不會送到網站）；讀完就從網址拿掉。這裡已經登入別的編號時先不換，被收件服務擋（BIND）才換（bindGone）。
@@ -1158,7 +1170,7 @@ function apiHedge(once, gap, tries) {
   });
 }
 function api(action, body) {
-  var req = { action: action, code: S.code, client: 'page', device: deviceId() };
+  var req = { action: action, code: S.code, client: 'page', device: deviceId(), dk: deviceKind() };
   // 開發者用 Google 登入的（gMode）：帶通行證 gs；沒帶代碼＝開發者本人（gsme），帶別人的代碼＝切換成他測試
   if (S.gMode && S.gs) { req.gs = S.gs; if (!S.code) req.gsme = 1; }
   for (var k in (body || {})) req[k] = body[k];
@@ -1943,7 +1955,7 @@ function renderLogin() {
   }
   h += (S.err ? '<div class="err" style="margin-top:10px">' + esc(S.err) + '</div>' : '') +
     '<button class="big" data-act="login" style="margin-top:12px"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '登入中…' : '登入') + '</button>';
-  h += S.saved ? '<div class="note">要換人或換代碼，請找開發者。</div>' : '<div class="note">代碼只給你自己用；打錯 3 次這支手機會先鎖 30 分鐘。<br>施工人員的代碼會綁在第一次登入的這支手機（這個圖示／瀏覽器）；換手機要先請開發者解除綁定。</div>';
+  h += S.saved ? '<div class="note">要換人或換代碼，請找開發者。</div>' : '<div class="note">代碼只給你自己用；打錯 3 次這支手機會先鎖 30 分鐘。<br>代碼會綁在你登入的這個裝置（這個圖示／瀏覽器），不能再拿到別的手機、電腦用；換手機或電腦要先請開發者解除綁定。</div>';
   h += '</div>';
   // 開發者：用 Google 登入（iPad、Mac、電腦才顯示；使用者 2026-11-11「讓開發者要登入他的 Google 帳號做驗證比較保險」）
   if (S.gs) {
@@ -6954,7 +6966,7 @@ function bindGone(msg, sentDev) {
   S.busy = false; S.loading = false;
   if (stale && S.route === 'login') return;
   codeGone(took ? '這裡改成跟桌面小工具用同一個手機編號了，請再輸入一次代碼。' :
-    (msg || '這個代碼已經綁在別支手機了。換手機請找開發者在「人員管理」按「解除綁定」，再登入一次。'));
+    (msg || '這個代碼已經綁在別的裝置了。要換手機或電腦請找開發者在「人員管理」按「解除」，再登入一次。'));
 }
 
 /** 收件服務說這支手機鎖住了 */
@@ -10413,7 +10425,7 @@ function findP(name) { return ((S.people && S.people.people) || []).filter(funct
 function renderPeople() {
   var P = S.people, own = (P ? !!P.owner : isOwner()) && !S.asCode;   // 還在讀：先照登入時的
   var h = topBar('人員管理', 'hub', S.peopleBusy ? '更新中…' : '⟳ 更新', 'peoplereload') + '<div class="wrap narrow">';
-  if (own) h += '<div class="box" style="border-color:var(--green);background:#EAF6EF"><b>⭐ 開發者（Google 已驗證）</b><div>最終權限：新增、剔除、換代碼、看代碼、改角色、解除鎖住的手機、解除代碼綁的手機。</div></div>';
+  if (own) h += '<div class="box" style="border-color:var(--green);background:#EAF6EF"><b>⭐ 開發者（Google 已驗證）</b><div>最終權限：新增、剔除、換代碼、看代碼、改角色、解除鎖住的手機、解除代碼綁的裝置。</div></div>';
   else h += '<div class="box"><b>只看得到名單</b><div>代碼、新增、剔除、換代碼只有開發者本人可以' + (gAllowed() ? '：按下面「用 Google 登入（開發者）」。' : '（摺疊機 App，或 iPad／電腦用 Google 登入）。') + '</div>' +
     (gAllowed() ? '<button class="ghost" style="margin:8px 0 0" data-act="gverify">🔐 用 Google 登入（開發者）</button>' : '') + '</div>';
   if (S.peopleErr) h += '<div class="err">' + esc(S.peopleErr) + '</div>';
@@ -10450,7 +10462,7 @@ function personRow(p, own) {
   if (p.used) info.push('本人用過');
   // 12/15f 代碼綁一支手機（收件服務第 100 版）：只有施工人員要綁（bindRole）
   var h = '<div class="prow' + (p.on ? '' : ' off') + '" data-act="popen" data-v="' + esc(p.name) + '"><div class="grow"><b style="font-size:17px">' + esc(p.name) + '</b>' + (p.full ? '　' + esc(p.full) : '') +
-    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') + (p.bound ? ' <span class="ptag bind">📱 已綁手機</span>' : '') +
+    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') + (p.bound ? ' <span class="ptag bind">' + (p.binds && p.binds.length ? '📱 已綁 ' + p.binds.length + ' 個裝置' : '📱 已綁手機') + '</span>' : '') +
     '<div class="sub">' + esc(info.join('・')) + '</div></div>' + (own && p.code ? '<span class="pcode">' + esc(p.code) + '</span>' : '') + '<span class="chev">' + (open ? '▲' : '▼') + '</span></div>';
   if (!open) return h;
   h += '<div class="pact">';
@@ -10462,14 +10474,38 @@ function personRow(p, own) {
     '<button class="mini" data-act="pcode" data-v="' + esc(p.name) + '">換代碼</button><button class="mini" data-act="pcopy" data-v="' + esc(p.name) + '">複製代碼</button></div>' +
     '<div class="row2" style="margin-top:8px">' + (p.on && p.role !== '管理者' ? '<button class="mini" data-act="asgo" data-v="' + esc(p.name) + '">🔁 切換成他測試</button>' : '<span></span>') +
     '<button class="mini red" data-act="pdel" data-v="' + esc(p.name) + '">整列刪除</button></div>';
-  if (p.bindRole) h += '<div class="pbind' + (p.bound ? ' on' : '') + '"><div class="grow"><b>' + (p.bound ? '📱 這個代碼已經綁一支手機' : '📱 還沒綁手機') + '</b>' +
+  if (p.bindRole && p.bindRule) h += bindBoxHtml(p);   // 12/21c 收件服務第 111 版：照身分可以綁幾個、已經綁的每一個各有「解除」
+  else if (p.bindRole) h += '<div class="pbind' + (p.bound ? ' on' : '') + '"><div class="grow"><b>' + (p.bound ? '📱 這個代碼已經綁一支手機' : '📱 還沒綁手機') + '</b>' +
     '<div class="sub">' + (p.bound ? esc(p.bindAt || '') + (p.bindDev ? '・編號 ' + esc(p.bindDev) : '') + '。別支手機用這個代碼登不進去。' : '他下一次登入的那支手機會自動綁上去，之後別支手機就登不進去。') + '</div></div>' +
     (p.bound ? '<button class="mini" data-act="punbind" data-v="' + esc(p.name) + '">解除綁定</button>' : '') + '</div>';
+  else if (p.role === '管理者' && Number(S.s.version) >= 111) h += '<div class="pbind"><div class="grow"><b>📱 裝置不限</b><div class="sub">開發者的代碼可以在任何手機、電腦用。</div></div></div>';
   // 沒有手機（收件服務第 108 版；使用者 2026-12-20）：標了以後，其他施工人員新增工作時可以點他，幫他存一筆一樣的
   if (p.role === '施工人員' && p.on && Number(S.s.version) >= 108) h += '<div class="pbind"' + (p.noPhone ? ' style="background:#F1EEFF;border-color:#CFC6F5"' : '') + '><div class="grow"><b' + (p.noPhone ? ' style="color:#5B3FC4"' : '') + '>' +
     (p.noPhone ? '📵 沒有手機：同事幫他填' : '有手機：他自己填') + '</b><div class="sub">' + (p.noPhone ? '其他施工人員新增工作時可以點他的名字，幫他存一筆一樣的。' : '他沒有智慧型手機的話按右邊，一起做的同事就可以幫他填。') + '</div></div>' +
     '<button class="mini" data-act="pnophone" data-v="' + esc(p.name) + '">' + (p.noPhone ? '改成有手機' : '標成沒有手機') + '</button></div>';
   return h + '</div>';
+}
+/**
+ * 人員管理打開一個人以後的「可以用的裝置」（12/21c，收件服務第 111 版；使用者 2026-12-21）：
+ * 上面寫這個身分可以綁幾個（老闆 手機 1＋電腦 1、公司 手機 1＋電腦 2、主任和施工人員只能 1 個）；下面一行一個已經綁的裝置，各有「解除」；
+ * 最後寫還可以再綁什麼。第一次登入的裝置自動綁上去，名額滿了別的裝置就登不進去。App 的 BindBox 是同一套。
+ */
+function bindLeftText(p) {
+  var mx = p.bindMax || {}, bs = p.binds || [];
+  if (mx.any) return bs.length < mx.any ? '還沒綁：他下一次登入的那個裝置（手機或電腦）會自動綁上去，之後別的裝置就登不進去。' : '名額用完了：別的手機、電腦用這個代碼登不進去。';
+  var ph = (mx.phone || 0) - bs.filter(function (b) { return b.k !== 'pc'; }).length, pc = (mx.pc || 0) - bs.filter(function (b) { return b.k === 'pc'; }).length, left = [];
+  if (ph > 0) left.push('手機 ' + ph + ' 支'); if (pc > 0) left.push('電腦 ' + pc + ' 台');
+  return left.length ? '還可以再綁：' + left.join('、') + '（他下一次在那個裝置登入就自動綁上去）。' : '名額用完了：別的手機、電腦用這個代碼登不進去。';
+}
+function bindBoxHtml(p) {
+  var bs = p.binds || [];
+  var h = '<div class="pbind' + (bs.length ? ' on' : '') + '" style="display:block"><b>📱 可以用的裝置：' + esc(p.bindRule) + '</b>';
+  bs.forEach(function (b) {
+    h += '<div class="row" style="margin-top:6px;align-items:center"><div class="grow" style="min-width:0;font-size:14px;line-height:1.4">' + (b.k === 'pc' ? '💻 電腦' : b.k === 'phone' ? '📱 手機' : '📱 裝置') +
+      '<span class="sub" style="font-size:13px">　' + esc(b.at || '') + (b.dev ? '・編號 ' + esc(b.dev) : '') + '</span></div>' +
+      '<button class="mini" style="flex:none" data-act="punbind" data-v="' + esc(p.name + '|' + (b.dev || '')) + '">解除</button></div>';
+  });
+  return h + '<div class="sub" style="margin-top:6px">' + esc(bindLeftText(p)) + '</div></div>';
 }
 /** 改人員：做完重新讀名單 */
 function pEdit(body) {
@@ -10506,9 +10542,13 @@ ACT.pdel = function (v) {
 ACT.punlock = function (v) { pEdit({ op: 'unlock', target: v }); };
 // 12/15f 解除綁定（換手機：先退掉之前那支，他在新手機登入就重新綁；以前傳的資料都還在）
 ACT.punbind = function (v) {
-  var p = findP(v); if (!p) return;
-  if (!confirm('解除「' + v + '」綁的手機？\n\n原本那支手機就不算了，他下一次登入的那支手機會重新綁上去。\n代碼不變、以前傳的資料都還在。')) return;
-  pEdit({ op: 'unbind', name: v }).then(function (r) { if (r) { S.peopleOpen = v; render(); } });
+  // 12/21c：「名字|編號前 6 碼」＝只解除那一個裝置；只有名字＝全部解除（舊的收件服務）
+  var i = v.indexOf('|'), name = i < 0 ? v : v.slice(0, i), which = i < 0 ? '' : v.slice(i + 1), p = findP(name); if (!p) return;
+  var b = which ? (p.binds || []).filter(function (x) { return x.dev === which; })[0] : null;
+  var what = b ? (b.k === 'pc' ? '這台電腦' : b.k === 'phone' ? '這支手機' : '這個裝置') + '（' + (b.at || '') + '）' : '綁的裝置';
+  if (!confirm('解除「' + name + '」' + what + '？\n\n解除以後那個裝置就不算了、登不進去；他下一次登入的裝置會重新綁上去。\n代碼不變、以前傳的資料都還在。')) return;
+  var body = { op: 'unbind', name: name }; if (which) body.which = which;
+  pEdit(body).then(function (r) { if (r) { S.peopleOpen = name; render(); } });
 };
 ACT.gsout = function () { if (!confirm('用 Google 登入過的 iPad／電腦全部登出？（這台也會登出，要再用 Google 登入一次）')) return; pEdit({ op: 'gsout' }); };
 ACT.padd = function () { S.modal = { type: 'padd', name: '', full: '', role: '施工人員', busy: false, err: '' }; renderModal(); };
