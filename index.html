@@ -841,6 +841,7 @@ body.ns { background:var(--nsBg); }
   .hrow { flex-wrap:wrap; }
   .hrow .r { flex:1 0 100%; }                                    /* 「加班」那一列右邊的說明排到下一行，不要一個字一行 */
   .sa { white-space:normal; }
+  .tc.ob b { font-size:13px; }                                   /* 「◀ 往左一片」「往右一片 ▶」：很窄時字小一點才放得下 */
   .top h1 { white-space:normal; font-size:17px; line-height:1.25; }  /* 最上面那一條的標題太長（📁 施工架（踏板×框架））：換兩行，不要變成「…」 */
 }
 .nspick button.fzb .fzc { height:36px; display:flex; align-items:center; font-weight:800; line-height:1; color:#18222E; }
@@ -995,7 +996,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/21a';
+var WEB_VERSION = '12/21b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -5245,6 +5246,14 @@ var SCAF = '施工架', SCAF_KINDS = [['', '一般（串連）'], ['stair', '樓
 // 品名「梯」、數量＝支數、單位「支」是收件服務寫的。沒有踏板、框架、層，所以不畫格子（畫梯 ladderSvg）。App 的 Scaf.STAIR_MODES／ladderOnly 是同一套。
 var SCAF_STAIR = [['stair', '架＋梯（有另外搭架）'], ['ladder', '只算梯（沒有另外搭架）']];
 function hasScafLadder() { return (!!S.s && Number(S.s.version) >= 109) || (!!S.mat && Number(S.mat.ver) >= 109); }
+// 示意圖的位置（收件服務第 110 版，使用者 2026-12-21「圖示有些層數的數量不相同，但畫出來位置跟現場不一樣，他能夠讓使用者調整嗎」，三個方案選 A）：
+// off＝示意圖上這一筆左邊空幾片（0＝靠最左邊）；改那一筆時按 ◀ ▶ 一片一片移，或「靠左／置中／靠右」（照這一側別筆最寬的地方算）。
+// 只是圖畫在哪裡，面積不變。規格第 11 格（0 不寫，舊的規格字串不變；有寫的時候第 10 格幾排沒有也留一格空的）。App 的 Scaf.off／scafAlign 是同一套。
+function hasScafOff() { return (!!S.s && Number(S.s.version) >= 110) || (!!S.mat && Number(S.mat.ver) >= 110); }
+/** 正面看是幾片寬（電梯並排＝1） */
+function scafFace(e) { return e.kind === 'lift' ? 1 : e.n; }
+/** 「靠左／置中／靠右」＝左邊空幾片（how＝l／c／r）；ow＝這一側別筆最右邊到第幾片。這一筆最寬或沒有別筆＝0；置中差半片往左靠 */
+function scafAlign(face, ow, how) { return how === 'r' ? Math.max(0, ow - face) : how === 'c' ? Math.max(0, Math.floor((ow - face) / 2)) : 0; }
 // 複排（收件服務第 62 版，使用者 2026-11-21「有時候東南西北也會有複排，也就是可能同一層有2層以上並排」）：一般那種多「並排幾排」rows（內＋外＝2），
 // n＝一排幾片，面積再乘排數；規格最後多一格 幾排（1 排不寫，舊的規格字串不變）。樓梯、電梯沒有這一格。App 的 Scaf.rows 是同一套。
 // 新增一筆施工架時「位置」下面固定給點的六個（使用者 2026-11-21 圈了那一排：「改成東南西北樓梯電梯」）：不再列「這個工地寫過的位置」。
@@ -5257,6 +5266,7 @@ function scafOf(m) {
   if (p[1] === 'ladder') { var ln = /^\d{1,2}$/.test(String(p[8] === undefined ? '' : p[8])) ? Number(p[8]) : 0; return ln >= 1 ? { kind: 'ladder', len: 0, n: 0, h: 0, from: 0, to: 0, total: 0, lad: ln, rows: 1 } : null; }
   var e = { kind: p[1] === 'stair' || p[1] === 'lift' ? p[1] : '', len: Number(p[2]), n: Number(p[3]), h: Number(p[4]), from: Number(p[5]), to: Number(p[6]), total: Number(p[7]) || 0, lad: p[8] === undefined || p[8] === '' ? '' : Number(p[8]) };
   e.rows = e.kind === '' && /^[2-9]$/.test(String(p[9] === undefined ? '' : p[9])) ? Number(p[9]) : 1;
+  e.off = /^\d{1,2}$/.test(String(p[10] === undefined ? '' : p[10])) ? Number(p[10]) : 0;
   return e.len > 0 && e.n >= 1 && e.h > 0 && e.from >= 1 && e.to >= e.from ? e : null;
 }
 /** 視窗裡填的 → 規格字串；還沒填完、填錯回 ''。why＝true 回「還差什麼」那句話 */
@@ -5272,7 +5282,8 @@ function scafSpec(e, why) {
     to < from ? '範圍：後面那一層要比前面大' : isNaN(total) || (total && total < to) ? '「這一側總共幾層」不能比範圍小' : kind === 'stair' && lt !== '' && !/^\d{1,2}$/.test(lt) ? '梯幾支要寫數字' : isNaN(rows) ? '並排幾排要寫 1～9' : '';
   if (why) return miss;
   // 樓梯沒寫梯幾支：先帶 層數−1（使用者的樓梯 8 層、梯 7 支）
-  return miss ? '' : ['S', kind, len, n, h, from, to, total, kind === 'stair' ? (lt === '' ? Math.max(0, to - from) : Number(lt)) : ''].concat(rows > 1 ? [rows] : []).join('|');
+  var off = Math.max(0, Math.min(99, Math.floor(Number(e.off) || 0)));
+  return miss ? '' : ['S', kind, len, n, h, from, to, total, kind === 'stair' ? (lt === '' ? Math.max(0, to - from) : Number(lt)) : ''].concat(off > 0 ? [rows > 1 ? rows : '', off] : rows > 1 ? [rows] : []).join('|');
 }
 /** 面積（m²）＝（踏板長度×片數）×（框架高度×層數）；長度、高度是公分。電梯並排也照片數算（使用者選 A） */
 function scafArea(e) { return e.kind === 'ladder' ? 0 : Math.round((e.len * e.n * (e.rows || 1) / 100) * (e.h * (e.to - e.from + 1) / 100) * 100) / 100; }
@@ -5310,7 +5321,8 @@ function matQtySum(list) {
 function scafCtx(e, loc, selfId) {
   var others = [], total = Math.max(e.total || 0, e.to);
   ((S.mat && S.mat.items) || []).forEach(function (x) { var o = scafOf(x); if (o && o.kind !== 'ladder' && x.id !== selfId && String(x.loc || '').trim() === loc) { others.push(o); total = Math.max(total, o.to, o.total || 0); } });
-  return { kind: e.kind, len: e.len, n: e.n, h: e.h, from: e.from, to: e.to, lad: e.lad, rows: e.rows || 1, total: total, others: others };
+  var ow = 0; others.forEach(function (o) { ow = Math.max(ow, (o.off || 0) + scafFace(o)); });
+  return { kind: e.kind, len: e.len, n: e.n, h: e.h, from: e.from, to: e.to, lad: e.lad, rows: e.rows || 1, off: e.off || 0, total: total, others: others, othersWidth: ow };
 }
 /**
  * 示意圖（正面圖）：一格＝一片踏板 × 一層框架，最下面是第 1 層；這一筆的範圍深色、這一側其他層淺色。
@@ -5321,16 +5333,16 @@ function scafSvg(e, W, mini) {
   var par = e.kind === 'lift', k = e.to - e.from + 1, T = Math.max(e.total || 0, e.to), t, multi = !par && (e.rows || 1) > 1;
   function face(x) { return x.kind === 'lift' ? 1 : x.n; }
   function at(t) { if (t >= e.from && t <= e.to) return e; return (e.others || []).filter(function (x) { return t >= x.from && t <= x.to; })[0] || null; }
-  var maxC = face(e); for (t = 1; t <= T; t++) { var o = at(t); if (o) maxC = Math.max(maxC, face(o)); }
+  var maxC = (e.off || 0) + face(e); for (t = 1; t <= T; t++) { var o = at(t); if (o) maxC = Math.max(maxC, (o.off || 0) + face(o)); }   // 最寬到第幾片＝位置＋片數
   var padL = mini ? 2 : 30, padR = mini ? 2 : 92, padT = mini ? 2 : 8, padB = mini ? 2 : (par || multi ? 92 : 40), maxH = mini ? 64 : 330;
   var cw = Math.min(mini ? 14 : 46, (W - padL - padR) / maxC), ch = cw * e.h / e.len;
   if (ch * T > maxH) { ch = maxH / T; cw = ch * e.len / e.h; }
   var gw = cw * maxC, gh = ch * T, H = padT + gh + padB, s = '', sw = mini ? 0.8 : 1.5;
   var DARK = '#4F6BD8', DARKL = '#2F47A8', LIGHT = '#E9EDFB', LIGHTL = '#B9C3EC', fs = Math.max(8, Math.min(13, ch * 0.8));
   for (t = T; t >= 1; t--) {
-    var y = padT + (T - t) * ch, o2 = at(t), on = t >= e.from && t <= e.to, c = o2 ? face(o2) : face(e);
+    var y = padT + (T - t) * ch, o2 = at(t), on = t >= e.from && t <= e.to, c = o2 ? face(o2) : face(e), ox = ((o2 || e).off || 0) * cw;   // ox＝這一層那一筆往右移多少
     for (var i = 0; i < c; i++) {
-      var x = padL + i * cw;
+      var x = padL + ox + i * cw;
       s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" fill="' + (on ? DARK : LIGHT) + '" stroke="' + (on ? DARKL : LIGHTL) + '" stroke-width="' + sw + '"/>';
       if (!mini) s += '<path d="M' + x + ' ' + y + 'L' + (x + cw) + ' ' + (y + ch) + 'M' + (x + cw) + ' ' + y + 'L' + x + ' ' + (y + ch) + '" stroke="' + (on ? 'rgba(255,255,255,.35)' : '#D5DCF6') + '" stroke-width="1"/>';
     }
@@ -5338,7 +5350,7 @@ function scafSvg(e, W, mini) {
     // 一層在右邊那片、上一層在左邊那片，交錯著排（最下面那層在右邊）；從這一筆最下面那一層往上畫「梯幾支」那麼多支（沒寫＝層數−1）
     var st = o2 || e;
     if (st.kind === 'stair' && t - st.from < (st.lad === '' || st.lad == null ? st.to - st.from : st.lad)) {
-      var sx = padL + ((t - st.from) % 2 === 0 ? (c - 1) * cw : 0);
+      var sx = padL + ox + ((t - st.from) % 2 === 0 ? (c - 1) * cw : 0);
       s += '<path d="M' + sx + ' ' + y + 'L' + (sx + cw) + ' ' + (y + ch) + '" stroke="' + (on ? '#FFC400' : '#E6D08A') + '" stroke-width="' + (mini ? 1.6 : on ? 4 : 3) + '" stroke-linecap="round"/>';
     }
     // 層數的字：格子太矮的時候只寫最下面、最上面和這一筆的頭尾
@@ -5349,9 +5361,9 @@ function scafSvg(e, W, mini) {
     var y0 = padT + (T - e.to) * ch, y1 = padT + (T - e.from + 1) * ch, bx2 = padL + gw + 10, my = Math.max(22, (y0 + y1) / 2);
     s += '<path d="M' + bx2 + ' ' + y0 + 'h8M' + bx2 + ' ' + y1 + 'h8M' + (bx2 + 4) + ' ' + y0 + 'V' + y1 + '" stroke="' + DARKL + '" stroke-width="2" fill="none"/>' +
       '<text x="' + (bx2 + 14) + '" y="' + (my - 4) + '" font-size="14" font-weight="bold" fill="' + DARKL + '">' + (e.from === e.to ? '第 ' + e.from + ' 層' : e.from + '～' + e.to + ' 層') + '</text>' +
-      '<text x="' + (bx2 + 14) + '" y="' + (my + 14) + '" font-size="12.5" fill="#5D7486">' + e.h + '×' + k + '＝' + scafNum(e.h * k) + '</text>';
-    var fw = cw * face(e), by = padT + gh + 8;
-    s += '<path d="M' + padL + ' ' + by + 'v8M' + (padL + fw) + ' ' + by + 'v8M' + padL + ' ' + (by + 4) + 'H' + (padL + fw) + '" stroke="' + DARKL + '" stroke-width="2" fill="none"/>' +
+      '<text x="' + (bx2 + 14) + '" y="' + (my + 14) + '" font-size="11.5" fill="#5D7486">' + e.h + '×' + k + '＝' + scafNum(e.h * k) + '</text>';   // 11.5：圖很寬的時候「173×2＝346」才不會被右邊切掉
+    var fw = cw * face(e), by = padT + gh + 8, fx = padL + (e.off || 0) * cw;   // 往右移過的話，下面那條尺跟著移；字留在左邊
+    s += '<path d="M' + fx + ' ' + by + 'v8M' + (fx + fw) + ' ' + by + 'v8M' + fx + ' ' + (by + 4) + 'H' + (fx + fw) + '" stroke="' + DARKL + '" stroke-width="2" fill="none"/>' +
       '<text x="' + padL + '" y="' + (by + 26) + '" font-size="13" fill="#5D7486"><tspan font-weight="bold" fill="' + DARKL + '">' + (par ? '正面 1 片寬' : e.n + ' 片') + '</tspan>　' + (par ? e.len : e.len + '×' + e.n + '＝' + scafNum(e.len * e.n)) + '</text>';
     if (par) {
       var py = by + 40, pw = Math.min(120, W - padL - 150), ph = 13;
@@ -5426,7 +5438,20 @@ function scafFigHtml(m) {
   var sp = scafSpec(m), e = sp ? scafOf({ folder: SCAF, spec: sp }) : null;
   if (!e) return '<div class="sub" style="font-size:14px;padding:6px 8px;color:var(--warn)">' + esc(scafSpec(m, true)) + '</div>';
   if (e.kind === 'ladder') return scafLadderHtml(e, '不算面積');
-  return scafSvg(scafCtx(e, String(m.loc || '').trim(), m.t && m.t.id), 300) + '<div style="font-size:14.5px;line-height:1.5;margin-top:6px;padding:0 6px">' + scafAreaHtml(e) + '</div>';
+  var c = scafCtx(e, String(m.loc || '').trim(), m.t && m.t.id);
+  return scafSvg(c, 300) + '<div style="font-size:14.5px;line-height:1.5;margin-top:6px;padding:0 6px">' + scafAreaHtml(e) + '</div>' + (hasScafOff() ? scafOffHtml(e.off || 0, scafFace(e), c.othersWidth) : '');
+}
+/**
+ * 示意圖上這一筆的位置（方案 A）：「◀ 往左一片」「往右一片 ▶」一次移一片；「靠左／置中／靠右」照這一側別筆最寬的地方一次到位
+ * （這一側沒有別筆、或這一筆最寬：只有靠左能按）。格子一樣大、對齊。App 的 ScafOffControls 是同一套。
+ */
+function scafOffHtml(off, face, ow) {
+  var c = scafAlign(face, ow, 'c'), r = scafAlign(face, ow, 'r');
+  function btn(v, label, on, dis) { return '<button class="tc ob' + (on ? ' on' : '') + '" data-act="msmsoff" data-v="' + v + '"' + (dis ? ' disabled style="opacity:.45"' : '') + '><b>' + label + '</b></button>'; }
+  return '<div style="margin-top:12px;padding:0 6px"><div class="fl" style="margin-bottom:5px">圖上的位置（跟現場不一樣再調，面積不變）</div>' +
+    tgrid(2, btn('-1', '◀ 往左一片', false, off <= 0) + btn('+1', '往右一片 ▶', false, off >= 99)) +
+    '<div style="height:6px"></div>' + tgrid(3, btn('l', '靠左', off === 0, false) + btn('c', '置中', r > 0 && c > 0 && c !== r && off === c, r <= 0) + btn('r', '靠右', r > 0 && off === r, r <= 0)) +
+    '<div class="sub" style="font-size:13px;text-align:center;margin-top:6px">' + (off ? '現在：左邊空 ' + off + ' 片' : '現在：靠最左邊') + '</div></div>';
 }
 /** 只算梯的那一筆：梯的圖＋一行小字＋「梯 7 支」（視窗裡、別人寫的那一筆都用） */
 function scafLadderHtml(e, line) {
@@ -8627,7 +8652,7 @@ var ACT = {
     if (sub === 'scaf') {
       // 踏板長度、框架高度先帶這個工地上一筆填的（沒有就 183、173）
       var last = ((S.mat.items || []).filter(function (x) { var e = scafOf(x); return !!e && e.kind !== 'ladder'; }).sort(function (a, b) { return matLast(b) - matLast(a); })[0]), le = last ? scafOf(last) : null;
-      S.modal = { type: 'smats', folder: f, t: null, loc: '', kind: '', len: le ? scafNum(le.len) : '183', n: '', h: le ? scafNum(le.h) : '173', from: '1', to: '', total: '', lad: '', rows: '', note: '', ask: false, busy: false, err: '', kept: [], removed: [], newPhotos: [], big: '' };
+      S.modal = { type: 'smats', folder: f, t: null, loc: '', kind: '', len: le ? scafNum(le.len) : '183', n: '', h: le ? scafNum(le.h) : '173', from: '1', to: '', total: '', lad: '', rows: '', off: 0, note: '', ask: false, busy: false, err: '', kept: [], removed: [], newPhotos: [], big: '' };
       renderModal(); return;
     }
     var bill = f === MAT_REBAR && matBillOn() && S.mat.tab === 1;   // 補料那一頁：一樣的填法，存在「鋼筋補料」
@@ -8641,7 +8666,7 @@ var ACT = {
     if (!t.canEdit) { S.modal = { type: 'smatv', t: t, kept: (t.photos || []).slice(), newPhotos: [], big: '' }; renderModal(); return; }   // 別人寫的：只能看
     var se = hasScaf() ? scafOf(t) : null;
     if (se) {   // 施工架（踏板×框架）
-      S.modal = { type: 'smats', folder: t.folder, t: t, kind: se.kind, len: se.len > 0 ? scafNum(se.len) : '183', n: se.n > 0 ? String(se.n) : '', h: se.h > 0 ? scafNum(se.h) : '173', from: se.from > 0 ? String(se.from) : '1', to: se.to > 0 ? String(se.to) : '', total: se.total ? String(se.total) : '', lad: se.lad === '' ? '' : String(se.lad), rows: se.rows > 1 ? String(se.rows) : '', note: t.note || '', ask: false, busy: false, err: '' };
+      S.modal = { type: 'smats', folder: t.folder, t: t, kind: se.kind, len: se.len > 0 ? scafNum(se.len) : '183', n: se.n > 0 ? String(se.n) : '', h: se.h > 0 ? scafNum(se.h) : '173', from: se.from > 0 ? String(se.from) : '1', to: se.to > 0 ? String(se.to) : '', total: se.total ? String(se.total) : '', lad: se.lad === '' ? '' : String(se.lad), rows: se.rows > 1 ? String(se.rows) : '', off: se.off || 0, note: t.note || '', ask: false, busy: false, err: '' };
     } else if (matIsRebar(t.folder)) {
       var p = String(t.spec || '').split('|'), sh = rebarShape(p[1]) || REBAR_SHAPES[0], d = String(p[2] || '').split(sh.s);
       S.modal = { type: 'smatr', folder: t.folder, bill: t.folder === MAT_BILL, t: t, size: Number(p[0]) || 0, shape: sh.n, d0: d[0] || '', d1: d[1] || '', d2: d[2] || '', qty: t.qty, note: t.note || '', ask: false, busy: false, err: '' };
@@ -8653,6 +8678,15 @@ var ACT = {
   msmloc: function (v) { var m = S.modal; if (!m || (m.type !== 'smat' && m.type !== 'smatr' && m.type !== 'smats') || m.busy) return; m.loc = String(m.loc || '').trim() === v ? '' : v; renderModal(); },
   // 施工架的排法：一般（一排）／樓梯（＋梯）／電梯（並排）
   msmskind: function (v) { var m = S.modal; if (!m || m.type !== 'smats' || m.busy) return; m.kind = v === 'stair' ? (m.kind === 'ladder' ? 'ladder' : 'stair') : v === 'lift' ? 'lift' : ''; renderModal(); },   // 已經在樓梯（哪一種算法都算）再點「樓梯」：不動
+  // 示意圖的位置：-1／+1＝一片一片移；l／c／r＝靠左、置中、靠右（照這一側別筆最寬的地方）。只換圖和存檔鍵，不重畫整個視窗（不會跳回最上面）
+  msmsoff: function (v) {
+    var m = S.modal; if (!m || m.type !== 'smats' || m.busy) return;
+    var sp = scafSpec(m), e = sp ? scafOf({ folder: SCAF, spec: sp }) : null; if (!e || e.kind === 'ladder') return;
+    var off = e.off || 0, ow = scafCtx(e, String(m.loc || '').trim(), m.t && m.t.id).othersWidth;
+    m.off = Math.max(0, Math.min(99, v === '-1' ? off - 1 : v === '+1' ? off + 1 : scafAlign(scafFace(e), ow, v)));
+    var sf = $('smsfig'); if (sf) sf.innerHTML = scafFigHtml(m); else renderModal();
+    var sb = $('msave'); if (sb) sb.disabled = !modalOk(m);
+  },
   msmsstair: function (v) { var m = S.modal; if (!m || m.type !== 'smats' || m.busy) return; m.kind = v === 'ladder' ? 'ladder' : 'stair'; renderModal(); },   // 樓梯怎麼算：架＋梯／只算梯
   // 在點開的那一張照片上畫記號：畫好＝換成有記號的那一張（剛拍剛選的原地換；雲端上的＝存檔時舊的拿掉、有記號的當新的一張傳上去）
   msmmark: function () {
