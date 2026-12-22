@@ -545,6 +545,35 @@ img[data-cap] { cursor:zoom-in; }
 .awmk .awmkb:disabled { opacity:.85; }
 .awmk span { font-size:12.5px; line-height:17px; color:#7A8794; }
 .awmk span.on { color:#C2185B; }
+/* 追加項目「直接輸入」（12/22a）：格子一樣寬；長×寬×厚三格時「幾處」排到下一排；很窄（特大字）兩格一排 */
+.awm2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.awmrow { border:1px solid #E3EAF0; background:#FAFCFD; border-radius:12px; padding:10px; margin-top:8px; }
+.awmrow input[type=text] { padding:8px; font-size:16px; }
+.awmcells { display:grid; gap:6px; margin-top:6px; align-items:end; grid-template-columns:repeat(var(--n, 1), minmax(0, 1fr)) 76px; }
+.awmcells .k { font-size:12.5px; color:var(--muted); font-weight:bold; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.awmcells .awmres { grid-column:1 / -1; }
+.awmcells.n3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.awmcells.n3 .awmres { grid-column:2 / 4; padding-bottom:4px; }
+.awmres { text-align:right; font-weight:bold; color:#0E8C84; font-size:15px; line-height:20px; overflow-wrap:anywhere; }
+.awmres .bad { color:var(--red); font-weight:normal; font-size:13px; line-height:18px; }
+.awmkeys { display:grid; grid-template-columns:auto repeat(6, minmax(0, 1fr)); gap:6px; align-items:center; margin-top:8px; }
+.awmkeys span { font-size:12.5px; color:var(--muted); font-weight:bold; white-space:nowrap; }
+.awmkeys button { margin:0; padding:0; height:38px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font-size:18px; font-weight:bold; }
+.awmtot { display:flex; align-items:center; gap:8px; background:#E6F4F2; border-radius:12px; padding:10px 14px; margin-top:8px; }
+.awmtot #awmtot { font-size:21px; color:#0E8C84; text-align:right; }
+.awmx { flex:none; width:36px; height:36px; margin:0; padding:0; border:0; background:none; color:var(--muted); font-size:17px; font-weight:bold; }
+input.bad { border-color:var(--red) !important; }
+.awmdet { background:#F4F7F9; border-radius:10px; padding:8px 10px; margin:0 0 8px; font-size:13.5px; line-height:20px; overflow-wrap:anywhere; }
+.awm2 input[type=date] { font-size:16px; padding:10px 8px; }
+/* 追加項目的清單（12/22a 改用 class）：日期｜廠商・施作位置｜數量 單位；窄的時候（大字、特大字）兩邊縮小，中間才不會一行只剩兩三個字 */
+.awr { display:flex; gap:10px; padding:7px 0; border-top:1px solid #EAF0F4; cursor:pointer; }
+.awr.awrh { font-size:12.5px; color:var(--muted); padding:6px 0 2px; border-top:0; cursor:default; }
+.awr .d { flex:none; width:76px; } .awr .m { flex:1; min-width:0; overflow-wrap:anywhere; } .awr .q { flex:none; width:90px; text-align:right; }
+@media (max-width:330px) {
+  .awmcells.n3 { grid-template-columns:repeat(2, minmax(0, 1fr)); } .awmcells.n3 .awmres { grid-column:1 / -1; padding-bottom:0; }
+  .awm2.dv { grid-template-columns:1fr; }   /* 日期那一格太窄，日期會被切掉：日期、廠商各一排 */
+  .awr { gap:8px; } .awr .d { width:46px; } .awr .q { width:auto; max-width:92px; }
+}
 .pbind { display:flex; align-items:center; gap:10px; margin-top:10px; padding:9px 10px; border-radius:10px; background:#F3F6F8; border:1px solid #DCE5EB; }
 .pbind.on { background:#E9F7F6; border-color:#9ED6D2; }
 .pbind .grow { flex:1; min-width:0; }
@@ -996,7 +1025,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/21d';
+var WEB_VERSION = '12/22a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1146,7 +1175,7 @@ var API_GAP_BY = { login: 12000, gauth: 12000, feed: 10000, logs: 10000, pdf: 10
 function apiResend(action, body) {
   if (!API_READ[action]) return false;
   var op = body && body.op != null ? String(body.op) : '';
-  if (action === 'progress') return op === 'sum' || op === 'get' || op === 'added';   // added（第 93 版追加項目）也是只讀
+  if (action === 'progress') return op === 'sum' || op === 'get' || op === 'added' || op === 'awman';   // added（第 93 版追加項目）、awman（第 113 版直接輸入的那幾筆）也是只讀
   if (action === 'cal' || action === 'smat' || action === 'snote' || action === 'task' || action === 'todo') return !!API_READ_OP[op];
   return !op || !!API_READ_OP[op];
 }
@@ -1637,7 +1666,7 @@ function render() {
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
-    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, added: renderAdded, logfiles: renderLogFiles }[S.route] || renderHub)();
+    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, added: renderAdded, addedman: renderAddedMan, logfiles: renderLogFiles }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
   nsApply();   // 外觀（經典／新版、顏色、背景；12/01i）
   $('app').innerHTML = h;
@@ -9579,7 +9608,7 @@ function awRows(logs) { return Object.keys(logs).sort().reduce(function (a, d) {
 function awLine(site) {
   var c = S.aw[site];
   if (!c || !c.rows) return '日誌裡寫「追加」的：廠商、日期、施作位置、數量';
-  if (!c.rows.length) return '日誌裡還沒有寫「追加」的';
+  if (!c.rows.length) return '還沒有追加項目';
   var last = c.rows[c.rows.length - 1].date.split('-');
   return c.rows.length + ' 筆 ・ 最近 ' + Number(last[1]) + '/' + Number(last[2]);
 }
@@ -9591,22 +9620,24 @@ function awLoad(site, fresh) {
   if (!isOwner()) {
     c.busy = c.rows ? '更新中…' : '讀取中…（第一次要算十幾秒）'; c.err = ''; render();
     api('progress', { op: 'added', site: site }).then(function (r) {
-      c.rows = (r.rows || []).map(function (x) { return { date: String(x[0]), vendor: String(x[1] || ''), place: String(x[2] || ''), qty: String(x[3] || ''), unit: String(x[4] || ''), kind: +x[5] || 0, whole: +x[6] === 1 }; })
+      c.log = (r.rows || []).map(function (x) { return { date: String(x[0]), vendor: String(x[1] || ''), place: String(x[2] || ''), qty: String(x[3] || ''), unit: String(x[4] || ''), kind: +x[5] || 0, whole: +x[6] === 1 }; })
         .filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.date); });
+      c.manOff = !r.man; c.man = awmFrom(r.man); c.rows = awmMerge(c.log, c.man);   // 12/22a：直接輸入的那幾筆一起回來（收件服務第 113 版；還沒更新就沒有）
       c.at = Date.now(); c.busy = ''; render();
     }, function (e) { c.busy = ''; var m = errText(e); c.err = /不認得/.test(m) ? '收件服務還沒更新到有追加項目的版本' : '讀不到：' + m; render(); });
     return;
   }
   c.busy = '讀日誌…'; c.err = ''; render();
+  awmLoad(site);   // 12/22a：直接輸入的那幾筆存在收件服務，跟日誌同時讀
   dLogin(function () {
     lpAllLogs(site, function (n, t) { c.busy = '讀日誌 ' + n + '/' + t + '…'; if (S.route === 'added') renderSoft(); }).then(function (logs) {
-      c.rows = awRows(logs); c.at = Date.now(); c.busy = ''; render();
+      c.log = awRows(logs); c.rows = awmMerge(c.log, c.man || []); c.at = Date.now(); c.busy = ''; render();
     }, function (e) { c.busy = ''; c.err = '讀不到：' + dlErrText(e); render(); });
   }, function (msg) { c.busy = ''; c.err = msg || '沒連上 Google 雲端'; render(); });
 }
-function openAdded() { if (!isOwner() && !awServer()) return; S.awOpen = null; S.awDone = ''; S.awPc = ''; go('added'); awLoad(S.site, false); }
+function openAdded() { if (!isOwner() && !awServer()) return; S.awOpen = null; S.awDone = ''; S.awPc = ''; S.awmOpen = ''; go('added'); awLoad(S.site, false); }
 // ---- 篩選（使用者 2026-12-03「然後要有篩選功能」）：種類、廠商、年度（格子一樣大）＋找字；跟 App AddedWork.Filter 一樣 ----
-var AW_KINDS = ['工作內容', '材料／機具', '單據照片'];
+var AW_KINDS = ['工作內容', '材料／機具', '單據照片', '直接輸入'];   // 3＝直接輸入（12/22a）
 S.awF = {};
 function awFilter(site) { return S.awF[site] || (S.awF[site] = { vendor: '', kind: -1, year: 0, text: '' }); }
 function awFActive(f) { return !!(f.vendor || f.kind >= 0 || f.year > 0 || String(f.text || '').trim()); }
@@ -9631,7 +9662,7 @@ function awVendors(L) {
 function awTotals(L) {
   var s = {}, order = [];
   L.forEach(function (r) { var q = String(r.qty || '').trim(); if (!/^-?\d+(\.\d+)?$/.test(q)) return; var u = String(r.unit || '').trim() || '（沒寫單位）'; if (!(u in s)) { s[u] = 0; order.push(u); } s[u] += Number(q); });
-  return order.map(function (u) { return awFmt(Math.round(s[u] * 100) / 100) + ' ' + u; });
+  return order.map(function (u) { return awmFmt(s[u]) + ' ' + u; });
 }
 function awSumText(all, shown, f) {
   var tot = awTotals(shown);
@@ -9647,16 +9678,23 @@ function awListHtml(shown, f) {
     h += '<div class="card"><div class="row" data-act="awtog" data-v="' + y + '" style="cursor:pointer"><b style="font-size:19px">' + y + ' 年</b><span class="sub grow">　' + by[y].length + ' 筆</span>' +
       '<span class="sub" style="font-size:18px;padding:0 4px">' + (open ? '▴' : '▾') + '</span></div>';
     if (open) {
-      h += '<div style="display:flex;gap:10px;font-size:12.5px;color:var(--muted);padding:6px 0 2px"><span style="flex:none;width:76px">日期</span><span style="flex:1">廠商・施作位置</span><span style="flex:none;width:90px;text-align:right">數量 單位</span></div>';
+      h += '<div class="awr awrh"><span class="d">日期</span><span class="m">廠商・施作位置</span><span class="q">數量 單位</span></div>';
       by[y].forEach(function (r) {
-        var p = r.date.split('-');
-        h += '<div data-act="awday" data-v="' + r.date + '" style="display:flex;gap:10px;padding:7px 0;border-top:1px solid #EAF0F4;cursor:pointer">' +
-          '<div style="flex:none;width:76px"><b style="font-size:15px">' + Number(p[1]) + '/' + Number(p[2]) + '</b><div class="sub" style="font-size:12.5px">（' + esc(weekday(r.date).replace('週', '')) + '）</div></div>' +
-          '<div style="flex:1;min-width:0"><b style="font-size:15px' + (r.vendor ? '' : ';color:var(--muted)') + '">' + esc(r.vendor || '（沒寫廠商）') + '</b>' +
+        var p = r.date.split('-'), m = r.man, mid;
+        if (m) {   // 直接輸入（12/22a）：粗體＝廠商（沒寫就用項目）；粉紅＝（項目・）位置：形狀；點一下＝開發者改、老闆主任看怎麼算的
+          var byItem = !r.vendor && !!String(m.item || '').trim(), sub = byItem ? awmPlace({ item: '', place: m.place, unit: m.unit, rows: m.rows }) : r.place;
+          mid = '<b style="font-size:15px">' + esc(byItem ? String(m.item).trim() : (r.vendor || '直接輸入')) + '</b>' +
+            (sub ? '<div style="color:#C2185B;font-size:14px;line-height:19px">' + esc(sub) + '</div>' : '') +
+            '<div class="sub" style="font-size:12px">直接輸入</div>';
+        } else mid = '<b style="font-size:15px' + (r.vendor ? '' : ';color:var(--muted)') + '">' + esc(r.vendor || '（沒寫廠商）') + '</b>' +
           (r.place ? '<div style="color:#C2185B;font-size:14px;line-height:19px">' + esc(r.place) + '</div>' : '') +
-          (r.kind ? '<div class="sub" style="font-size:12px">' + (r.kind === 1 ? '材料／機具' : '單據照片') + '</div>' : '') + '</div>' +
-          '<div style="flex:none;width:90px;text-align:right"><b style="font-size:15px' + (r.qty ? '' : ';color:var(--muted)') + '">' + esc(r.qty ? (r.qty + ' ' + r.unit).trim() : '—') + '</b>' +
+          (r.kind ? '<div class="sub" style="font-size:12px">' + esc(AW_KINDS[r.kind] || '') + '</div>' : '');
+        h += '<div class="awr" data-act="' + (m ? 'awmopen' : 'awday') + '" data-v="' + esc(m ? m.id : r.date) + '">' +
+          '<div class="d"><b style="font-size:15px">' + Number(p[1]) + '/' + Number(p[2]) + '</b><div class="sub" style="font-size:12.5px">（' + esc(weekday(r.date).replace('週', '')) + '）</div></div>' +
+          '<div class="m">' + mid + '</div>' +
+          '<div class="q"><b style="font-size:15px' + (r.qty ? '' : ';color:var(--muted)') + '">' + esc(r.qty ? (r.qty + ' ' + r.unit).trim() : '—') + '</b>' +
           (r.whole ? '<div class="sub" style="font-size:11.5px">整個大項</div>' : '') + '</div></div>';
+        if (m && S.awmOpen === m.id && !awmCanEdit()) h += awmDetailHtml(m);
       });
     } else h += '<div class="sub" style="font-size:13px">按 ▾ 打開</div>';
     h += '</div>';
@@ -9666,18 +9704,22 @@ function awListHtml(shown, f) {
 function renderAdded() {
   var site = S.site, c = S.aw[site] || {}, L = c.rows, f = awFilter(site);
   var h = topBar('➕ 追加項目', 'site', c.busy ? '讀取中…' : '⟳ 更新', 'awreload') + '<div class="wrap">' +
-    '<div class="label">' + esc(site) + ' ・ 施工日誌裡寫「追加」的工作內容、材料／機具、單據；舊的在前、新的在後。點一筆看那一天的日誌</div>';
+    '<div class="label">' + esc(site) + ' ・ 施工日誌裡寫「追加」的工作內容、材料／機具、單據，加上直接輸入的；舊的在前、新的在後。點一筆看那一天的日誌' + (c.man && c.man.length ? '；直接輸入的點一下' + (awmCanEdit() ? '可以改' : '看怎麼算的') : '') + '</div>';
   if (c.err) h += '<div class="err">' + esc(c.err) + '</div>';
+  if (c.manErr) h += '<div class="sub" style="margin:0 4px 8px;color:var(--red)">' + esc(c.manErr) + '</div>';
   if (!L) return h + (c.err && !c.busy ? '' : '<div class="card sub">' + esc(c.busy || '讀取中…') + '</div>') + '</div>';
-  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地的日誌還沒有寫「追加」的。<br>工作內容、單據的施作位置寫「追加」（例：綁汙水池(追加)），材料／機具那一筆按「＋ 追加」，這裡就會列出來。</div></div>';
+  // ＋ 直接輸入（12/22a；使用者 2026-12-22「也可以在這裡輸入 像是模板工數 混凝土數量…包含其他單位的數量也要有」）：只有開發者有這一顆
+  if (awmCanEdit()) h += '<div class="card"><button class="big" style="background:#C2185B;margin:0 0 6px" data-act="awmnew">＋ 直接輸入一筆追加</button>' +
+    '<div class="sub" style="font-size:12.5px;line-height:17px">模板工數、混凝土數量…不在日誌裡的在這裡加：單位自己選，每一格可以打算式，程式自己加總</div></div>';
+  if (!L.length) return h + '<div class="card sub" style="font-size:15px;line-height:21px">這個工地還沒有追加項目。<br>工作內容、單據的施作位置寫「追加」（例：綁汙水池(追加)），材料／機具那一筆按「＋ 追加」，這裡就會列出來。</div></div>';
   if (c.busy) h += '<div class="sub" style="margin:0 4px 8px">' + esc(c.busy) + '</div>';
   var shown = awApply(L, f), vs = awVendors(L);
   var ys = uniq(L.map(function (r) { return String(Number(r.date.slice(0, 4)) - 1911); })).map(Number).sort(function (a, b) { return b - a; });
   h += '<div class="card"><div class="row"><b class="grow" style="font-size:16px">篩選</b>' + (awFActive(f) ? '<button class="link" style="color:#C2185B;font-weight:bold;margin:0" data-act="awfclear">清除篩選</button>' : '') + '</div>';
-  h += '<div class="label" style="margin-top:6px">種類</div><div class="chips" style="--cols:4">' + chip('awfk', '-1', '全部', f.kind < 0, true) +
+  h += '<div class="label" style="margin-top:6px">種類</div><div class="chips">' + chip('awfk', '-1', '全部', f.kind < 0, true) +
     AW_KINDS.map(function (n, k) { return chip('awfk', String(k), n, f.kind === k, true); }).join('') + '</div>';
   // 12/15g：哪一種還沒有、材料／機具怎麼標
-  var awNone = AW_KINDS.filter(function (n, k) { return !L.some(function (r) { return r.kind === k; }); });
+  var awNone = AW_KINDS.slice(0, 3).filter(function (n, k) { return !L.some(function (r) { return r.kind === k; }); });   // 直接輸入不提醒（那是開發者自己加的）
   if (awNone.length) h += '<div class="sub" style="font-size:12px;line-height:17px;margin-top:4px">還沒有：' + awNone.join('、') + '。' +
     (awNone.indexOf(AW_KINDS[1]) >= 0 ? '材料／機具：那一天日誌「材料/機具」那一筆按「＋ 追加」，或那一列寫（追加）。' : '') + '</div>';
   if (vs.length > 1 || f.vendor) h += '<div class="label" style="margin-top:8px">廠商</div><div class="chips">' + chip('awfv', '', '全部', !f.vendor, true) +
@@ -9718,10 +9760,253 @@ ACT.awday = function (v) {
   if (isOwner()) { dlOpen(v); if (S.dl) S.dl.from = 'added'; render(); return; }
   S.logFrom = 'added'; S.log = logCached(S.site, v); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(v);
 };
+// ---- 追加項目「直接輸入」（12/22a；收件服務第 113 版；使用者 2026-12-22「追加項目這裡我想要除了會收日誌內的追加外，也可以在這裡輸入 像是模板工數 混凝土數量
+// （這裡可以讓開發者輸入位置 形狀，比如管道間的頂版長寬厚 及管道間的牆的長寬厚，其中長寬厚都可以在格子內輸入計算式 程式會自行累加」「包含其他單位的數量也要有,因為追加的工項很多種」）----
+// 跟 App AddedManual.kt、收件服務 awmClean_ 同一套算法：單位決定一列幾格（m³ 長×寬×厚、m² 長×寬、m 長、其他一格數量）；
+// 一列＝每格相乘 × 幾處、四捨五入到小數 3 位，全部列加起來（乘的順序要一樣：1 → ×第 1 格 → ×第 2 格 → ×第 3 格 → ×幾處）。
+// 一筆：{id, date, vendor, item, place, unit, qty（收件服務算好的合計）, cm, rows:[[形狀, 格1, 格2, 格3, 幾處]…], note}；新增、改、刪只有開發者，老闆、主任只能看。
+var AWM_UNITS = ['工', 'm³', 'm²', 'm', 'KG', '噸', '式'], AWM_ITEMS = ['混凝土', '模板', '鋼筋', '泥作', '水電'];
+var AWM_ITEM_UNIT = { '混凝土': 'm³', '模板': '工', '鋼筋': 'KG', '泥作': 'm²', '水電': '式' };
+function awmUnit(u) {
+  var s = String(u == null ? '' : u).replace(/\s+/g, '').slice(0, 8), k = s.toLowerCase();
+  if (k === 'm3' || k === 'm³' || k === '㎥' || k === 'm^3') return 'm³';
+  if (k === 'm2' || k === 'm²' || k === '㎡' || k === 'm^2') return 'm²';
+  if (k === 'm' || k === 'ｍ') return 'm';
+  return s;
+}
+function awmDims(unit) { return unit === 'm³' ? 3 : unit === 'm²' ? 2 : unit === 'm' ? 1 : 0; }
+function awmLabels(unit) { var d = awmDims(unit); return d === 3 ? ['長', '寬', '厚'] : d === 2 ? ['長', '寬'] : d === 1 ? ['長'] : ['數量']; }
+function awmClean(s) { return String(s == null ? '' : s).replace(/[\s　]+/g, ''); }
+/** 格子裡的算式：＋－×÷（全形、半形）、括號、小數；看不懂＝null */
+function awmEval(raw) { var v = lpEval(awmClean(raw).replace(/÷/g, '/').replace(/[−–]/g, '-')); return v == null || !isFinite(v) ? null : v; }
+/** 整數不寫小數點，其他最多 3 位 */
+function awmFmt(v) { var r = Math.round(v * 1000) / 1000; return String(r === 0 ? 0 : r); }
+function awmBlank(l, unit) { return !String(l[0] || '').trim() && awmLabels(unit).every(function (_, k) { return !awmClean(l[k + 1]); }); }
+/** 這一列算出來多少；還沒填完、看不懂、太大＝null */
+function awmValue(l, unit, cm) {
+  var useCm = cm && awmDims(unit) > 0, n = awmLabels(unit).length, v = 1;
+  for (var k = 0; k < n; k++) { var x = awmEval(l[k + 1]); if (x == null) return null; v = v * (useCm ? x / 100 : x); }
+  var m = 1; if (awmClean(l[4])) { m = awmEval(l[4]); if (m == null) return null; }
+  var r = Math.round(v * m * 1000) / 1000;
+  return isFinite(r) && Math.abs(r) < 1e9 ? r : null;
+}
+/** 這一列哪裡不對（跟收件服務同一句話）；沒問題＝'' */
+function awmError(l, i, unit, cm) {
+  var name = String(l[0] || '').trim(), label = '第 ' + (i + 1) + ' 列' + (name ? '（' + name + '）' : ''), ls = awmLabels(unit);
+  for (var k = 0; k < ls.length; k++) { var c = awmClean(l[k + 1]); if (!c) return label + '的「' + ls[k] + '」還沒填'; if (awmEval(c) == null) return label + '的「' + ls[k] + '」看不懂：' + c; }
+  if (awmClean(l[4]) && awmEval(l[4]) == null) return label + '的「幾處」看不懂：' + awmClean(l[4]);
+  return awmValue(l, unit, cm) == null ? label + '的數量太大' : '';
+}
+function awmFilled(e) { return (e.rows || []).filter(function (l) { return !awmBlank(l, e.unit); }); }
+function awmTotal(e) { var t = 0, L = awmFilled(e); for (var i = 0; i < L.length; i++) { var v = awmValue(L[i], e.unit, e.cm); if (v == null) return null; t += v; } return Math.round(t * 1000) / 1000; }
+function awmCheck(e) {
+  if (!String(e.item || '').trim() && !String(e.place || '').trim()) return '項目、位置至少填一個';
+  if (!awmUnit(e.unit)) return '要選單位';
+  if (!awmFilled(e).length) return '至少要填一列';
+  for (var i = 0; i < e.rows.length; i++) if (!awmBlank(e.rows[i], e.unit)) { var m = awmError(e.rows[i], i, e.unit, e.cm); if (m) return m; }
+  return '';
+}
+/** 他打的算式：「長 1.2+0.8 × 寬 1.5 × 厚 0.15 × 1 處」；公分後面寫（公分）；一格數量的只寫算式 */
+function awmFormula(l, unit, cm) {
+  var ls = awmLabels(unit), d = awmDims(unit);
+  return ls.map(function (n, k) { return (d > 0 ? n + ' ' : '') + awmClean(l[k + 1]); }).join(' × ') + (cm && d > 0 ? '（公分）' : '') + (awmClean(l[4]) ? ' × ' + awmClean(l[4]) + ' 處' : '');
+}
+/** 怎麼算的：「2 × 1.5 × 0.15 × 1 ＝ 0.45 m³」；只有一格「2*1+1*0.5 ＝ 2.5 工」、打的就是一個數字「＝ 3 工」；還算不出來＝'' */
+function awmSteps(l, unit, cm) {
+  var v = awmValue(l, unit, cm); if (v == null) return '';
+  var d = awmDims(unit), cells = awmLabels(unit).map(function (_, k) { return awmFmt(awmEval(l[k + 1])); }), n = awmClean(l[4]) ? awmEval(l[4]) : null;
+  var left = cells.join(' × ') + (cm && d > 0 ? '（公分）' : '') + (n != null ? ' × ' + awmFmt(n) : '');
+  var single = cells.length === 1 && n == null && !(cm && d > 0), plain = single && /^-?(\d+\.?\d*|\.\d+)$/.test(awmClean(l[1]));
+  return (plain ? '' : (single ? awmClean(l[1]) : left) + ' ') + '＝ ' + awmFmt(v) + ' ' + unit;
+}
+function awmLineText(l, unit, cm) { var v = awmValue(l, unit, cm); return awmFormula(l, unit, cm) + ' ＝ ' + (v == null ? '？' : awmFmt(v)) + ' ' + unit; }
+/** 清單上粉紅色的字：「混凝土・管道間：頂版、牆」；noRows＝不要後面的形狀 */
+function awmPlace(e, noRows) {
+  var head = [String(e.item || '').trim(), String(e.place || '').trim()].filter(Boolean).join('・');
+  var names = noRows ? [] : uniq(awmFilled(e).map(function (l) { return String(l[0] || '').trim(); }).filter(Boolean));
+  return head + (names.length ? (head ? '：' : '') + names.join('、') : '');
+}
+function awmQty(e) { var q = String(e.qty || '').trim(); if (q) return q; var t = awmTotal(e); return t == null ? '' : awmFmt(t); }
+/** 排進追加項目清單的那一列（kind 3＝直接輸入） */
+function awmRow(e) { return { date: e.date, vendor: String(e.vendor || '').trim(), place: awmPlace(e), qty: awmQty(e), unit: String(e.unit || '').trim(), kind: 3, whole: false, man: e }; }
+function awmFrom(a) {
+  return (a || []).filter(function (o) { return o && /^\d{4}-\d{2}-\d{2}$/.test(String(o.date)); }).map(function (o) {
+    return { id: String(o.id || ''), date: String(o.date), vendor: String(o.vendor || ''), item: String(o.item || ''), place: String(o.place || ''), unit: String(o.unit || ''), qty: String(o.qty || ''), cm: o.du === 'cm',
+      rows: (o.rows || []).map(function (r) { return [0, 1, 2, 3, 4].map(function (k) { return String(r && r[k] != null ? r[k] : ''); }); }), note: String(o.note || '') };
+  });
+}
+/** 日誌來的＋直接輸入的排成一張清單（照日期；同一天日誌的在前） */
+function awmMerge(log, man) {
+  return (log || []).concat((man || []).map(awmRow)).map(function (r, i) { return [r, i]; })
+    .sort(function (a, b) { return a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : a[1] - b[1]; }).map(function (x) { return x[0]; });
+}
+function awmSet(site, man) { var c = S.aw[site] = S.aw[site] || {}; c.man = awmFrom(man); if (c.log) c.rows = awmMerge(c.log, c.man); }
+/** 開發者（Google 登入、自己讀雲端的日誌）：直接輸入的那幾筆另外跟收件服務拿 */
+function awmLoad(site) {
+  var c = S.aw[site] = S.aw[site] || {};
+  api('progress', { op: 'awman', site: site }).then(function (r) { c.manErr = ''; c.manOff = false; awmSet(site, r.man); if (S.route === 'added') renderSoft(); },
+    function (e) { var m = errText(e); if (/不認得/.test(m)) c.manOff = true; else c.manErr = '直接輸入的那幾筆讀不到（' + m + '）'; if (S.route === 'added') renderSoft(); });
+}
+/** 可以新增、改、刪：只有開發者（跟匯出同一個條件）；收件服務還沒到第 113 版就沒有 */
+function awmCanEdit() { var c = S.aw[S.site] || {}; return awCanExport() && !c.manOff; }
+/** 老闆、主任點一筆：下面打開怎麼算的 */
+function awmDetailHtml(e) {
+  return '<div class="awmdet">' + awmFilled(e).map(function (l) {
+    return '<div><b>' + esc(String(l[0] || '').trim() || '（沒寫）') + '</b>：' + esc(awmFormula(l, e.unit, e.cm)) + '<br><span style="color:#0E8C84;font-weight:bold">' + esc(awmSteps(l, e.unit, e.cm)) + '</span></div>';
+  }).join('') + '<div style="margin-top:4px"><b>合計 ' + esc((awmQty(e) + ' ' + e.unit).trim()) + '</b></div>' + (String(e.note || '').trim() ? '<div class="sub">備註：' + esc(e.note) + '</div>' : '') + '</div>';
+}
+/** 匯出 Excel 第二張「怎麼算的」的列：日期｜廠商｜項目｜位置｜形狀／內容｜算式｜數量｜單位；每一筆最後一列小計 */
+function awmDetailRows(rows) {
+  var out = [];
+  rows.forEach(function (r) {
+    var m = r.man; if (!m) return; var d = awCells(r)[0], u = String(m.unit || '').trim(), note = String(m.note || '').trim();
+    awmFilled(m).forEach(function (l) { var v = awmValue(l, m.unit, m.cm); out.push([d, String(m.vendor || '').trim(), String(m.item || '').trim(), String(m.place || '').trim(), String(l[0] || '').trim(), awmFormula(l, m.unit, m.cm), v == null ? '' : awmFmt(v), u]); });
+    out.push(['', '', '', '', '小計', note ? '備註：' + note : '', awmQty(m), u]);
+  });
+  return out;
+}
+
+// ---- 輸入的那一頁（route addedman）----
+S.awm = null; S.awmOpen = '';
+function awmOpenEdit(e) {
+  var d = { id: e.id || '', date: e.date, vendor: e.vendor || '', item: e.item || '', place: e.place || '', unit: awmUnit(e.unit), cm: !!e.cm, qty: '',
+    rows: (e.rows && e.rows.length ? e.rows : [['', '', '', '', '']]).map(function (r) { return r.slice(0, 5); }), note: e.note || '' };
+  S.awm = { site: S.site, e: d, old: e.id ? e : null, custom: !!d.unit && AWM_UNITS.indexOf(d.unit) < 0, tried: false, busy: '', err: '' };
+  go('addedman');
+}
+function awmTotText(e) { var t = awmTotal(e); return t != null && awmFilled(e).length ? awmFmt(t) + ' ' + e.unit : '還沒填完'; }
+function awmSaveText(e) { var t = awmTotal(e); return t != null && awmFilled(e).length && e.unit ? '儲存（合計 ' + awmFmt(t) + ' ' + e.unit + '）' : '儲存'; }
+function awmResHtml(l, i, e, tried) {
+  var dash = '<span style="color:var(--line);font-weight:normal">＝ ─</span>';
+  if (awmBlank(l, e.unit)) return dash;
+  var s = awmSteps(l, e.unit, e.cm); if (s) return esc(s);
+  var er = awmError(l, i, e.unit, e.cm);
+  return er && (tried || /看不懂|太大/.test(er)) ? '<span class="bad">' + esc(er) + '</span>' : dash;
+}
+function awmCellBad(l, k, e, tried) { var c = awmClean(l[k]); if (k === 4) return !!c && awmEval(c) == null; return c ? awmEval(c) == null : !!tried && !awmBlank(l, e.unit); }
+function renderAddedMan() {
+  var m = S.awm; if (!m) return renderAdded();
+  var e = m.e, unit = e.unit, d = awmDims(unit), ls = awmLabels(unit), bad = m.tried ? awmCheck(e) : '', noHead = m.tried && !e.item.trim() && !e.place.trim();
+  var h = topBar(e.id ? '改這一筆追加' : '＋ 直接輸入追加', 'added') + '<div class="wrap">' +
+    '<div class="label">' + esc(m.site) + ' ・ 不在日誌裡的追加（模板工數、混凝土數量…）在這裡加；存了會排進追加項目的清單、合計、匯出</div>';
+  if (m.err) h += '<div class="err">' + esc(m.err) + '</div>';
+  h += '<div class="card"><div class="awm2 dv"><div><div class="label">日期</div><input type="date" data-awm="date" value="' + esc(e.date) + '"></div>' +
+    '<div><div class="label">廠商（可以不填）</div><input type="text" data-awm="vendor" maxlength="20" placeholder="例：示範預拌" value="' + esc(e.vendor) + '"></div></div>';
+  var vs = awVendors((S.aw[m.site] || {}).log || []).slice(0, 6);
+  if (vs.length) h += '<div class="chips" style="margin-top:6px">' + vs.map(function (v) { return chip('awmvendor', v[0], v[0], e.vendor === v[0], true); }).join('') + '</div>';
+  h += '<div class="awm2" style="margin-top:10px"><div><div class="label">項目</div><input type="text"' + (noHead ? ' class="bad"' : '') + ' data-awm="item" maxlength="20" placeholder="例：混凝土" value="' + esc(e.item) + '"></div>' +
+    '<div><div class="label">位置</div><input type="text"' + (noHead ? ' class="bad"' : '') + ' data-awm="place" maxlength="40" placeholder="例：管道間" value="' + esc(e.place) + '"></div></div>';
+  var items = uniq(AWM_ITEMS.concat(((S.aw[m.site] || {}).man || []).map(function (x) { return String(x.item || '').trim(); }).filter(Boolean))).slice(0, 10);
+  h += '<div class="chips awk" style="margin-top:6px">' + items.map(function (n) { return chip('awmitem', n, n, e.item === n, true); }).join('') + '</div></div>';
+  h += '<div class="card"><div class="label">單位（沒有的按「自己打」）</div><div class="chips" style="--cols:4">' + AWM_UNITS.map(function (u) { return chip('awmunit', u, u, !m.custom && unit === u); }).join('') +
+    chip('awmunit', '*', '自己打', m.custom) + '</div>';
+  if (m.custom) h += '<input type="text"' + (m.tried && !unit ? ' class="bad"' : '') + ' data-awm="unit" maxlength="8" placeholder="單位，例：車、台、支、坪" style="margin-top:6px" value="' + esc(unit) + '">';
+  else if (m.tried && !unit) h += '<div style="color:var(--red);font-size:13px;margin-top:4px">要選單位</div>';
+  if (d > 0) h += '<div class="label" style="margin-top:10px">尺寸打的是</div><div class="chips" style="--cols:2">' + chip('awmcm', '0', '公尺', !e.cm) + chip('awmcm', '1', '公分', e.cm) + '</div>';
+  h += '</div>';
+  if (!unit) h += '<div class="card sub" style="font-size:14.5px;line-height:21px">先選單位，下面才會出現要填的格子。<br>m³＝長×寬×厚、m²＝長×寬、m＝長；工、KG、式…＝一格數量。</div>';
+  else {
+    h += '<div class="card"><div class="sub">' + (d > 0 ? '每一格都可以打算式（例：1.2+0.8、(2+1.5)*2）；每一列算完全部加起來' : '數量可以打算式（例：2*1+1*0.5）；每一列算完全部加起來') + '</div>';
+    e.rows.forEach(function (l, i) {
+      h += '<div class="awmrow"><div class="row"><b style="flex:none;font-size:14px">' + (d > 0 ? '形狀' : '內容') + '</b><input type="text" class="grow" data-awm="c" data-i="' + i + '" data-k="0" maxlength="20" placeholder="' +
+        (d > 0 ? '例：頂版、牆' : '例：組模') + '" value="' + esc(l[0]) + '">' + (e.rows.length > 1 ? '<button class="awmx" data-act="awmdel" data-v="' + i + '">✕</button>' : '') + '</div>' +
+        '<div class="awmcells n' + ls.length + '" style="--n:' + ls.length + '">' + ls.map(function (n, k) {
+          return '<div><div class="k">' + (k === 1 && d >= 2 ? '寬（高）' : n) + '</div><input type="text" inputmode="decimal" autocapitalize="off" autocomplete="off"' + (awmCellBad(l, k + 1, e, m.tried) ? ' class="bad"' : '') +
+            ' data-awm="c" data-i="' + i + '" data-k="' + (k + 1) + '" maxlength="40" value="' + esc(l[k + 1]) + '"></div>';
+        }).join('') + '<div class="cnt"><div class="k">幾處</div><input type="text" inputmode="decimal" autocomplete="off"' + (awmCellBad(l, 4, e, m.tried) ? ' class="bad"' : '') + ' data-awm="c" data-i="' + i + '" data-k="4" maxlength="20" placeholder="1" value="' + esc(l[4]) + '"></div>' +
+        '<div class="awmres" id="awmr' + i + '">' + awmResHtml(l, i, e, m.tried) + '</div></div>' +
+        '<div class="awmkeys" id="awmk' + i + '"' + (m.fi === i ? '' : ' style="display:none"') + '><span>算式鍵</span>' +
+        AWM_KEYS.map(function (c) { return '<button data-act="awmkey" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div></div>';
+    });
+    if (e.rows.length < 40) h += '<button class="ghost" style="margin:8px 0 0;border-color:#C2185B;color:#C2185B" data-act="awmadd">' + (d > 0 ? '＋ 再加一列（別的形狀）' : '＋ 再加一列') + '</button>';
+    h += '<div class="awmtot"><div class="grow"><b style="font-size:15px">合計</b><div class="sub" style="font-size:11.5px">程式自己加起來</div></div><b id="awmtot">' + esc(awmTotText(e)) + '</b></div></div>';
+  }
+  h += '<div class="card"><div class="label">備註（可以不填）</div><input type="text" data-awm="note" maxlength="100" placeholder="例：業主 12/18 現場指示" value="' + esc(e.note) + '"></div>';
+  if (bad) h += '<div class="err" id="awmbad">' + esc(bad) + '</div>';
+  h += '<button class="big" id="awmsave" data-act="awmsave"' + (m.busy ? ' disabled' : '') + '>' + esc(m.busy || awmSaveText(e)) + '</button>';
+  if (e.id && !m.busy) h += '<button class="link red" style="display:block;margin:0 auto 10px" data-act="awmask">刪除這一筆</button>';
+  return h + '</div>';
+}
+/** 打字時只換這一列算出來多少、合計、儲存鈕上的字（整頁重畫輸入框會跳掉） */
+function awmPatch(i) {
+  var m = S.awm; if (!m) return; var e = m.e, el = $('awmr' + i);
+  if (el && e.rows[i]) el.innerHTML = awmResHtml(e.rows[i], i, e, m.tried);
+  var t = $('awmtot'); if (t) t.textContent = awmTotText(e);
+  var sv = $('awmsave'); if (sv && !m.busy) sv.textContent = awmSaveText(e);
+}
+function awmInput(ev) {
+  var t = ev.target, k = t && t.getAttribute && t.getAttribute('data-awm');
+  if (!k || S.route !== 'addedman' || !S.awm) return;
+  if (ev.type === 'input' && ev.isComposing) return;   // 注音還在選字：等選完（compositionend）再算，重畫才不會把選字打斷
+  var m = S.awm, e = m.e;
+  if (k === 'c') {
+    var i = +t.getAttribute('data-i'), kk = +t.getAttribute('data-k'), l = e.rows[i]; if (!l) return;
+    l[kk] = t.value;
+    if (kk > 0) { if (awmCellBad(l, kk, e, m.tried)) t.classList.add('bad'); else t.classList.remove('bad'); }
+    awmPatch(i);
+  } else if (k === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) e.date = t.value; }
+  else if (k === 'unit') {
+    var before = awmDims(e.unit), had = !!e.unit; e.unit = awmUnit(t.value);
+    if (awmDims(e.unit) !== before || had !== !!e.unit) {   // 格子的數目變了：重畫，游標放回這一格
+      render(); var u = document.querySelector('[data-awm="unit"]');
+      if (u) { u.focus(); try { u.setSelectionRange(u.value.length, u.value.length); } catch (x) { } }
+    } else for (var j = 0; j < e.rows.length; j++) awmPatch(j);
+  } else e[k] = t.value;
+}
+document.addEventListener('input', awmInput);
+document.addEventListener('compositionend', awmInput);
+// 算式鍵（手機的數字鍵盤沒有 ＋ × 括號）：點到哪一列的格子，那一列下面出現一排；按了插在游標那裡，鍵盤不收起來
+var AWM_KEYS = ['+', '-', '×', '÷', '(', ')'];
+document.addEventListener('focusin', function (ev) {
+  var t = ev.target; if (!t || !t.getAttribute || t.getAttribute('data-awm') !== 'c' || S.route !== 'addedman' || !S.awm) return;
+  var i = +t.getAttribute('data-i'), k = +t.getAttribute('data-k'), m = S.awm;
+  m.fi = k > 0 ? i : null; m.fk = k;
+  var bars = document.querySelectorAll('.awmkeys');
+  for (var j = 0; j < bars.length; j++) bars[j].style.display = k > 0 && bars[j].id === 'awmk' + i ? '' : 'none';
+});
+document.addEventListener('mousedown', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('.awmkeys')) ev.preventDefault(); });   // 按算式鍵時游標留在格子裡
+ACT.awmkey = function (v) {
+  var m = S.awm; if (!m || m.fi == null) return;
+  var el = document.querySelector('[data-awm="c"][data-i="' + m.fi + '"][data-k="' + m.fk + '"]'); if (!el) return;
+  var t = el.value, a = el.selectionStart, b = el.selectionEnd; if (a == null || b == null) { a = b = t.length; }
+  if (t.length - (b - a) + v.length > 40) return;
+  el.value = t.slice(0, a) + v + t.slice(b);
+  el.focus(); try { el.setSelectionRange(a + v.length, a + v.length); } catch (x) { }
+  awmInput({ target: el, type: 'key' });
+};
+ACT.awmnew = function () { if (awmCanEdit()) awmOpenEdit({ date: todayYmd(), rows: [] }); };
+ACT.awmopen = function (v) {
+  var c = S.aw[S.site] || {}, e = (c.man || []).filter(function (x) { return x.id === v; })[0]; if (!e) return;
+  if (awmCanEdit()) awmOpenEdit(e); else { S.awmOpen = S.awmOpen === v ? '' : v; render(); }
+};
+ACT.awmvendor = function (v) { var m = S.awm; if (!m) return; m.e.vendor = m.e.vendor === v ? '' : v; render(); };
+ACT.awmitem = function (v) { var m = S.awm; if (!m) return; m.e.item = v; if (!m.e.unit && !m.custom && AWM_ITEM_UNIT[v]) m.e.unit = AWM_ITEM_UNIT[v]; render(); };
+ACT.awmunit = function (v) { var m = S.awm; if (!m) return; if (v === '*') { if (!m.custom) { m.custom = true; m.e.unit = ''; } } else { m.custom = false; m.e.unit = v; } render(); };
+ACT.awmcm = function (v) { var m = S.awm; if (!m) return; m.e.cm = v === '1'; render(); };
+ACT.awmadd = function () { var m = S.awm; if (!m) return; if (m.e.rows.length < 40) m.e.rows.push(['', '', '', '', '']); render(); };
+ACT.awmdel = function (v) { var m = S.awm; if (!m) return; m.fi = null; m.e.rows.splice(+v, 1); if (!m.e.rows.length) m.e.rows.push(['', '', '', '', '']); render(); };
+function awmDone(site, r) { awmSet(site, r.man); S.awm = null; S.awDone = ''; go('added'); }
+ACT.awmsave = function () {
+  var m = S.awm; if (!m || m.busy) return; var e = m.e, bad = awmCheck(e);
+  if (bad) { m.tried = true; render(); var el = $('awmbad'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return; }
+  var k = awmLabels(e.unit).length, site = m.site;
+  var body = { op: 'awput', site: site, id: e.id, date: e.date, vendor: e.vendor.trim(), item: e.item.trim(), place: e.place.trim(), unit: awmUnit(e.unit), du: e.cm && awmDims(e.unit) > 0 ? 'cm' : 'm',
+    rows: awmFilled(e).map(function (l) { return [String(l[0] || '').trim(), awmClean(l[1]), k > 1 ? awmClean(l[2]) : '', k > 2 ? awmClean(l[3]) : '', awmClean(l[4])]; }), note: e.note.trim() };
+  m.busy = '儲存中…'; m.err = ''; render();
+  api('progress', body).then(function (r) { awmDone(site, r); },
+    function (er) { m.busy = ''; var t = errText(er); m.err = '沒有存成：' + (/不認得/.test(t) ? '收件服務還沒更新' : t); render(); });
+};
+ACT.awmask = function () {
+  var m = S.awm; if (!m || m.busy || !m.e.id) return; var o = m.old || m.e;
+  if (!confirm('刪除這一筆追加？\n' + (awmPlace(o) || '直接輸入') + '　' + (awmQty(o) + ' ' + o.unit).trim() + '\n刪掉以後清單、合計、匯出都不會再有這一筆。')) return;
+  var site = m.site; m.busy = '刪除中…'; m.err = ''; render();
+  api('progress', { op: 'awdel', site: site, id: m.e.id }).then(function (r) { awmDone(site, r); },
+    function (er) { m.busy = ''; m.err = '沒有刪掉：' + errText(er); render(); });
+};
 // ---- 匯出 Excel／PDF（跟 App AddedXlsx／AddedPdf 一樣的欄位）----
 function awCells(r) {
   var p = r.date.split('-');
-  return [(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(r.date).replace('週', '') + '）', r.vendor, r.place, r.qty, String(r.unit || '').trim(), AW_KINDS[r.kind] || '', r.whole ? '整個大項' : ''];
+  return [(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(r.date).replace('週', '') + '）', r.vendor, r.place, r.qty, String(r.unit || '').trim(), AW_KINDS[r.kind] || '', r.whole ? '整個大項' : r.man ? String(r.man.note || '').trim() : ''];
 }
 function awInfo(f, n) { var d = new Date(); return '篩選：' + awFDesc(f) + '　共 ' + n + ' 筆　匯出 ' + rocDate(todayYmd()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function awFileName(site, ext) { return ('追加項目_' + site + '_' + rocDate(todayYmd()) + '.' + ext).replace(/[\\\/:*?"<>|]/g, '_'); }
@@ -9775,7 +10060,7 @@ function awXlsx(site, rows, info) {
   table.forEach(function (c) {
     r++;
     row(r, 0, function () {
-      c.forEach(function (v, i) { if (i === 3 && isNum(v)) cell(col(i) + r, awFmt(Number(v)), 6, true); else cell(col(i) + r, v, i === 3 ? 6 : 3); });
+      c.forEach(function (v, i) { if (i === 3 && isNum(v)) cell(col(i) + r, awmFmt(Number(v)), 6, true); else cell(col(i) + r, v, i === 3 ? 6 : 3); });   // 直接輸入的有小數 3 位
       fcell('H' + r, 'SUBTOTAL(103,A' + r + ')', '1', 0, true);   // 看得到＝1（藏起來的欄）
     });
   });
@@ -9814,14 +10099,39 @@ function awXlsx(site, rows, info) {
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">' + xf(0, 0, 0) + xf(1, 2, 1, 'horizontal="center" vertical="center" wrapText="1"') + xf(2, 0, 0) +
     xf(0, 0, 1, 'vertical="center" wrapText="1"') + xf(1, 3, 1, 'vertical="center" wrapText="1"') + xf(3, 0, 0) + xf(0, 0, 1, 'horizontal="right" vertical="center"') + xf(1, 3, 1, 'horizontal="right" vertical="center"') + '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  // 第二張工作表「怎麼算的」（12/22a；跟 App AddedXlsx.detailSheet 一樣）：直接輸入的那幾筆，一列算式一列、每一筆最後一列小計；沒有直接輸入的就不加
+  var dtab = awmDetailRows(rows), detail = '';
+  if (dtab.length) {
+    var dx = [], dr = 0;
+    var dline = function (ht, cells, style) {
+      dr++; dx.push('<row r="' + dr + '"' + (ht ? ' ht="' + ht + '" customHeight="1"' : '') + '>');
+      cells.forEach(function (v, i) {
+        var ref = col(i) + dr, st = style(i);
+        if (i === 6 && dr > 2 && isNum(v)) dx.push('<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>');
+        else if (v === '' || v == null) dx.push('<c r="' + ref + '" s="' + st + '"/>');
+        else dx.push('<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>');
+      });
+      dx.push('</row>');
+    };
+    dline(26, ['追加項目　' + site + '　直接輸入的怎麼算'], function () { return 2; });
+    dline(22, ['日期', '廠商', '項目', '位置', '形狀／內容', '算式', '數量', '單位'], function () { return 1; });
+    dtab.forEach(function (c) { var sum = c[4] === '小計' && !c[0]; dline(0, c, function (i) { return sum ? (i === 6 ? 7 : 4) : (i === 6 ? 6 : 3); }); });
+    detail = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="18"/><cols>' + [16, 14, 12, 18, 16, 44, 12, 8].map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+      '<sheetData>' + dx.join('') + '</sheetData>' +
+      '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  }
   var files = [
     ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      (detail ? '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' : '') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RNS + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets><sheet name="追加項目" sheetId="1" r:id="rId1"/></sheets><definedNames>' + names + '</definedNames></workbook>'],
-    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RNS + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + RNS + '/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="' + RNS + '"><sheets><sheet name="追加項目" sheetId="1" r:id="rId1"/>' + (detail ? '<sheet name="怎麼算的" sheetId="2" r:id="rId3"/>' : '') + '</sheets><definedNames>' + names + '</definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RNS + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + RNS + '/styles" Target="styles.xml"/>' + (detail ? '<Relationship Id="rId3" Type="' + RNS + '/worksheet" Target="worksheets/sheet2.xml"/>' : '') + '</Relationships>'],
     ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]];
+  if (detail) files.push(['xl/worksheets/sheet2.xml', detail]);
   return awZip(files.map(function (f) { return { name: f[0], bytes: awUtf8(f[1]) }; }));
 }
 /** 追加項目的 PDF：A4 直式，畫在畫布上再放進 jsPDF（跟工作狀況那份一樣的做法；欄位跟 App AddedPdf 一樣） */
@@ -9829,7 +10139,7 @@ function awPdf(site, rows, info) {
   var W = 1240, Hh = 1754, M = 70, sc = W / 595;
   var ws = [92, 82, 0, 58, 34, 58].map(function (v) { return v * sc; }); ws[2] = W - 2 * M - ws.reduce(function (a, b) { return a + b; }, 0);
   var xs = [M]; ws.forEach(function (w, i) { xs.push(xs[i] + w); });
-  var pages = [], cv, g, yy, pageNo = 0;
+  var pages = [], cv, g, yy, pageNo = 0, tableOn = true;   // tableOn false＝後面「直接輸入的怎麼算」那一段：換頁不印表格的表頭
   function wrap(t, w, font) {
     g.font = font; var out = [], line = '';
     String(t).split('').forEach(function (ch) { if (ch === '\n') { out.push(line); line = ''; return; } if (g.measureText(line + ch).width > w && line) { out.push(line); line = ch; } else line += ch; });
@@ -9841,7 +10151,7 @@ function awPdf(site, rows, info) {
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#1F2933';
     g.font = 'bold 36px sans-serif'; g.fillText('柏捷營造　追加項目　' + site, M, M + 34);
     g.font = '19px sans-serif'; g.fillStyle = '#5D7486'; g.fillText(info + '　第 ' + pageNo + ' 頁', M, M + 68);
-    yy = M + 88; var hh = 42;
+    yy = M + 88; if (!tableOn) return; var hh = 42;
     g.fillStyle = '#F9DCE7'; g.fillRect(xs[0], yy, xs[6] - xs[0], hh); g.fillStyle = '#1F2933'; g.font = 'bold 22px sans-serif';
     ['日期', '廠商', '施作位置', '數量', '單位', '種類'].forEach(function (t, i) { g.fillText(t, xs[i] + 8, yy + 29); });
     grid(yy, hh); yy += hh;
@@ -9851,7 +10161,7 @@ function awPdf(site, rows, info) {
   var f = '22px sans-serif', fb = 'bold 22px sans-serif', lh = 31;
   rows.forEach(function (r) {
     var c = awCells(r);
-    var cells = [[wrap(c[0], ws[0] - 16, f), f, '#1F2933'], [wrap(c[1] || '（沒寫廠商）', ws[1] - 16, fb), fb, '#1F2933'], [wrap(c[2] || '─', ws[2] - 16, f), f, '#C2185B'],
+    var cells = [[wrap(c[0], ws[0] - 16, f), f, '#1F2933'], [wrap(c[1] || (r.man ? '─' : '（沒寫廠商）'), ws[1] - 16, fb), fb, '#1F2933'], [wrap(c[2] || '─', ws[2] - 16, f), f, '#C2185B'],
       [(c[3] ? [c[3]] : ['─']).concat(r.whole ? ['整個大項'] : []), fb, '#1F2933', 'r'], [wrap(c[4], ws[4] - 16, f), f, '#1F2933'], [wrap(c[5], ws[5] - 16, '19px sans-serif'), '19px sans-serif', '#5D7486']];
     var rh = Math.max(42, Math.max.apply(null, cells.map(function (x) { return x[0].length; })) * lh + 14);
     if (yy + rh > Hh - M) newPage();
@@ -9867,6 +10177,27 @@ function awPdf(site, rows, info) {
     if (yy + 16 + rh2 > Hh - M) newPage();
     yy += 16; g.fillStyle = '#FDF0F5'; g.fillRect(xs[0], yy, xs[6] - xs[0], rh2); g.strokeStyle = '#9AA5B1'; g.lineWidth = 1.2; g.strokeRect(xs[0], yy, xs[6] - xs[0], rh2);
     g.font = fb; g.fillStyle = '#1F2933'; t.forEach(function (ln, k) { g.fillText(ln, xs[0] + 8, yy + 34 + k * lh); });
+    yy += rh2;
+  }
+  // 直接輸入的怎麼算（12/22a；跟 App AddedPdf 一樣）：每一筆一行粗體（日期、廠商、項目・位置、數量），下面一列算式一行
+  var mans = rows.filter(function (r) { return !!r.man; }).map(function (r) { return r.man; });
+  if (mans.length) {
+    tableOn = false;
+    var block = function (s, font, color, gap, lh2) {
+      var ls2 = wrap(s, xs[6] - xs[0] - 16, font), hgt = ls2.length * lh2;
+      if (yy + gap + hgt > Hh - M) newPage();
+      yy += gap; g.font = font; g.fillStyle = color;
+      ls2.forEach(function (ln, k) { g.fillText(ln, xs[0] + 8, yy + (k + 1) * lh2 - 8); });
+      yy += hgt;
+    };
+    block('直接輸入的怎麼算（' + mans.length + ' 筆）', fb, '#1F2933', 34, lh);
+    mans.forEach(function (m) {
+      var p = m.date.split('-');
+      block([(Number(p[0]) - 1911) + '.' + p[1] + '.' + p[2] + '（' + weekday(m.date).replace('週', '') + '）', String(m.vendor || '').trim(), awmPlace(m, true), (awmQty(m) + ' ' + m.unit).trim()]
+        .filter(Boolean).join('　'), fb, '#1F2933', 19, lh);
+      awmFilled(m).forEach(function (l) { block('　' + (String(l[0] || '').trim() || '（沒寫）') + '：' + awmLineText(l, m.unit, m.cm), f, '#1F2933', 6, lh); });
+      if (String(m.note || '').trim()) block('　備註：' + String(m.note).trim(), '19px sans-serif', '#5D7486', 6, 27);
+    });
   }
   return loadJsPdf().then(function (J) {
     var doc = new J({ unit: 'pt', format: 'a4', compress: true });
