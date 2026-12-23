@@ -570,6 +570,19 @@ input.bad { border-color:var(--red) !important; }
 .awmmode button { margin:0; padding:6px 8px; min-height:52px; border:1.5px solid var(--line); border-radius:13px; background:#fff; color:var(--ink); font-size:20px; font-weight:800; }
 .awmmode button.on { background:var(--teal); border-color:var(--teal); color:#fff; }
 .awmmode.bad button { border-color:var(--red); }
+.hdnote { font-size:13.5px; line-height:19px; margin-top:5px; }
+.hdnote.ok { color:var(--navy); font-weight:bold; }
+.hdnote.bad { color:var(--red); font-weight:bold; }
+.hdmore { display:block; background:none; border:0; padding:6px 0; margin:2px 0 0; color:#0F766E; font-size:14.5px; font-weight:bold; text-align:left; }
+.pxbox { background:#FFF6EC; border-radius:12px; padding:10px; margin-top:8px; }
+.pxrow { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr) 30px; gap:6px; align-items:center; margin-top:6px; }
+.pxrow input { margin:0; }
+.pxrow button { margin:0; padding:6px 0; background:none; border:0; color:var(--red); font-size:17px; font-weight:bold; }
+.pxsum { font-size:16px; font-weight:800; line-height:22px; margin-top:8px; }
+.pxcalc { font-size:13px; line-height:18px; font-weight:bold; color:#0E8C84; margin-top:4px; }
+.owndrop { margin:0 8px 6px 14px; padding:5px 8px; border-radius:8px; background:#F1F3F5; font-size:13.5px; line-height:19px; color:#6B7682; font-weight:bold; }
+.owndrop em { display:block; font-style:normal; font-weight:normal; font-size:12.5px; line-height:17px; color:#8A96A3; }
+.taskaway { margin-top:8px; padding:9px 12px; border-radius:10px; background:#FDECEA; color:#B42318; font-weight:bold; font-size:15px; line-height:21px; }
 .awmcells.nc { grid-template-columns:repeat(var(--n, 1), minmax(0, 1fr)); }
 /* 追加項目的清單（12/22a 改用 class）：日期｜廠商・施作位置｜數量 單位；窄的時候（大字、特大字）兩邊縮小，中間才不會一行只剩兩三個字 */
 .awr { display:flex; gap:10px; padding:7px 0; border-top:1px solid #EAF0F4; cursor:pointer; }
@@ -608,7 +621,8 @@ input.bad { border-color:var(--red) !important; }
 .wrap.one, .r-dlog .wrap { max-width:640px; }
 .tiles.one { display:block; }
 .top .camb { flex:none; background:var(--orange); border-radius:16px; padding:6px 12px; margin-left:10px; font-size:14px; }
-.dlpill { display:flex; align-items:center; background:#F1F7F8; border-radius:20px; }
+.dlpill { display:flex; align-items:center; background:#F1F7F8; border-radius:20px; max-width:100%; min-width:0; }
+@media (max-width:330px) { .dlpill > button { padding:0 6px !important; } .dlpill > button.dldate { font-size:16.5px !important; white-space:nowrap; } }
 .dlpill > button { border:0; background:none; font-size:26px; line-height:1.2; color:var(--teal); padding:0 12px; }
 .dlpill > button:disabled { color:var(--line); }
 .dldate { position:relative; display:flex; align-items:center; gap:6px; font-size:18px; font-weight:bold; padding:4px 0; cursor:pointer; white-space:nowrap; border:0; background:none; font-family:inherit; color:var(--ink); }
@@ -905,7 +919,7 @@ body.ns { background:var(--nsBg); }
 .nsgrid .c { display:block; min-height:88px; border:1.6px solid transparent; border-radius:8px; padding:3px 2px; text-align:center; color:#18222E; min-width:0; overflow:hidden; cursor:pointer; }
 .nsgrid .c.sel { border-color:var(--nsDeep); }
 .nsgrid .c.out { opacity:.38; }
-.nsgrid .c > b { display:inline-block; width:24px; height:24px; line-height:24px; border-radius:7px; font-size:15px; }
+.nsgrid .c > b { display:inline-block; min-width:24px; width:auto; padding:0 1px; box-sizing:border-box; white-space:nowrap; height:24px; line-height:24px; border-radius:7px; font-size:15px; }
 .nsgrid .c > b.we { color:#D9453C; }
 .nsgrid .c > b.td { background:var(--nsDeep); color:#fff; }
 .nsgrid .c > em { display:block; font-style:normal; font-size:9.5px; line-height:12px; color:#7A8492; white-space:nowrap; overflow:hidden; }
@@ -1031,7 +1045,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/22b';
+var WEB_VERSION = '12/23a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1090,7 +1104,7 @@ var S = {
   office: null, officeErr: '', officeBusy: false, contractTab: 0, pdf: null,
   todoItems: null, todoBusy: '', todoErr: '', todoText: '', todoShowDone: false, todoFrom: 'site',
   log: null, logBusy: '', logFrom: 'site', workFrom: 'hub',
-  cal: { month: '', sel: '', events: [], cache: {}, loading: false, err: '' },
+  cal: { month: '', sel: '', events: [], cache: {}, loading: false, err: '', list: (function () { try { return localStorage.getItem('sw_calList') === '1'; } catch (e) { return false; } })() },   // list＝清單模式，記在這台（使用者 2026-12-23「選擇清單模式就固定 不要又跳回日曆」）
   modal: null
 };
 var PDF_CACHE = {};
@@ -1393,6 +1407,81 @@ function hrsOf(h) { var s = String(h == null ? '' : h).trim(); if (!s) return nu
 function numTxt(v) { return String(Math.round(v * 1000) / 1000); }
 function hoursToWork(h) { var n = hrsOf(h); return n == null ? '' : numTxt(n / HOURS_PER_DAY); }
 function workHText(h) { var n = hrsOf(h); return n == null ? '' : '（' + numTxt(n) + ' 小時）'; }
+/* HALFDAY：施工人員點「上午」「下午」（使用者 2026-12-23「目前是一次顯示要填幾個小時，幫我改成上午跟下午…如果一整天就是上下午都選」）。上午、下午各 4 小時（8 小時＝1 工）；同一個上午點了好幾件＝那 4 小時一起分（先分整點，不夠分再分半小時）；不是做整個半天按「改小時」。App 的 HalfDay.kt 同一套。收件服務第 114 版多存一欄「時段」（上午4+下午2）。 */
+var HD_HALF = 4, HD_PICKS = ['0.5', '1', '1.5', '2', '2.5', '3', '3.5', '4'];
+/** 同一個半天點了的那幾件各分到幾小時；picks＝自己改的（null＝沒改）；used＝這半天之前已經送出的小時；不夠分＝0 */
+function hdShare(picks, used) {
+  var k = picks.filter(function (x) { return x == null; }).length; if (!k) return picks.slice();
+  var left = HD_HALF - (used || 0) - picks.reduce(function (a, x) { return a + (x || 0); }, 0), auto = [], i;
+  if (left <= 0) for (i = 0; i < k; i++) auto.push(0);
+  else {
+    var st = [1, 0.5].filter(function (s) { return left / s === Math.floor(left / s) && left / s >= k; })[0];
+    if (!st) for (i = 0; i < k; i++) auto.push(Math.round(left / k * 1000) / 1000);
+    else { var n = Math.round(left / st); for (i = 0; i < k; i++) auto.push((Math.floor(n / k) + (i < n % k ? 1 : 0)) * st); }
+  }
+  i = 0; return picks.map(function (x) { return x == null ? auto[i++] : x; });
+}
+function hdText(a, p) { return [a > 0 ? '上午' + numTxt(a) : '', p > 0 ? '下午' + numTxt(p) : ''].filter(Boolean).join('+'); }
+function hdParse(s) { var f = function (w) { var m = new RegExp(w + '\\s*(\\d+(?:\\.\\d+)?)').exec(String(s || '')); return m ? Number(m[1]) : 0; }; return [f('上午'), f('下午')]; }
+/** 「上午」「上午＋下午」「上午 2 小時」「上午 4＋下午 2 小時」；空的＝空的 */
+function hdLabel(s) {
+  var x = hdParse(s), a = x[0], p = x[1];
+  if (a <= 0 && p <= 0) return '';
+  if (p <= 0) return '上午' + (a === HD_HALF ? '' : ' ' + numTxt(a) + ' 小時');
+  if (a <= 0) return '下午' + (p === HD_HALF ? '' : ' ' + numTxt(p) + ' 小時');
+  return a === HD_HALF && p === HD_HALF ? '上午＋下午' : '上午 ' + numTxt(a) + '＋下午 ' + numTxt(p) + ' 小時';
+}
+/** 清單上工數後面那一段：「（4 小時・上午）」；沒有時段、跟小時對不起來（開發者改過）＝照舊「（4 小時）」 */
+function hdHours(h, part) {
+  var n = hrsOf(h), x = hdParse(part), a = x[0], p = x[1]; if (n == null) return '';
+  if ((a <= 0 && p <= 0) || Math.abs(a + p - n) > 0.01) return workHText(h);
+  return '（' + numTxt(n) + ' 小時・' + (a > 0 && p > 0 ? (a === p ? '上午＋下午' : '上午 ' + numTxt(a) + '＋下午 ' + numTxt(p)) : a > 0 ? '上午' : '下午') + '）';
+}
+/** 用不用上午／下午：開發者照舊填小時 */
+function hdOn() { return hasHours() && S.s.role !== '管理者'; }
+/** 這一天之前已經送出的（同一個人、同一個工地，不含這次正在填的） */
+function hdBefore(d) {
+  var me = d.orig && d.orig.name || S.s.name, ids = allItems(d).map(function (x) { return x.id; }).filter(Boolean);
+  return (S.entries || []).filter(function (e) { return e.date === d.date && e.site === S.site && e.name === me && e.status !== '已刪除' && e.part && e.id !== d.id && ids.indexOf(e.id) < 0; });
+}
+/** 每一件的上午／下午 → 幾小時（App 的 applyHalves） */
+function hdApply(d) {
+  if (!hdOn()) return;
+  var its = d.multi ? groupedItems(d) : [{ it: itemTake(d), i: d.cur }], bf = hdBefore(d).map(function (e) { return hdParse(e.part); });
+  var sum = function (k) { return bf.reduce(function (a, x) { return a + x[k]; }, 0); };
+  var A = its.filter(function (x) { return x.it.am; }), P = its.filter(function (x) { return x.it.pm; });
+  var a = hdShare(A.map(function (x) { return hrsOf(x.it.amH); }), sum(0)), p = hdShare(P.map(function (x) { return hrsOf(x.it.pmH); }), sum(1));
+  its.forEach(function (x) {
+    if (!x.it.hdPick) return;
+    var u = A.indexOf(x) >= 0 ? a[A.indexOf(x)] : 0, v = P.indexOf(x) >= 0 ? p[P.indexOf(x)] : 0, short = (x.it.am && u <= 0) || (x.it.pm && v <= 0);
+    var part = short ? '' : hdText(u, v), h = part ? numTxt(u + v) : '';
+    [d.multi ? d.items[x.i] : null, x.i === d.cur || !d.multi ? d : null].forEach(function (t) { if (t) { t.part = part; if (t.workH !== h) { t.workH = h; t.hours = hoursToWork(h); } } });
+  });
+}
+/** 什麼時候做的：上午｜下午，兩顆大按鈕 */
+function hdHtml(it, j) {
+  var d = S.d, x = hdParse(it.part), a = x[0], p = x[1], h = '<div class="label" style="margin-top:10px">什麼時候做的？（做一整天就兩個都點）</div><div class="awmmode">' +
+    '<button data-act="hdsel" data-v="am"' + (it.am ? ' class="on"' : '') + '>☀️ 上午</button><button data-act="hdsel" data-v="pm"' + (it.pm ? ' class="on"' : '') + '>🌇 下午</button></div>';
+  if (!it.am && !it.pm) h += hrsOf(it.workH) && !it.hdPick ? '<div class="hdnote ok">原本填 ' + numTxt(hrsOf(it.workH)) + ' 小時（＝ ' + hoursToWork(it.workH) + ' 工）；要改就點上午、下午</div>' :
+    '<div class="hdnote" style="color:var(--muted)">上午做的點上午、下午做的點下午。上午、下午各 4 小時，合起來＝1 工。</div>';
+  else if (!it.part) h += '<div class="hdnote bad">' + (it.am && !hrsOf(it.amH) ? '上午' : '下午') + '的 4 小時已經填滿了，按下面「改小時」選這一件做幾小時。</div>';
+  else h += '<div class="hdnote ok">' + [a > 0 ? '上午 ' + numTxt(a) + ' 小時' : '', p > 0 ? '下午 ' + numTxt(p) + ' 小時' : ''].filter(Boolean).join('＋') + ' ＝ ' + hoursToWork(it.workH) + ' 工</div>';
+  var others = d.multi ? groupedItems(d).filter(function (y) { return y.i !== j; }) : [], bf = hdBefore(d);
+  [['am', 0, '上午'], ['pm', 1, '下午']].forEach(function (k) {
+    if (!it[k[0]] || !it.part) return;
+    var ms = uniq(others.filter(function (y) { return y.it[k[0]]; }).map(function (y) { return y.it.cat; })).concat(uniq(bf.filter(function (e) { return hdParse(e.part)[k[1]] > 0; }).map(function (e) { return canonCat(e.category) + '（已送出）'; })));
+    if (ms.length) h += '<div class="hdnote" style="color:var(--warn)">' + k[2] + '還做了 ' + esc(ms.join('、')) + '，4 小時一起分；不對就按「改小時」。</div>';
+  });
+  if (it.am || it.pm) {
+    h += '<button class="hdmore" data-act="hdmore">' + (it.hdShow ? '改小時 ▲' : '不是做整個半天？改小時 ▼') + '</button>';
+    if (it.hdShow) [['am', a, '上午', it.amH], ['pm', p, '下午', it.pmH]].forEach(function (k) {
+      if (!it[k[0]]) return;
+      h += '<div class="label">' + k[2] + '做了幾小時</div><div class="chips">' + HD_PICKS.map(function (v) { return chip('hdh', k[0] + '|' + v, v, k[3] ? k[3] === v : k[1] > 0 && numTxt(k[1]) === v, true); }).join('') + '</div>';
+    });
+  }
+  return h;
+}
+/* HALFDAY-END */
 function otLabel(h) { var n = hrsOf(h); return n == null ? '' : '加班 ' + numTxt(n) + ' 小時＝' + numTxt(n / HOURS_PER_DAY) + ' 工'; }
 function otHtml(h, px) { var t = otLabel(h); return t ? '<div class="otx" style="font-size:' + (px || 13) + 'px">' + esc(t) + '</div>' : ''; }
 function hoursInputs(d) {
@@ -1694,7 +1783,7 @@ function renderModal() {
   var m = S.modal;
   if (!m) { $('modal').innerHTML = ''; return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
-    task: taskModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
+    task: taskModal, taskwhy: taskWhyModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
     padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
@@ -2140,7 +2229,8 @@ function siteCard(sites, news) {
 var SITE_ACTS = {};   // 開機時併進 ACT（這段在 var ACT 前面）
 function siteAdmin() { return isOwner() && !!S.gMode; }
 function siteSafe(n) { return String(n).replace(/[\\\/:*?"<>|]/g, '_'); }
-SITE_ACTS.siteadd = function () { S.modal = { type: 'siteedit', old: '', name: '', start: todayYmd(), end: '', busy: '', err: '', ask: false }; renderModal(); var i = $('sitename'); if (i) i.focus(); };
+// 開工日期可以先空著，之後開發者按「✎ 編輯／⋯」再填（使用者 2026-12-23「新增的工地可以將開工空白不填」「之後可以再修改」「但修改只有開發者有權限」）
+SITE_ACTS.siteadd = function () { S.modal = { type: 'siteedit', old: '', name: '', start: '', end: '', busy: '', err: '', ask: false }; renderModal(); var i = $('sitename'); if (i) i.focus(); };
 // 施工人員「＋ 新增工地」：只打名稱，開工日開發者填（收件服務第 44 版，使用者 2026-11-16「施工人員要讓他們新增工地」「開工日讓開發者寫」）
 function workerSiteAdd() { return !!S.s && S.s.role === '施工人員' && Number(S.s.version) >= 44; }
 SITE_ACTS.wsiteadd = function () { S.modal = { type: 'siteedit', worker: true, old: '', name: '', start: '', end: '', busy: '', err: '', ask: false }; renderModal(); var i = $('sitename'); if (i) i.focus(); };
@@ -2190,7 +2280,7 @@ function siteEditProblem(m) {
   if (/[\\\/:*?"<>|]/.test(n)) return '名稱不能有 \\ / : * ? " < > |';
   if (n !== m.old && siteNames().indexOf(n) >= 0) return '已經有「' + n + '」這個工地了';
   if (m.worker) return '';   // 施工人員只打名稱
-  if (!dateOf(m.start)) return '要選開工日期';
+  if (m.start && !dateOf(m.start)) return '開工日期不對';
   if (m.end && !dateOf(m.end)) return '竣工日期不對';
   if (m.end && m.end < m.start) return '竣工日期比開工早';
   return '';
@@ -2207,7 +2297,7 @@ function siteEditModal(m) {
     '<button class="ghost" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button>';
   return '<h3>' + (m.old ? '編輯工地' : '新增工地') + '</h3>' +
     '<div class="label">工地名稱</div><input type="text" id="sitename" data-f="m.name" maxlength="30" autocomplete="off" value="' + esc(m.name) + '">' +
-    '<div class="row2" style="margin-top:8px"><div><div class="label">開工日期</div><input type="date" data-f="m.start" value="' + esc(m.start) + '"></div>' +
+    '<div class="row2" style="margin-top:8px"><div><div class="label">開工日期（可以空著）</div><input type="date" data-f="m.start" value="' + esc(m.start) + '"></div>' +
     '<div><div class="label">' + (m.old && m.ext > 0 ? '原本的竣工日期' : '竣工日期（可以空著）') + '</div><input type="date" id="siteend" data-f="m.end" value="' + esc(m.end) + '"></div></div>' +
     (m.old ? '<div id="siteextbox">' + siteExtHtml(m) + '</div>' + siteDoneHtml(m) : '') +
     '<div class="note" id="mmsg" style="margin-top:6px">' + esc(m.err || siteEditNote(m)) + '</div>' +
@@ -2221,6 +2311,7 @@ function siteEditNote(m) {
   if (m.old && String(m.name || '').trim() !== m.old) return '改名：雲端的資料夾、施工人員傳的、注意事項、待辦、派工都一起改成新名字（跟摺疊機一樣）。改之前摺疊機最好先同步好（首頁沒有「還有幾筆等網路上傳」）。';
   if (m.old && !!m.done !== !!m.done0) return m.done ? '改成已完工：大家的工地選單會排到「已完工」那一格，資料都還在、照樣看得到。' : '改回在建工程。';
   if (m.old && m.ext > 0 && dateOf(m.end)) return '竣工日期照展延後的 ' + rocDate(ymdAddMonths(m.end, EXT_MONTHS * m.ext)) + ' 算（剩餘天數、進度條、日誌表頭）。';
+  if (!m.start) return '開工日期先空著：之後按「' + (m.old ? '⋯' : '⋯ 編輯') + '」再填（只有開發者可以改）。還沒填以前不會算「已進行幾天」。';
   return m.old ? '只改日期。' : '加好之後摺疊機同步就會有；電腦 Excel 按「從手機匯入」建日誌。';
 }
 function siteEditMsg(m, t) { m.busy = t; if (S.modal === m) renderModal(); }
@@ -2401,20 +2492,21 @@ function weekCalCard(events) {
 }
 
 // 順序（使用者 2026-11-10「注意灌漿代辦發包，這樣排列」）：全部、注意事項、灌漿・施工單、待辦、發包；施工人員放最後（跟 App 一樣）
-var NEWS_GROUPS = [['全部', []], ['📢 注意事項', ['notice']], ['🚚 灌漿・施工單', ['pour', 'sheet', 'snote', 'rebar']], ['✅ 待辦', ['todo']], ['📋 派工', ['task']], ['🤝 發包', ['contract']], ['📦 現場材料', ['smat']], ['👷 施工人員', ['worker']]];
+var NEWS_GROUPS = [['全部', []], ['📢 注意事項', ['notice']], ['🚚 灌漿・施工單', ['pour', 'sheet', 'snote', 'rebar']], ['✅ 待辦', ['todo']], ['📋 派工', ['task']], ['🤝 發包', ['contract']], ['📦 現場材料', ['smat']], ['👷 施工人員', ['worker', 'log']]];
 var NEWS_ICON = { pour: ['🚚', '#F2994A'], sheet: ['📐', '#16A6A0'], contract: ['🤝', '#9B51E0'], worker: ['👷', '#2F80ED'], notice: ['📢', '#E5383B'], cal: ['📅', '#2F80ED'], todo: ['✅', '#1E8E5A'], mark: ['📍', '#E03131'],
-  task: ['📋', '#F28C28'], snote: ['📝', '#B08900'], rebar: ['🔩', '#7A3FB0'], smat: ['📦', '#8D6E63'] };
+  log: ['📋', '#2F80ED'], task: ['📋', '#F28C28'], snote: ['📝', '#B08900'], rebar: ['🔩', '#7A3FB0'], smat: ['📦', '#8D6E63'] };
 function newsTag(n) {
   switch (n.kind) {
     case 'cal': return n.tag === 'add' ? ['新增行程', '#1E9E6A'] : n.tag === 'del' ? ['行程取消', '#E5383B'] : n.tag === 'chg' ? ['行程改了', '#2F80ED'] : ['行程', '#2F80ED'];
     case 'worker': return ['施工人員', '#1C5D99'];
+    case 'log': return ['施工日誌', '#2F80ED'];   // 開發者新增日誌（收件服務第 114 版，使用者 2026-12-23）
     case 'pour': return ['灌漿數量', '#F2994A'];
     case 'sheet': return ['施工單', '#16A6A0'];
     case 'contract': return ['發包', '#9B51E0'];
     case 'notice': return ['注意事項', '#E0662B'];
     case 'todo': return [n.tag === 'done' ? '待辦完成' : '新增待辦', '#1E8E5A'];
     case 'mark': return [n.tag === 'done' ? '3D 改好了' : '3D 要改進', '#E03131'];
-    case 'task': return [n.tag === 'got' ? '收到' : n.tag === 'done' ? '做好了' : '派工', '#F28C28'];
+    case 'task': return [n.tag === 'got' ? '收到' : n.tag === 'done' ? '做好了' : n.tag === 'no' ? '那天有事' : '派工', '#F28C28'];
     case 'snote': return [n.tag === 'give' ? '給你看' : '施工單記號', '#B08900'];
     case 'rebar': return ['鋼筋發布', '#7A3FB0'];   // BricsCAD 分批發布料單群組（使用者 2026-11-11）
     case 'smat': return ['現場材料', '#8D6E63'];   // 現場材料數量有人新增（收件服務第 54 版，使用者 2026-11-19）
@@ -2547,7 +2639,7 @@ function entryRow(e) {
   if (e.materials && e.materials.length) x.push('材料 ' + e.materials.map(matText).join('、'));
   var rc = (e.receipts || []).length;
   return '<div class="entry' + (e.mine ? ' mine' : '') + '" data-act="open" data-v="' + esc(e.id) + '"><div class="who2">' + esc(e.name) + '</div><div class="body">' +
-    '<div class="sub">' + esc(catHours(e.category, e.hours) + workHText(e.workH) + (e.proxy ? '｜管理者代填' : '') + (e.by ? '｜' + e.by + ' 幫忙填' : '')) + '</div>' + otHtml(e.otH) +
+    '<div class="sub">' + esc(catHours(e.category, e.hours) + hdHours(e.workH, e.part) + (e.proxy ? '｜管理者代填' : '') + (e.by ? '｜' + e.by + ' 幫忙填' : '')) + '</div>' + otHtml(e.otH) +
     // 管理者確認了沒（收件服務第 25 版，使用者 2026-11-12「全a可以」）
     (e.mine && S.s && Number(S.s.version) >= 25 ? '<div class="sub" style="font-weight:bold;color:' + (e.ok ? 'var(--green)' : '#8A96A3') + '">' + (e.ok ? '✓ 管理者確認了' : '等管理者確認') + '</div>' : '') +
     supHtml(e) +   // 這筆代填不算了（收件服務第 105 版；施工人員那邊收不到 sup，不會出現）
@@ -2648,11 +2740,11 @@ function renderWork() {
 // ---------- 一天好幾項（使用者 2026-11-18「很常施工人員一天做很多事項，使用的時間不一樣」→ 全 A）----------
 // 新增的時候一頁可以記好幾項：每一項自己的大項（＋細項）、幾小時、做了什麼、照片；工地、日期、天氣、加班、材料、單據整天一份（跟第 1 項一起存）。
 // 正在填的那一項放在 S.d 的欄位（原本的按鈕、拍照都照舊用），其他項放 d.items；送出時每一項存成一筆。改舊的那一筆＝照舊一次一筆。
-var ITEM_F = ['id', 'cat', 'sub', 'workH', 'hours', 'text', 'local', 'remote', 'removed', 'done', 'otH', 'whOther'];   // otH＝加班跟著大項（記在那個大項的第 1 件，2026-11-19 ③A）
+var ITEM_F = ['id', 'cat', 'sub', 'workH', 'hours', 'text', 'local', 'remote', 'removed', 'done', 'otH', 'whOther', 'am', 'pm', 'amH', 'pmH', 'part', 'hdPick', 'hdShow'];   // otH＝加班跟著大項（記在那個大項的第 1 件，2026-11-19 ③A）；am～hdShow＝上午／下午（2026-12-23）
 var HOUR_CHIPS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 function itemTake(d) { var o = {}; ITEM_F.forEach(function (k) { o[k] = d[k]; }); return o; }
 function itemPut(d, it) { ITEM_F.forEach(function (k) { d[k] = it[k]; }); d.otH = it.otH || ''; d.whOther = !!it.whOther || (!!it.workH && HOUR_CHIPS.indexOf(String(it.workH)) < 0); }
-function itemBlank() { return { id: '', cat: '', sub: '', workH: '', hours: '', text: '', local: [], remote: [], removed: [], done: false, otH: '', whOther: false }; }
+function itemBlank() { return { id: '', cat: '', sub: '', workH: '', hours: '', text: '', local: [], remote: [], removed: [], done: false, otH: '', whOther: false, am: false, pm: false, amH: '', pmH: '', part: '', hdPick: false, hdShow: false }; }
 function itemEmpty(it) { return !it.cat && !String(it.text || '').trim() && !(it.local || []).length && !(it.remote || []).length && !hrsOf(it.workH); }
 function allItems(d) { if (!d.multi) return [itemTake(d)]; var a = d.items.slice(); a[d.cur] = itemTake(d); return a; }
 // 2026-11-19（使用者「施工人員的這個很難用」「他輸入完都不知道有輸入什麼」「讓使用者點選每個項次時都有自己的下面藍色功能」→ ①A ③A）：
@@ -2668,7 +2760,7 @@ function liveItems(d) { return groupedItems(d).map(function (x) { return x.it; }
 /** 「裝修工程第 2 件」；那個大項只有一件就只寫大項 */
 function itemLabel(its, i) { var same = its.filter(function (x) { return x.cat === its[i].cat; }); return its[i].cat + (same.length > 1 ? '第 ' + (same.indexOf(its[i]) + 1) + ' 件' : ''); }
 /** 這一件只選了大項、其他都還沒填（拿掉不用問） */
-function itemBlankish(it) { return !String(it.text || '').trim() && !(it.local || []).length && !(it.remote || []).length && !hrsOf(it.workH) && !String(it.otH || '').trim(); }
+function itemBlankish(it) { return !String(it.text || '').trim() && !(it.local || []).length && !(it.remote || []).length && !hrsOf(it.workH) && !it.am && !it.pm && !String(it.otH || '').trim(); }
 /** 拿掉幾件（idx＝在 d.items 的位置；要先把正在填的放回 d.items）；加班記在那個大項的第 1 件，刪掉第 1 件就交給下一件 */
 function dropItems(idx) {
   var d = S.d;
@@ -2705,7 +2797,7 @@ function itemProblem(it, first) {
   var d = S.d;
   if (!it.cat) return '選大項';
   if (subsOf(it.cat).length && !it.sub) return '選細項';
-  if (hasHours() && !hrsOf(it.workH)) return '選花了幾小時';
+  if (hasHours() && !hrsOf(it.workH)) return !hdOn() ? '選花了幾小時' : it.am || it.pm ? '按「改小時」選幾小時' : '點上午或下午';
   var extra = first ? d.remoteR.length + d.localR.length + d.mats.filter(function (m) { return (m.vendor || '').trim() || (m.qty || '').trim(); }).length : 0;
   if (!String(it.text || '').trim() && !(it.local || []).length && !(it.remote || []).length && !extra) return '寫做了什麼（或拍照）';
   return '';
@@ -2713,7 +2805,7 @@ function itemProblem(it, first) {
 function totalHours(d) { var t = 0; allItems(d).forEach(function (x) { t += hrsOf(x.workH) || 0; }); return t; }
 function totalText(d) {
   var n = d.multi ? liveItems(d).length : 1, t = totalHours(d);
-  return (d.multi ? n + ' 項・' : '') + (t ? '合計 ' + numTxt(t) + ' 小時＝' + numTxt(t / HOURS_PER_DAY) + ' 工' : '還沒選幾小時');
+  return (d.multi ? n + ' 項・' : '') + (t ? '合計 ' + numTxt(t) + ' 小時＝' + numTxt(t / HOURS_PER_DAY) + ' 工' : hdOn() && !allItems(d).some(function (x) { return x.am || x.pm; }) ? '還沒點上午、下午' : '還沒選幾小時');
 }
 function editOk() {
   var d = S.d;
@@ -2738,7 +2830,8 @@ function editItemBody(it, j) {
   // 細項（裝修工程：泥作、磁磚…；一定要選一個；開發者可以加）
   if (subs.length) h += '<div class="subchips"><div class="label">細項（' + esc(canonCat(it.cat)) + '，選一個）</div><div class="chips">' +
     subs.map(function (x) { return chip('sub', x, x, it.sub === x, true); }).join('') + (isOwner() || canSubAdd() ? '<button class="chip small" data-act="subadd" style="border-style:dashed">＋ 新增</button>' : '') + '</div></div>';
-  if (hasHours()) {
+  if (hdOn()) h += hdHtml(it, j);
+  else if (hasHours()) {
     // 按小時（使用者 2026-11-18 ⑤A）：1～8 或「其他」自己打；8 小時＝1 工
     h += '<div class="label" style="margin-top:10px">花了幾小時</div><div class="chips">' +
       HOUR_CHIPS.map(function (x) { return chip('whr', x, x, !it.whOther && String(it.workH) === x); }).join('') + chip('whr', 'other', '其他', !!it.whOther) + '</div>';
@@ -2769,6 +2862,7 @@ function editItemCard(d) {
 function renderEdit() {
   var d = S.d, s = S.s, proxy = d.proxy && s.role !== '管理者', adm = isAdmin() && !S.asCode;
   var other = d.orig && d.orig.name && d.orig.name !== s.name ? d.orig.name : '';
+  hdApply(d);   // 上午／下午 → 每一件幾小時
   var title = d.id ? (other ? '改 ' + other + ' 的工作' : '修改我的工作') : d.forName && d.forName !== '?' ? '幫 ' + d.forName + ' 補一筆' : d.forName === '?' ? '幫施工人員補一筆' : '新增我的工作';
   var h = topBar(title, S.editFrom || 'work') + '<div class="wrap">';
   if (adm) h += adminEditBox(d);
@@ -2793,6 +2887,7 @@ function renderEdit() {
   // 改的是幫同事填的那一筆（第 108 版）
   if (d.orig && d.orig.by && d.orig.by === s.name && d.orig.name && d.orig.name !== s.name) h += '<div class="card" style="background:#F1EEFF"><b style="color:#5B3FC4;font-size:15.5px">這一筆是你幫 ' + esc(d.orig.name) + ' 填的</b>' +
     '<div style="font-size:14.5px;line-height:21px">他做的跟你不一樣（例：只做半天）就在這裡改，改好按送出。</div></div>';
+  if (adm && other) h += helpCard(d, other);
   // 沒有手機的同事（第 108 版；使用者 2026-12-20「在其他施工人員那也多一個吉」「讓有一起工作的同事幫她填寫」）：一起做的就點他，送出時幫他存一筆一樣的（只有新增）
   var hf = d.multi && s.role === '施工人員' ? (s.helpFor || []) : [];
   if (hf.length) {
@@ -2808,7 +2903,8 @@ function renderEdit() {
     h += '<div class="card"><div class="label">今天做了哪幾個大項？（點了，下面就多一塊它自己的）</div><div class="chips">' +
       uniq(s.categories.map(canonCat)).map(function (c) {
         var its = g.filter(function (x) { return x.it.cat === c; }), hh = 0; its.forEach(function (x) { hh += hrsOf(x.it.workH) || 0; });
-        return chip('catadd', c, its.length ? c + (hh ? '・' + numTxt(hh) + 'h' : ' ✓') : c, its.length > 0, true);
+        var ha = its.some(function (x) { return x.it.am; }), hp = its.some(function (x) { return x.it.pm; });
+        return chip('catadd', c, its.length ? c + (ha && hp ? '・整天' : ha ? '・上午' : hp ? '・下午' : hh ? '・' + numTxt(hh) + 'h' : ' ✓') : c, its.length > 0, true);
       }).join('') + '</div><div class="note"' + (cats.length ? '' : ' style="color:var(--warn);font-weight:bold"') + '>' +
       (cats.length ? '每一塊都一直打開：寫了什麼、幾小時、幾張照片，往下滑都看得到。' : '先點今天做的大項（可以點好幾個）。') + '</div></div>';
     cats.forEach(function (c) {
@@ -2887,7 +2983,7 @@ function renderView() {
   if (e.by) h += '<div class="box" style="border-color:#B9ACEF;background:#F1EEFF"><b style="color:#5B3FC4">' + esc(e.by) + ' 幫' + esc(e.name) + '填的</b><div>' + esc(e.name) + '沒有手機，一起做的同事幫他存的。</div></div>';   // 第 108 版
   if (e.proxy) h += '<div class="box"><b style="color:var(--warn)">管理者幫' + esc(e.name) + '填的</b>' + (supOn(e) ? '<div style="font-weight:bold;color:#6B7682">🚫 這筆不算了：' + esc(e.name) + '自己傳的那筆已經確認，日誌、數量、PDF、Excel 都用他的。這筆留著沒刪。</div>' : '') + (e.reqStatus ? '<div style="font-weight:bold;color:' + reqColor(e.reqStatus) + '">' + esc(reqLabel(e.reqStatus)) + '</div>' : '') + '</div>';
   h += '<div class="card"><div class="sub" style="font-size:15px">' + md(e.date) + '（' + dayName(e.date) + '）' + esc(e.site) + (e.siteText ? '（他打的：' + esc(e.siteText) + '）' : '') + '</div>' +
-    '<div style="font-weight:bold;margin-top:4px">' + esc(catHours(e.category, e.hours) + workHText(e.workH)) + '</div>' + otHtml(e.otH, 15) + '<div style="font-size:19px;margin-top:4px;white-space:pre-wrap">' + esc(e.text || '（沒寫內容）') + '</div>' +
+    '<div style="font-weight:bold;margin-top:4px">' + esc(catHours(e.category, e.hours) + hdHours(e.workH, e.part)) + '</div>' + otHtml(e.otH, 15) + '<div style="font-size:19px;margin-top:4px;white-space:pre-wrap">' + esc(e.text || '（沒寫內容）') + '</div>' +
     (e.weather ? '<div style="color:var(--navy);margin-top:6px">天氣：' + esc(e.weather) + '</div>' : '') +
     (e.materials && e.materials.length ? '<div style="color:var(--navy)">材料/機具：' + esc(e.materials.map(matText).join('、')) + '</div>' : '') + '</div>';
   // data-cap：點照片放大時下面寫的字（第一行粗體）
@@ -2921,7 +3017,7 @@ function pourNext(list) {
   var t = todayYmd(), n = pourOrder(list).filter(function (d) { return pourOf(d).pourDate && pourOf(d).pourDate >= t; })[0];
   if (!n) return '';
   var p = pourOf(n), d = String(p.pourDate);
-  return (d === t ? '今天灌漿' : '下一次 ' + (+d.slice(5, 7)) + '/' + d.slice(8, 10)) + (p.part ? '（' + p.part + '）' : '') + (p.m3 ? '・' + p.m3 + ' m³' : '');
+  return (d === t ? '今天灌漿' : '下一次 ' + (+d.slice(5, 7)) + '/' + d.slice(8, 10)) + (p.part ? '（' + p.part + '）' : '') + (p.m3 ? '・' + pourAll(p.m3, pourAddsOf(p)) + ' m³' : '');
 }
 /** 施工單裡「🚚 混凝土灌漿數量」那個資料夾下面的小字：「還沒有灌漿數量」「2 份」「2 份・下一次 12/03（2F）・107.1 m³」 */
 function pourFolderSub(list) { var nx = pourNext(list); return list.length ? list.length + ' 份' + (nx ? '・' + nx : '') : '還沒有灌漿數量'; }
@@ -3523,7 +3619,7 @@ function pourDev() { return !!S.s && !S.asCode && (S.s.dev === true || isOwner()
 SITE_ACTS.pouredit = function (id) {
   var d = ((S.office && S.office.pours) || []).filter(function (x) { return x.id === id; })[0]; if (!d || !pourDev()) return;
   var p = pourOf(d);
-  S.modal = { type: 'pouredit', id: id, name: d.name, part: p.part || docTitle(d), date: dateOf(p.pourDate) ? p.pourDate : '', m3: p.m3 || '', actual: p.actual || '', note: pourNoteOf(p), busy: '', err: '', ask: false };
+  S.modal = { type: 'pouredit', id: id, name: d.name, part: p.part || docTitle(d), date: dateOf(p.pourDate) ? p.pourDate : '', m3: p.m3 || '', actual: p.actual || '', note: pourNoteOf(p), adds: pourAddsOf(p), busy: '', err: '', ask: false };
   renderModal();
 };
 function pourEditProblem(m) {
@@ -3531,10 +3627,63 @@ function pourEditProblem(m) {
   if (!dateOf(m.date)) return '要選灌漿日期';
   var v = String(m.m3 == null ? '' : m.m3).trim();
   if (!v || !isFinite(Number(v)) || Number(v) < 0) return 'm³ 要打數字';
+  var pe = pourAddsErr(m.adds); if (pe) return pe;
   var a = String(m.actual == null ? '' : m.actual).trim();
   if (a && (!isFinite(Number(a)) || Number(a) < 0)) return '實際數量要打數字（還沒灌就空白）';
   return '';
 }
+/* 沒算到的部位（收件服務第 114 版，使用者 2026-12-23「下面有寫沒新增到的部位 我想要數量也上去 然後會自動補加修改後的混凝土數量再跟實際的比較」）：
+ * 一列一個部位＋m³（可以打算式），加起來補進合計＝補正後合計，實際拿補正後的比。雲端存 ex1～ex8（接起來「部位|算式;部位|算式」）。App 的 PourAdds.kt 同一套。 */
+var POUR_ADD_MAX = 12;
+function pourAddsOf(p) { var s = ''; for (var i = 1; i <= 8; i++) s += String((p && p['ex' + i]) || ''); return s.split(';').filter(function (x) { return x.trim(); }).map(function (x) { var k = x.indexOf('|'); return k < 0 ? [x, ''] : [x.slice(0, k), x.slice(k + 1)]; }); }
+function pourAddsFilled(a) { return (a || []).map(function (x) { return [Array.from(String(x[0] || '').replace(/[|;]/g, '、').replace(/\s+/g, ' ').trim()).slice(0, 30).join(''), awmClean(x[1]).replace(/[|;]/g, '').slice(0, 40)]; }).filter(function (x) { return x[0] || x[1]; }); }
+function pourAddVal(ex) { var v = awmEval(ex); return v == null || Math.abs(v) >= 100000 ? null : Math.round(v * 100) / 100; }
+function pourAddsSum(a) { return Math.round(pourAddsFilled(a).reduce(function (s, x) { return s + (pourAddVal(x[1]) || 0); }, 0) * 100) / 100; }
+function pourAddsErr(a) {
+  var f = pourAddsFilled(a);
+  for (var i = 0; i < f.length; i++) { var l = '「' + (f[i][0] || '第 ' + (i + 1) + ' 個部位') + '」'; if (!f[i][1]) return l + '還沒填 m³'; if (pourAddVal(f[i][1]) == null) return l + '的 m³ 看不懂：' + f[i][1]; }
+  return f.length > POUR_ADD_MAX ? '沒算到的部位最多 ' + POUR_ADD_MAX + ' 個' : '';
+}
+function pourAddsLabel(a) { return pourAddsFilled(a).map(function (x) { var v = pourAddVal(x[1]); return (x[0] || '其他') + ' ' + (v == null ? '？' : v.toFixed(2)); }).join('、'); }
+/** 補正後合計（字）；沒有補、合計不是數字＝原本的合計 */
+function pourAll(m3, adds) { var c = String(m3 == null ? '' : m3).trim(), s = pourAddsSum(adds); return !s || !c || !isFinite(Number(c)) ? c : (Math.round((Number(c) + s) * 100) / 100).toFixed(2); }
+function pourTrucks(v) { return Math.ceil(Math.round(Number(v) * 1e6) / 1e6 / 9); }
+/** 備註寫「沒有算到4F女兒牆造型+RF梁造型…」→ 那幾個部位（還沒列進去的） */
+function pourFromNote(note, adds) {
+  var m = /(?:沒有?|未)(?:算|加|計|計算|新增|列)(?:到|入|進去)?的?\s*[：:]?\s*([^。；;（(]+)/.exec(String(note || '')); if (!m) return [];
+  var had = (adds || []).map(function (x) { return String(x[0] || '').trim(); });
+  return uniq(m[1].split(/[+＋、，,]/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.length <= 30 && had.indexOf(x) < 0; })).slice(0, POUR_ADD_MAX);
+}
+/** 跟著打的字換的那幾行：算式等於多少、補正後合計 */
+function pourAddsInfo(m) {
+  var f = pourAddsFilled(m.adds), s = pourAddsSum(m.adds), c = String(m.m3 == null ? '' : m.m3).trim(), h = '';
+  f.forEach(function (x) { var v = pourAddVal(x[1]); if (v != null && !isFinite(Number(x[1]))) h += '<div class="pxcalc">' + esc((x[0] || '其他') + '：' + x[1]) + ' ＝ ' + v.toFixed(2) + ' m³</div>'; });
+  if (s && c && isFinite(Number(c))) h += '<div class="pxsum">補正後合計　' + Number(c).toFixed(2) + ' ＋ ' + s.toFixed(2) + ' ＝ ' + pourAll(c, m.adds) + ' m³</div>';
+  return h;
+}
+function pourAddsHtml(m) {
+  var dis = m.busy ? ' disabled' : '', more = pourFromNote(m.note, m.adds);
+  return '<div class="pxbox"><div class="label" style="margin:0;color:var(--warn)">沒算到的部位（填 m³，會自動加進合計）</div>' +
+    m.adds.map(function (x, i) { return '<div class="pxrow"><input type="text" data-f="m.px.' + i + '.0" maxlength="30" placeholder="部位" value="' + esc(x[0]) + '"' + dis + '><input type="text" inputmode="text" data-px="' + i + '" data-f="m.px.' + i + '.1" maxlength="40" placeholder="m³" style="font-weight:bold" value="' + esc(x[1]) + '"' + dis + '><button data-act="pxdel" data-v="' + i + '" aria-label="拿掉"' + dis + '>✕</button></div>'; }).join('') +
+    '<div id="pxinfo">' + pourAddsInfo(m) + '</div>' +
+    (m.adds.length ? '<div class="awmkeys pxkeys"><span>算式鍵</span>' + AWM_KEYS.map(function (c) { return '<button data-act="pxkey" data-v="' + c + '"' + dis + '>' + c + '</button>'; }).join('') + '</div>' : '') +
+    (more.length ? '<button class="ghost" style="margin:8px 0 0;padding:9px;color:var(--navy);border-color:var(--navy);text-align:left" data-act="pxnote"' + dis + '>↓ 從備註帶進來：' + esc(more.join('、')) + '</button>' : '') +
+    (m.adds.length < POUR_ADD_MAX ? '<button class="ghost" style="margin:8px 0 0;padding:9px" data-act="pxadd"' + dis + '>＋ 加一個部位</button>' : '') + '</div>';
+}
+SITE_ACTS.pxadd = function () { var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy) return; m.adds.push(['', '']); m.err = ''; renderModal(); var el = document.querySelector('[data-f="m.px.' + (m.adds.length - 1) + '.0"]'); if (el) el.focus(); };
+SITE_ACTS.pxdel = function (v) { var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy) return; m.adds.splice(+v, 1); m.err = ''; renderModal(); };
+SITE_ACTS.pxnote = function () { var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy) return; var a = pourFromNote(m.note, m.adds); m.adds = m.adds.filter(function (x) { return String(x[0]).trim() || String(x[1]).trim(); }).concat(a.map(function (n) { return [n, '']; })).slice(0, POUR_ADD_MAX); m.err = ''; renderModal(); };
+/** 算式鍵：放進最後點的那一格 m³ */
+SITE_ACTS.pxkey = function (v) {
+  var m = S.modal; if (!m || m.type !== 'pouredit' || m.pxi == null || !m.adds[m.pxi]) return;
+  var el = document.querySelector('[data-px="' + m.pxi + '"]'); if (!el) return;
+  var t = el.value, a = el.selectionStart, b = el.selectionEnd; if (a == null || b == null) a = b = t.length;
+  if (t.length - (b - a) + v.length > 40) return;
+  el.value = t.slice(0, a) + v + t.slice(b); el.focus(); try { el.setSelectionRange(a + v.length, a + v.length); } catch (x) { }
+  m.adds[m.pxi][1] = el.value; pourAddsTouch(m);
+};
+function pourAddsTouch(m) { m.err = ''; var i = $('pxinfo'), n = $('mmsg'), b = $('msave'); if (i) i.innerHTML = pourAddsInfo(m); if (n) n.textContent = pourEditNote(m); if (b) b.disabled = !modalOk(m); }
+document.addEventListener('focusin', function (ev) { var t = ev.target, m = S.modal; if (m && m.type === 'pouredit' && t && t.getAttribute && t.getAttribute('data-px') != null) m.pxi = +t.getAttribute('data-px'); });
 // 實際數量（收件服務第 42 版，使用者 2026-11-16「幫我新增可以填入實際數量 並顯示」）：比合計多／少（跟摺疊機 SheetDoc.actualNote 一樣）
 function pourActualNote(m3, actual) {
   var a = String(actual == null ? '' : actual).trim(), c = String(m3 == null ? '' : m3).trim();
@@ -3544,7 +3693,7 @@ function pourActualNote(m3, actual) {
 }
 // 備註（收件服務第 104 版，使用者 2026-12-15「多一欄備註 可以寫原因」）：雲端一個欄位放不下長的字，收件服務切成 note、note2、note3 三段存，這裡接起來（跟摺疊機 SheetDoc.pourNote 一樣）
 function pourNoteOf(p) { return [p && p.note, p && p.note2, p && p.note3].map(function (x) { return String(x || ''); }).join(''); }
-function pourEditNote(m) { var p = pourEditProblem(m); if (p) return p; var v = Number(m.m3), an = pourActualNote(m.m3, m.actual); return (an === '一樣' ? '實際跟合計一樣。' : an ? '實際比合計' + an + ' m³。' : '') + '約 ' + Math.ceil(Math.round(v * 1e6) / 1e6 / 9) + ' 車（一車 9 m³）。只改手機上顯示的名稱、日期、m³、實際數量、備註，PDF 內容不變；要改 PDF 請在 BricsCAD 重新發布。'; }
+function pourEditNote(m) { var p = pourEditProblem(m); if (p) return p; var all = pourAll(m.m3, m.adds), px = pourAddsSum(m.adds) !== 0, w = px ? '補正後合計' : '合計', an = pourActualNote(all, m.actual); return (an === '一樣' ? '實際跟' + w + '一樣。' : an ? '實際比' + w + an + ' m³。' : '') + '約 ' + pourTrucks(all) + ' 車（一車 9 m³）。只改手機上顯示的，PDF 內容不變；要改 PDF 請在 BricsCAD 重新發布' + (px ? '（發布時已經算進去的部位，要回來把那一列拿掉）。' : '。'); }
 function pourEditModal(m) {
   if (m.ask) return '<h3>刪掉這份灌漿數量？</h3><div style="font-size:15.5px;line-height:24px;margin:4px 0 12px">「' + esc(m.part) + '」（' + esc(m.name) + '）會丟到雲端垃圾桶（30 天內救得回來），手機、網頁都不會再列出來。</div>' +
     (m.err ? '<div class="err">' + esc(m.err) + '</div>' : '') +
@@ -3552,7 +3701,7 @@ function pourEditModal(m) {
   return '<h3>編輯灌漿數量</h3><div class="sub" style="margin:-4px 0 8px;font-size:13px">' + esc(m.name) + '</div>' +
     '<div class="label">名稱（手機上顯示的標題）</div><input type="text" data-f="m.part" maxlength="60" value="' + esc(m.part) + '">' +
     '<div class="row2" style="margin-top:8px"><div><div class="label">灌漿日期</div><input type="date" data-f="m.date" value="' + esc(m.date) + '"></div>' +
-    '<div><div class="label">合計 m³（計算的）</div><input type="text" inputmode="decimal" data-f="m.m3" value="' + esc(m.m3) + '"></div></div>' +
+    '<div><div class="label">合計 m³（計算的）</div><input type="text" inputmode="decimal" data-f="m.m3" value="' + esc(m.m3) + '"></div></div>' + pourAddsHtml(m) +
     '<div class="label" style="margin-top:8px">實際數量 m³（灌完填，還沒灌就空白）</div><input type="text" inputmode="decimal" data-f="m.actual" value="' + esc(m.actual) + '" style="font-weight:bold;color:#15804F">' +
     '<div class="label" style="margin-top:8px">備註（可以寫原因）</div><textarea data-f="m.note" maxlength="100" rows="2" placeholder="例：筏基超挖、泵浦車管子裡剩的"' + (m.busy ? ' disabled' : '') + '>' + esc(m.note || '') + '</textarea>' +
     '<div class="note" id="mmsg" style="margin-top:6px">' + esc(m.err || pourEditNote(m)) + '</div>' +
@@ -3564,7 +3713,7 @@ function pourFail(m, e) { m.busy = ''; m.err = '沒有存到：' + (failMsg(e) |
 SITE_ACTS.pourok = function () {
   var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy || pourEditProblem(m)) return;
   m.busy = '存到雲端…'; m.err = ''; renderModal();
-  api('pour', { op: 'edit', id: m.id, part: String(m.part).trim(), pourDate: m.date, m3: String(m.m3).trim(), actual: String(m.actual == null ? '' : m.actual).trim(), note: Array.from(String(m.note == null ? '' : m.note).replace(/\s+/g, ' ').trim()).slice(0, 100).join('') })
+  api('pour', { op: 'edit', id: m.id, part: String(m.part).trim(), pourDate: m.date, m3: String(m.m3).trim(), actual: String(m.actual == null ? '' : m.actual).trim(), note: Array.from(String(m.note == null ? '' : m.note).replace(/\s+/g, ' ').trim()).slice(0, 100).join(''), adds: pourAddsFilled(m.adds) })
     .then(function () { pourDone(m, '✅ 已改好「' + String(m.part).trim() + '」（手機重新整理後就是新的）'); }, function (e) { pourFail(m, e); });
 };
 SITE_ACTS.pourdelask = function () { var m = S.modal; if (!m || m.type !== 'pouredit' || m.busy) return; m.ask = true; m.err = ''; renderModal(); };
@@ -3592,21 +3741,23 @@ function renderPours() {
       : day > t ? '灌漿日 ' + rocDate(day) + '（' + weekday(day) + '）・ ' + daysBetween(t, day) + ' 天後' : '灌漿日 ' + rocDate(day) + '（' + weekday(day) + '）・ 已過';
     var col = day === t ? 'var(--warn)' : day > t ? 'var(--navy)' : 'var(--muted)';
     var re = d.created && d.modified && (new Date(d.modified) - new Date(d.created)) >= 60000;
-    var dv = pourDev();
+    var dv = pourDev(), px = pourAddsOf(p), pall = pourAll(p.m3, px), pxs = pourAddsSum(px);
     if (dv) h += '<div style="display:flex;align-items:center;gap:6px">';
     h += '<button class="item" data-act="pdfopen" data-v="' + esc(d.id) + '"' + (dv ? ' style="flex:1' + (day === t ? ';border:2px solid var(--orange)' : '') + '"' : day === t ? ' style="border:2px solid var(--orange)"' : '') + '><span class="pdfph">PDF</span><span class="grow">' +
       '<b style="font-size:17px;display:block">' + esc(p.part || docTitle(d)) + '</b>' +
       '<span style="display:block;font-size:14px;color:' + col + ';' + (day && day >= t ? 'font-weight:bold' : '') + '">' + esc(dt) + '</span>' +
       (p.m3 ? '<span style="display:block;font-size:14px">合計 ' + esc(p.m3) + ' m³' + (p.trucks ? ' ・ ' + esc(p.trucks) + ' 車' : '') + '</span>' : '') +
+      // 沒算到的部位、補正後合計（開發者填，收件服務第 114 版，使用者 2026-12-23）
+      (p.m3 && pxs ? '<span style="display:block;font-size:13.5px;line-height:19px;white-space:normal;color:var(--warn)">＋沒算到的 ' + pxs.toFixed(2) + ' m³（' + esc(pourAddsLabel(px)) + '）</span><span style="display:block;font-size:14.5px;font-weight:bold">補正後合計 ' + esc(pall) + ' m³ ・ ' + pourTrucks(pall) + ' 車</span>' : '') +
       // 實際數量（開發者灌完填，收件服務第 42 版）：綠色粗體＋比合計多／少
       (p.actual ? '<span style="display:block;font-size:15px"><b style="color:#15804F">實際 ' + esc(p.actual) + ' m³</b>' +
-        (pourActualNote(p.m3, p.actual) ? '<span style="font-size:13.5px;color:' + (Number(p.actual) > Number(p.m3) ? 'var(--warn)' : 'var(--muted)') + '">（' + esc(pourActualNote(p.m3, p.actual)) + '）</span>' : '') + '</span>' : '') +
+        (pourActualNote(pall, p.actual) ? '<span style="font-size:13.5px;color:' + (Number(p.actual) > Number(pall) ? 'var(--warn)' : 'var(--muted)') + '">（' + esc(pourActualNote(pall, p.actual)) + '）</span>' : '') + '</span>' : '') +
       // 備註（開發者寫的原因，收件服務第 104 版）
       (pourNoteOf(p) ? '<span style="display:block;font-size:13.5px;line-height:19px;white-space:normal">📝 ' + esc(pourNoteOf(p)) + '</span>' : '') +
       '<span class="sub" style="display:block;font-size:12.5px">上傳 ' + esc(shortTime(d.modified) || '─') + (re ? ' ・ 第一次 ' + esc(shortTime(d.created)) : '') + '</span></span><span class="arrow">›</span></button>';
     if (dv) h += '<button class="key" style="flex:none;margin:0 0 8px" data-act="pouredit" data-v="' + esc(d.id) + '">✎ 編輯</button></div>';
   });
-  return h + '<div class="note" style="margin-top:4px">同一份重新上傳會自動換成新的，第一次上傳的時間也會留著。' + (pourDev() ? '開發者：「✎ 編輯」可以改名稱、灌漿日期、m³、填實際數量、寫備註，或刪掉這份。' : '') + '</div></div>';
+  return h + '<div class="note" style="margin-top:4px">同一份重新上傳會自動換成新的，第一次上傳的時間也會留著。' + (pourDev() ? '開發者：「✎ 編輯」可以改名稱、灌漿日期、m³、填沒算到的部位、實際數量、寫備註，或刪掉這份。' : '') + '</div></div>';
 }
 
 /** 施工單在工地裡認的名字：「資料夾/檔名」（沒有資料夾就是檔名；施工單記號用，收件服務第 26 版） */
@@ -3744,9 +3895,16 @@ function cBodyHtml() {
 function cSafe(n) { return String(n).replace(/[\\\/:*?"<>|]/g, '_'); }
 /**
  * 網頁直接改了雲端（發包、日誌）→ 告訴收件服務，叫醒手機馬上檢查（第 32 版即時推播；舊的收件服務不認得就算了）。
- * what／site／text（第 33 版）：iPhone／iPad 網頁的通知寫什麼（contract＝發包；log＝日誌只更新、不跳）
+ * what／site／text（第 33 版）：iPhone／iPad 網頁的通知寫什麼（contract＝發包；log＝日誌更新）
+ * more（收件服務第 114 版，使用者 2026-12-23「施工人員或開發者新增日誌 大家都會跳通知」）：{date, has:1}＝我寫了這一天的日誌 → 大家跳通知（同一個工地同一天只有第一次）
  */
-function webPing(what, site, text) { try { api('ping', { what: what || '', site: site || '', text: text || '' }).catch(function () { }); } catch (e) { } }
+function webPing(what, site, text, more) { try { api('ping', Object.assign({ what: what || '', site: site || '', text: text || '' }, more || {})).catch(function () { }); } catch (e) { } }
+/** 這一天算不算「新增日誌」：自己寫了東西（電腦 Excel 傳來的不算），雲端本來沒有這一天、或就是昨天今天的 */
+function dlNewLog(log, date, fresh) {
+  if (!fresh && date < addDays(todayYmd(), -1)) return null;
+  var mine = (log.items || []).some(function (i) { return dlFilled(i) && i.src !== '電腦'; }) || (log.photos || []).some(function (p) { return p.src !== '電腦'; }) || (String(log.discussion || '').trim() && log.discussionSrc !== '電腦');
+  return mine ? { date: date, has: 1 } : null;
+}
 
 // ---------- 網頁推播（收件服務第 33 版，使用者 2026-11-14「如果是蘋果的手機跟平板呢」→ A） ----------
 // iPhone／iPad 從主畫面圖示打開、電腦的瀏覽器：按「🔔 開啟通知」→ 用免費的 Firebase（專案 bojie-push，沒有帳單）拿通知碼交給收件服務，
@@ -6372,13 +6530,17 @@ function renderLogsLead() {
   cats.forEach(function (c, k) {
     var it = logItem(log, c), done = !!it, sum = '';
     if (it) sum = [[it.vendor, it.qty ? it.qty + it.unit : ''].filter(Boolean).join(' '), it.lines[0] || ''].filter(Boolean).join(' ・ ');
+    // 開發者打的、寫的人都確認過了的那幾行不算（2026-12-23）
+    var own = it ? lpOwnView(((log && log.items) || []).filter(function (x) { return canonCat(x.category) === c; })[0], ws.filter(function (w) { return canonCat(w.category) === c; }), false) : null;
+    if (own) sum = own.sum;
     h += '<button class="lrow' + (done ? ' done' : '') + '"' + (done ? ' data-act="logx" data-v="' + esc(c) + '"' : ' style="cursor:default"') + '><b>' + esc(c) + '</b><span class="v">' + esc(sum || '─') + '</span>' +
       (cnt[c] ? '<span class="pn">📷' + cnt[c] + '</span>' : '') + (it && it.pc ? '<span>🖥</span>' : '') + '<span class="ck">' + (done ? '✓' : '') + '</span></button>';
     if (done && open[key(c)]) {
-      var head = [it.vendor, it.qty ? it.qty + it.unit : ''].filter(Boolean).join(' ・ ');
+      var head = own ? own.head : [it.vendor, it.qty ? it.qty + it.unit : ''].filter(Boolean).join(' ・ ');
       h += '<div style="padding:0 8px 6px 14px">' + (head ? '<div class="sub" style="font-size:14px">' + esc(head) + '</div>' : '') +
-        it.lines.map(function (l) { return '<div style="font-size:15px;line-height:21px">' + esc(l) + '</div>'; }).join('') + '</div>';
+        (own ? own.lines : it.lines).map(function (l) { return '<div style="font-size:15px;line-height:21px">' + esc(l) + '</div>'; }).join('') + '</div>';
     }
+    if (own) h += own.html;
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
       // 不算的代填那筆（w.sup，收件服務第 105 版，使用者 2026-12-15）：灰色、註明
       h += '<div class="wrow' + (supOn(w) ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + (supOn(w) ? '\n🚫 ' + SUP_LABEL : '') + '</div>' + otHtml(w.otH);
@@ -6541,6 +6703,7 @@ function modalOk(m) {
   if (m.type === 'todoedit') return !!m.text.trim();
   if (m.type === 'wmerge') return !m.busy && m.picked.length >= 2 && !!String(m.text || '').trim();
   if (m.type === 'task') return !m.busy && !!m.text.trim() && m.to.length > 0;
+  if (m.type === 'taskwhy') return !m.busy && !!String(m.why || '').trim();
   if (m.type === 'padd') return !m.busy && !!m.name.trim();
   if (m.type === 'dladd') return dlAddOk(m);
   if (m.type === 'omat') return !m.busy && !!(String(m.vendor || '').trim() || String(m.qty || '').trim());
@@ -7037,6 +7200,7 @@ function saveDraft(d, tag) {
     S.progress = tag + '上傳內容…'; render();
     var entry = { date: d.date, site: S.site, category: d.cat, hours: d.hours || hoursToWork(d.workH) || '1', text: withSub(subsOf(d.cat).length ? d.sub : '', d.text), weather: d.weather, materials: mats, siteText: d.siteText.trim() };
     if (hasHours()) { entry.workH = String(d.workH || '').trim(); entry.otH = String(d.otH || '').trim(); }   // 工時、加班（第 24 版）
+    if (hdOn()) entry.part = d.part || '';   // 時段（第 114 版）：上午4+下午2
     if (d.id) entry.id = d.id;
     else if (d.forName && d.forName !== '?') entry.name = d.forName;   // 管理者幫施工人員補一筆
     var chain = api('save', { entry: entry }).then(function (r) { d.id = r.id; });
@@ -7047,6 +7211,7 @@ function saveDraft(d, tag) {
         d.helped = d.helped || []; if (d.helped.indexOf(n) >= 0) return;
         S.progress = tag + '幫 ' + n + ' 存一筆…'; render();
         var e2 = Object.assign({}, entry, { name: n, materials: [] }), log = d.helpLog || { ok: {}, skip: [] }; delete e2.id;
+        if (S.s.role === '管理者') { if (helpHas(n, d)) { d.helped.push(n); return; } e2.help = 1; }   // 開發者改別人那一筆時順便幫他記（第 114 版）
         return api('save', { entry: e2 }).then(function () { d.helped.push(n); log.ok[n] = (log.ok[n] || 0) + 1; }, function (e) {
           if (!e || !/^HELPED/.test(String(e.error || ''))) throw e;
           d.helped.push(n); log.skip.push(errText(e));
@@ -7107,6 +7272,20 @@ function saveDraft(d, tag) {
     return chain.then(function () { return firstErr ? '有 ' + (d.local.length + d.localR.length) + ' 張沒傳上去：' + firstErr : ''; });
 }
 
+/** 那位沒有手機的同事，這一天這個大項已經有一筆了＝回那一筆 */
+function helpHas(n, d) {
+  return (S.entries || []).concat((S.log && S.log.workers) || []).filter(function (e) { return e.name === n && e.date === d.date && e.site === S.site && e.id !== d.id && e.status !== '已刪除' && canonCat(effW(e).category) === d.cat; })[0] || null;
+}
+/** 開發者改施工人員傳的那一筆：一起做、沒有手機的同事點了，存檔時幫他記一筆一樣的
+ *  （收件服務第 114 版，使用者 2026-12-23「我在修改他們資料時應該也要有選擇施工人員吉的功能，因為有些施工人員不會用手機」；App 的 EntryFormScreen 一樣） */
+function helpCard(d, other) {
+  var names = (S.s.helpFor || []).filter(function (n) { return n !== other; }); if (!names.length) return '';
+  var has = names.filter(function (n) { return helpHas(n, d); }), free = names.filter(function (n) { return has.indexOf(n) < 0; }), on = (d.helpSel || []).filter(function (n) { return free.indexOf(n) >= 0; });
+  return '<div class="card" style="background:#F1EEFF"><div class="label">一起做的同事（他沒有手機，幫他一起記）</div>' +
+    (free.length ? '<div class="chips">' + free.map(function (n) { var x = on.indexOf(n) >= 0; return chip('helpsel', n, (x ? '✓ ' : '') + n, x); }).join('') + '</div><div class="note"' + (on.length ? ' style="color:#5B3FC4"' : '') + '>' +
+      (on.length ? '存檔時幫 ' + esc(on.join('、')) + ' 各記一筆一樣的（大項、工數、內容），直接算已確認；日誌、PDF 排成同一行「…(' + esc([other].concat(on).join('+')) + ')」。' : '跟 ' + esc(other) + ' 一起做的就點他；沒有就不用點。') + '</div>' : '') +
+    has.map(function (n) { var x = effW(helpHas(n, d)); return '<div class="note">' + esc(n + ' 這天「' + d.cat + '」已經有一筆了：' + hoursLabel(x.hours) + '・' + (x.text || '（沒寫內容）')) + '。要改就點他那一筆。</div>'; }).join('') + '</div>';
+}
 function openEdit(e) {
   var days = windowDays(), s = S.s;
   var pending = !!(e && e.reqStatus === '待確認');
@@ -7124,7 +7303,7 @@ function openEdit(e) {
     // 工時、加班（小時，收件服務第 24 版）：2026-11-18 起按小時；舊的那筆沒有工時就照工數換（全天＝8 小時）；新的要自己選
     workH: src.workH || (e && hrsOf(Number(src.hours) * HOURS_PER_DAY) ? numTxt(Number(src.hours) * HOURS_PER_DAY) : ''), otH: src.otH || '',
     // 一天好幾項（新增的時候）：items＝每一項，cur＝正在填的那項（它的內容在上面這些欄位）
-    multi: !e, items: [itemBlank()], cur: 0, whOther: false, done: false,
+    multi: !e, items: [itemBlank()], cur: 0, whOther: false, done: false, am: false, pm: false, amH: '', pmH: '', part: '', hdPick: false, hdShow: false,
     mats: (src.materials || []).map(function (m) { return { vendor: m.vendor || '', qty: m.qty || '', unit: m.unit || '' }; }),
     siteText: e ? (e.siteText || '') : '', remote: e ? (e.photos || []).slice() : [], removed: [], local: [],
     remoteR: e ? (e.receipts || []).slice() : [], removedR: [], localR: [],
@@ -7135,6 +7314,9 @@ function openEdit(e) {
     touchedWx: false, lastAuto: '', proxy: !!(e && e.proxy), pending: pending, reqStatus: e ? (e.reqStatus || '') : '', orig: e
   };
   S.d.whOther = !!S.d.workH && HOUR_CHIPS.indexOf(String(S.d.workH)) < 0;   // 舊的那筆是 2.5 小時之類的：打開「其他」
+  // 上午／下午（2026-12-23）：那一筆存的時段跟小時對得起來才帶出來；小時照原本存的（不會因為那天還有別件就自己重分）
+  var hp0 = hdParse(src.part || (e && e.part)), hs0 = function (x) { return x > 0 ? numTxt(x) : ''; };
+  if (e && hp0[0] + hp0[1] > 0 && Math.abs(hp0[0] + hp0[1] - (hrsOf(S.d.workH) || 0)) < 0.01) Object.assign(S.d, { am: hp0[0] > 0, pm: hp0[1] > 0, amH: hs0(hp0[0]), pmH: hs0(hp0[1]), part: hdText(hp0[0], hp0[1]), hdPick: true });
   S.wx = {};
   go('edit');
   // 天氣自動帶入（今天即時、昨天前天用那天下午記的）
@@ -8371,6 +8553,7 @@ var ACT = {
       case 'task': if (isOffice()) { setSite(n.site); openTasks('hub'); } else { loadMyTasks(); render(); } return;   // 派工
       case 'snote': openSheetNote(n); return;   // 施工單記號：打開那份、跳到那一頁
       case 'worker': setSite(n.site); openWork('hub'); return;
+      case 'log': setSite(n.site); openLogs('hub'); if (n.date) loadLog(n.date); return;   // 開發者新增日誌：打開那一天
       default: render();
     }
   },
@@ -8395,6 +8578,10 @@ var ACT = {
     if (v === 'other') { d.whOther = true; render(); var el = document.querySelector('#mcur [data-f="workH"]') || document.querySelector('[data-f="workH"]'); if (el) el.focus(); return; }
     d.whOther = false; d.workH = v; d.hours = hoursToWork(v); S.err = ''; render();
   },
+  // 上午／下午（2026-12-23）：hdsel＝點上午／下午；hdmore＝打開「改小時」；hdh＝自己選幾小時（再點一次＝照自動分的）
+  hdsel: function (v) { var d = S.d; if (!d || S.busy) return; d.hdPick = true; if (v === 'am') { d.am = !d.am; d.amH = ''; } else { d.pm = !d.pm; d.pmH = ''; } S.err = ''; render(); },
+  hdmore: function () { var d = S.d; if (!d) return; d.hdShow = !d.hdShow; render(); },
+  hdh: function (v) { var d = S.d, p = v.split('|'), k = p[0] + 'H'; if (!d || S.busy) return; d.hdPick = true; d[k] = d[k] === p[1] ? '' : p[1]; S.err = ''; render(); },
   itemadd: function () {
     var d = S.d; if (!d.multi || S.busy) return;
     var cur = itemTake(d);
@@ -8531,7 +8718,7 @@ var ACT = {
       // 送出以後列出來給他確認（只有新增；使用者 2026-11-19「他輸入完都不知道有輸入什麼」）
       var sent = its ? { head: md(d.date) + '　' + (S.site === UNFILED ? '未分組' : S.site), rows: its.map(function (x) {
         var it = x.it, pics = (it.remote || []).length + (it.local || []).length;
-        return { t: it.cat + (it.sub && subsOf(it.cat).length ? '【' + it.sub + '】' : '') + (hrsOf(it.workH) ? '　' + numTxt(hrsOf(it.workH)) + ' 小時' : '') + (hrsOf(it.otH) ? '　加班 ' + numTxt(hrsOf(it.otH)) + ' 小時' : ''),
+        return { t: it.cat + (it.sub && subsOf(it.cat).length ? '【' + it.sub + '】' : '') + (hdLabel(it.part) ? '　' + hdLabel(it.part) : hrsOf(it.workH) ? '　' + numTxt(hrsOf(it.workH)) + ' 小時' : '') + (hrsOf(it.otH) ? '　加班 ' + numTxt(hrsOf(it.otH)) + ' 小時' : ''),
           s: (String(it.text || '').trim() || '（沒寫內容）') + (pics ? '　照片 ' + pics + ' 張' : '') };
       }) } : null;
       if (sent && d.helpLog) {
@@ -8934,6 +9121,7 @@ document.addEventListener('input', function (ev) {
   if (k === 'todoText') { S.todoText = v; var tb = $('todoaddbtn'); if (tb) tb.disabled = !v.trim(); return; }
   if (k.indexOf('m.') === 0) {
     var m = S.modal; if (!m) return;
+    if (k.indexOf('m.px.') === 0) { var pq = k.split('.'); if (m.adds && m.adds[+pq[2]]) { m.adds[+pq[2]][+pq[3]] = v; pourAddsTouch(m); } return; }   // 灌漿：沒算到的部位
     m[k.slice(2)] = v;
     if (k === 'm.day') { renderModal(); return; }   // 選了日子：下面的「📅 11/12（四）」跟著換
     var b = $('msave'); if (b) b.disabled = !modalOk(m) || !!m.busy;
@@ -8942,7 +9130,7 @@ document.addEventListener('input', function (ev) {
     if (mm && m.type === 'siteedit') { m.err = ''; mm.textContent = siteEditNote(m); }
     var eb = $('siteextbox'); if (eb && k === 'm.end' && m.type === 'siteedit') eb.innerHTML = siteExtHtml(m);
     if (mm && m.type === 'pgplan') { m.err = ''; mm.textContent = pgPlanCheck(m).err || PG_NOTE; }   // 施工進度：還差什麼   // 展延那三格的日期跟著竣工日期換（不整個重畫，電腦上打日期不會跳掉）
-    if (mm && m.type === 'pouredit') { m.err = ''; mm.textContent = pourEditNote(m); }
+    if (m.type === 'pouredit') pourAddsTouch(m);
     var un = $('mcunitnote'); if (un && m.type === 'contract') un.textContent = cUnitNote(m);   // 單價×數量（第 43 版）
     if (mm && m.type === 'cfdir') mm.textContent = String(m.name || '').trim() ? cfDirProblem(m.name) : '';   // 發包：新增資料夾的名字哪裡不行
     if (m.type === 'pfcost') { if (mm) mm.textContent = pfCostNote(m); var pa = $('pfcamt'); if (pa) pa.innerHTML = pfCostAmtHtml(m); }   // 專案盈餘的費用：複價跟著數量、單價算（正在打複價那一格時不換）
@@ -10300,7 +10488,7 @@ function loadTasks() {
 function loadMyTasks() {
   return api('task', { op: 'list' }).then(function (r) {
     var me = S.s.name, day = Date.now() - 86400000;
-    S.myTasks = (r.items || []).filter(function (t) { var x = t.rep[me] || {}; return !x.done || x.done > day; })
+    S.myTasks = (r.items || []).filter(function (t) { var x = t.rep[me] || {}; return !(t.done && x.no && x.no < day) && (!x.done || x.done > day); })
       .sort(function (a, b) { var da = !!(a.rep[me] || {}).done, db = !!(b.rep[me] || {}).done; return (da - db) || cmp(a.date || '9', b.date || '9') || (b.at - a.at); });
     renderSoft();
   }).catch(function () { });
@@ -10323,6 +10511,7 @@ function taskCardHtml(t) {
   t.to.forEach(function (n) {
     var r = t.rep[n] || {};
     h += '<div style="font-size:14.5px;line-height:21px">👷 ' + esc(n) + '：' + (r.done ? '<b style="color:var(--green)">做好了 ' + taskWhen(r.done) + '</b>' :
+      r.no ? '<b style="color:#B42318">🙋 那天有事' + (r.why ? '：' + esc(r.why) : '') + '（' + taskWhen(r.no) + '）</b>' :
       r.got ? '<b style="color:var(--blue)">收到了 ' + taskWhen(r.got) + '</b>' : '<span style="color:var(--muted)">還沒收到</span>') + '</div>';
   });
   h += '</div><div class="row" style="margin-top:8px;gap:8px;justify-content:flex-end">' + (t.photo ? '<button class="key" data-act="taskphoto" data-v="' + esc(t.id) + '">📷 照片</button>' : '') +
@@ -10338,7 +10527,10 @@ function myTaskCard() {
       '<div class="sub" style="font-size:13px">' + esc([t.site, t.date ? '📅 ' + calDay(t.date) : '', t.by + ' 派的'].filter(Boolean).join(' ・ ')) + '</div>' +
       '<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="key' + (r.got ? ' on' : '') + '" data-act="taskack" data-v="' + esc(t.id) + '|got">' + (r.got ? '👌 已收到' : '👌 收到') + '</button>' +
       '<button class="key' + (r.done ? ' on' : '') + '" data-act="taskack" data-v="' + esc(t.id) + '|done">' + (r.done ? '✅ 已做好' : '✅ 做好了') + '</button>' +
-      (t.photo ? '<button class="key" data-act="taskphoto" data-v="' + esc(t.id) + '">📷 照片</button>' : '') + '</div></div>';
+      (t.photo ? '<button class="key" data-act="taskphoto" data-v="' + esc(t.id) + '">📷 照片</button>' : '') + '</div>' +
+      // 那天有事：寫原因（收件服務第 114 版，使用者 2026-12-23「派工的那天施工人員有事情 可以在被派工下輸入原因 主任老闆開發者就會看到」）
+      (r.no ? '<div class="taskaway">🙋 你說那天有事：' + esc(r.why || '') + '<div class="row" style="gap:18px;margin-top:4px"><button class="hdmore" style="color:var(--navy)" data-act="taskwhy" data-v="' + esc(t.id) + '">✎ 改原因</button><button class="hdmore" style="color:var(--navy)" data-act="taskwhyno" data-v="' + esc(t.id) + '">↩ 沒事了，我可以去</button></div></div>' :
+        r.done || Number(S.s.version) < 114 ? '' : '<button class="ghost red" style="margin:8px 0 0;padding:9px" data-act="taskwhy" data-v="' + esc(t.id) + '">🙋 那天有事，不能去</button>') + '</div>';
   });
   return h + '<div class="sub" style="font-size:12.5px">按「收到」「做好了」，派工的人會收到通知；按錯再按一次可以取消。</div></div>';
 }
@@ -10358,6 +10550,14 @@ function taskModal(m) {
   if (m.id) h += '<button class="link red" style="margin-top:8px;' + (m.ask ? 'font-weight:bold' : '') + '" data-act="mtkdel">' + (m.ask ? '確定要取消這個派工嗎？（大家都看不到了）' : '取消這個派工') + '</button>';
   h += m.err ? '<div style="color:var(--red);font-size:14px">' + esc(m.err) + '</div>' : '';
   return h + '<div class="btns"><button class="dim" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button><button id="msave" data-act="mtksave"' + (modalOk(m) ? '' : ' disabled') + '>' + (m.busy ? '存檔中…' : m.id ? '存檔' : '派出去') + '</button></div>';
+}
+/** 那天有事：寫原因（點常用的或自己打）；送出以後開發者、老闆、主任看得到、會跳通知 */
+function taskWhyModal(m) {
+  return '<h3>🙋 那天有事</h3><div class="sub" style="font-size:15px;line-height:21px;white-space:pre-wrap">' + esc([m.date ? calDay(m.date) : '', m.text].filter(Boolean).join('　')) + '</div>' +
+    '<div class="label" style="margin-top:10px">為什麼不能去（一定要寫）</div><textarea data-f="m.why" maxlength="100" placeholder="例：家裡有事，下午才能到"' + (m.busy ? ' disabled' : '') + '>' + esc(m.why) + '</textarea>' +
+    '<div class="chips" style="margin-top:6px">' + ['請假', '看醫生', '家裡有事', '在別的工地'].map(function (w) { return chip('taskwhyq', w, w, m.why === w, true); }).join('') + '</div>' +
+    '<div class="note" style="margin-top:6px">主任、老闆、開發者會收到通知，看得到你寫的原因；其他人看不到。</div>' + (m.err ? '<div style="color:var(--red);font-size:14px;margin-top:6px">' + esc(m.err) + '</div>' : '') +
+    '<div class="btns"><button class="dim" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button><button id="msave" data-act="taskwhyok"' + (modalOk(m) ? '' : ' disabled') + '>' + (m.busy ? '送出中…' : '送出') + '</button></div>';
 }
 function taskPhotoModal(m) {
   return '<h3>📷 派工的照片</h3>' + (m.url ? '<img src="' + m.url + '" style="width:100%;border-radius:10px" alt="">' : '<div class="sub">' + esc(m.err || '照片載入中…') + '</div>') +
@@ -10395,6 +10595,18 @@ ACT.taskack = function (v) {
   if (undo) delete r[p[1]]; else r[p[1]] = Date.now();
   render();
   api('task', { op: 'ack', id: t.id, kind: p[1], undo: undo }).then(function () { loadMyTasks(); }, function (e) { var x = failMsg(e); if (x) alert('沒有送出：' + x); loadMyTasks(); });
+};
+ACT.taskwhy = function (id) { var t = findTask(id); if (!t) return; S.modal = { type: 'taskwhy', id: t.id, text: t.text, date: t.date || '', why: (t.rep[S.s.name] || {}).why || '', busy: false, err: '' }; renderModal(); };
+ACT.taskwhyq = function (v) { var m = S.modal; if (!m || m.type !== 'taskwhy' || m.busy) return; m.why = v; renderModal(); };
+ACT.taskwhyok = function () {
+  var m = S.modal; if (!m || m.type !== 'taskwhy' || !modalOk(m)) return;
+  m.busy = true; m.err = ''; renderModal();
+  api('task', { op: 'ack', id: m.id, kind: 'no', why: String(m.why).trim(), undo: false }).then(function () { if (S.modal === m) closeModal(); loadMyTasks(); }, function (e) { m.busy = false; m.err = '沒有送出：' + (failMsg(e) || '網路有問題'); if (S.modal === m) renderModal(); });
+};
+ACT.taskwhyno = function (id) {
+  var t = findTask(id), me = S.s.name; if (!t || !t.rep[me]) return;
+  delete t.rep[me].no; delete t.rep[me].why; render();
+  api('task', { op: 'ack', id: id, kind: 'no', undo: true }).then(function () { loadMyTasks(); }, function (e) { var x = failMsg(e); if (x) alert('沒有送出：' + x); loadMyTasks(); });
 };
 ACT.taskphoto = function (id) {
   var m = { type: 'tphoto', id: id, url: '', err: '' }; S.modal = m; renderModal();
@@ -11138,7 +11350,7 @@ function adminEditBox(d) {
       '<div class="note" style="margin-top:6px">他看得到這筆，但不能直接改，只能申請修改（你同意才換）。</div></div>';
   } else if (d.id && o && o.name && o.name !== s.name) {
     h += '<div class="box" style="border-color:#2D9CDB;background:#EEF6FD"><b>' + esc(o.name) + ' 的工作</b>' + (o.proxy ? '（你幫他填的）' : '') +
-      (!o.proxy && Number(s.version) >= 25 ? '<div style="margin-top:4px">他原本寫的：' + esc(canonCat(o.category) + '｜' + hoursLabel(o.hours) + workHText(o.workH) + (otLabel(o.otH) ? '｜' + otLabel(o.otH) : '') + '｜' + (o.text || '（沒寫內容）')) + '</div>' +
+      (!o.proxy && Number(s.version) >= 25 ? '<div style="margin-top:4px">他原本寫的：' + esc(canonCat(o.category) + '｜' + hoursLabel(o.hours) + hdHours(o.workH, o.part) + (otLabel(o.otH) ? '｜' + otLabel(o.otH) : '') + '｜' + (o.text || '（沒寫內容）')) + '</div>' +
         '<div class="sub">你改了存檔＝確認：只改你的日誌（數量、累計、PDF、Excel）；他寫的不會被改，他只會看到「✓ 已確認」。</div>' +
         // 取消確認（12/15p，使用者 2026-12-15「A 加」：按錯確認時用）：已經確認的那筆才有；App 的 WorkerSup.canUnconfirm 同一個條件
         (canUnok(o) ? '<div class="unokrow"><b>✓ 已確認</b><span>這筆算進日誌、數量、累計、PDF、Excel。</span><button class="ghost red" data-act="unok"' + (S.busy ? ' disabled' : '') + '>↩ 取消確認</button></div>' :
@@ -12081,10 +12293,11 @@ function renderDlog() {
       var head = [it.vendor, dlQty(it) ? dlQty(it) + (it.unit || '') : ''].filter(Boolean).join(' ');
       sum = [head, (it.lines || []).map(dlFull).filter(Boolean)[0] || ''].filter(Boolean).join(' ・ ');
     }
+    var own = lpOwnView(it, ws.filter(function (w) { return canonCat(w.category) === c; }), true); if (own) sum = own.sum;   // 我打的、寫的人都確認過了的那幾行不算（2026-12-23）
     // 這個大項在等會計資料的那幾家：寫在前面「📌銘洋 等會計資料」，那一家的照片也算進張數
     var wv = dlWaitsOf(e, c), wn = wv.length ? ps.filter(function (p) { return dlIsWaiting(e, p) && wv.indexOf(String(p.vendor || '').trim()) >= 0; }).length : 0;
     if (wv.length) sum = ['📌' + wv.join('、') + ' 等會計資料', sum].filter(Boolean).join(' ・ ');
-    h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false);
+    h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false) + (own ? own.html : '');
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
       var sup = supOn(w), wait = cv && !w.ok && !sup;   // sup＝不算的代填那筆（收件服務第 105 版）
       h += '<div class="wrow' + (wait || sup ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + '</div>';
@@ -12117,7 +12330,7 @@ function renderDlog() {
 /** 日期（‹ 115.11.14（週六）▼ ›，點日期選別天）＋這天的天氣 */
 function dlDayCard(dl) {
   var e = dl.e, t = todayYmd(), today = dl.date === t;
-  var h = '<div class="card" id="dlwxcard"><div class="row" style="gap:6px"><div class="dlpill"><button data-act="dlday" data-v="' + addDays(dl.date, -1) + '">‹</button>' +
+  var h = '<div class="card" id="dlwxcard"><div class="row" style="gap:6px;flex-wrap:wrap"><div class="dlpill"><button data-act="dlday" data-v="' + addDays(dl.date, -1) + '">‹</button>' +
     // 點日期＝跟摺疊機一樣的月曆（青點＝有資料、紅點＝有記工作狀況、下面看那天做了什麼；使用者 2026-11-14「要跟手機版的一樣」）
     '<button class="dldate' + (today ? '' : ' old') + '" data-act="dlcal">' + rocDate(dl.date) + '（' + weekday(dl.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="dlday" data-v="' + addDays(dl.date, 1) + '"' + (today ? ' disabled' : '') + '>›</button></div><span class="grow"></span>' +
@@ -12754,7 +12967,7 @@ function dlAppendLine(site, date, cat, text) {
     ['items', 'materials', 'photos'].forEach(function (k) { if (!merged[k]) merged[k] = []; });
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
-      .then(function () { delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)]; webPing('log', site); return { full: false }; });
+      .then(function () { delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)]; webPing('log', site, '', dlNewLog(merged, date, !day.id)); return { full: false }; });
   });
 }
 
@@ -12883,6 +13096,58 @@ function lpGroup(es) {
   });
   return gs;
 }
+/* OWNCUT：開發者自己打在日誌大項裡的那幾行，哪幾行不算（使用者 2026-12-23「已經勾選施工人員的資料，可是為何我自己打的匯出 pdf 一樣會跑出來」）。
+ * 那一行寫的人，每一個在這一天、這個大項都有確認過的 → 用他們的，這一行的內容、數量不算（PDF、累計、電腦 Excel、工項累計都不放）。
+ * 沒寫名字、別家、單位不是工、人數比名字多、有人還沒確認、同一個人也寫在照舊的那一行 → 照舊印。日誌裡的字不刪；取消確認就算回來。
+ * App 的 OwnLines.kt、收件服務 ownDrop_、電腦 drive_pc.ps1 的 Get-OwnCut 同一套，四邊要一樣。
+ * a＝那個大項（雲端那份或正在編輯的）；cw＝會放進日誌的施工人員。回 {dropped:[{l, full}], rest:[{l, o 別家?, was 原本的全文}], qty 柏捷剩下的數量} */
+function lpOwnCut(a, cw) {
+  var none = { dropped: [], rest: [], qty: '' }, wids = a.wids || [], names = {}, any = false;
+  cw.forEach(function (w) { if (wids.indexOf(w.id) < 0) { names[String(w.name).trim()] = 1; any = true; } });
+  var m = dlMain(a); if (!any || m.v !== '柏捷' || m.u !== '工') return none;
+  var src = a.lines || [], ed = src.some(function (l) { return l && l.people !== undefined; }), hasT = Array.isArray(a.total) && a.total.some(function (x) { return !!dlLineQty(x); });
+  var ls = dlTidy(ed || hasT ? a : Object.assign({}, a, { people: 0, people2: 0 })), lm = ls.some(function (l) { return +l.people > 0; }), per = lm && a.src !== '電腦';
+  var who = function (l) { return (l.workers || []).map(function (n) { return String(n).trim(); }).filter(Boolean); };
+  var main = [], full = []; ls.forEach(function (l, i) { full.push(dlFull(l, i)); if (!dlOther(m, l)) main.push(i); });
+  var out = main.filter(function (i) { var w = who(ls[i]); return String(ls[i].text || '').trim() && w.length && w.every(function (n) { return names[n]; }) && (!per || (+ls[i].people || 0) <= w.length); });
+  for (;;) {
+    var keep = {}; main.forEach(function (i) { if (out.indexOf(i) < 0) who(ls[i]).forEach(function (n) { keep[n] = 1; }); });
+    var nx = out.filter(function (i) { return !who(ls[i]).some(function (n) { return keep[n]; }); });
+    if (nx.length === out.length) break; out = nx;
+  }
+  if (!out.length) return none;
+  if (!per) {
+    if (out.length !== main.length) return none;
+    var n = lm ? main.reduce(function (s, i) { return s + (+ls[i].people || 0); }, 0) : (+a.people || 0) + (+a.people2 || 0);
+    if (!lm && !n && String(a.qtyText || '').trim()) { var bad = false; String(a.qtyText).split('+').forEach(function (x) { var q = dlLineQty(x); if (q) n += q.people; else bad = true; }); if (bad) return none; }
+    if (n > main.reduce(function (s, i) { return s + who(ls[i]).length; }, 0)) return none;
+  }
+  var rest = []; ls.forEach(function (l, i) { if (out.indexOf(i) < 0) rest.push({ l: l, o: dlOther(m, l), was: full[i] }); });
+  return { dropped: out.map(function (i) { return { l: ls[i], full: full[i] }; }), rest: rest, m: m,
+    qty: per ? rest.filter(function (r) { return !r.o && +r.l.people > 0; }).map(function (r) { return r.l.people + '*' + (r.l.hours || '1'); }).join('+') : '' };
+}
+/** 別家那一行（分開寫廠商）：{vendor, unit, qty} */
+function lpOwnRow(cut, r) { return { vendor: dlLV(r.l), unit: String(r.l.unit || cut.m.u).trim(), qty: +r.l.people > 0 ? r.l.people + '*' + (r.l.hours || '1') : '' }; }
+/** 不算的那一行的照片，說明改用哪一行：同一件事的 → 寫到的人最多的 → 第一行。printed＝[{names, full}] */
+function lpOwnCap(l, printed) {
+  var who = (l.workers || []).map(function (n) { return String(n).trim(); }), best = null, bs = -1;
+  printed.forEach(function (p) {
+    var n = p.names.filter(function (x) { return who.indexOf(x) >= 0; }).length; if (!n) return;
+    var body = p.full.slice(p.full.indexOf('.') + 1), k = body.lastIndexOf('('); if (k >= 0) body = body.slice(0, k);
+    var s = (lpSame(l.text, body) ? 100 : 0) + n; if (s > bs) { bs = s; best = p.full; }
+  });
+  return best;
+}
+/** 日誌畫面上那個大項：{sum 摘要, html 不算的那幾行}；沒有不算的＝null。mine＝開發者自己看的 */
+function lpOwnView(a, ws, mine) {
+  if (!a) return null;
+  var cut = lpOwnCut(a, ws.filter(function (w) { return wxOk(w) && !supOn(w); })); if (!cut.dropped.length) return null;
+  var head = cut.rest.length ? [cut.m.v, cut.qty ? cut.qty + cut.m.u : ''].filter(Boolean).join(' ') : '';
+  var lines = cut.rest.map(function (r, i) { return dlFull(r.l, i) + dlNote(cut.m, r.l); }).filter(Boolean);
+  return { head: head, lines: lines, sum: cut.rest.length ? [head, lines[0] || ''].filter(Boolean).join(' ・ ') : '用他們填的',
+    html: cut.dropped.map(function (x) { return '<div class="owndrop">🚫 ' + (mine ? '你打的這一行不印' : '開發者打的這一行不算') + '：' + esc(x.full.replace(/^\d+\./, '')) + '<em>' + esc((x.l.workers || []).join('、')) + ' 的都確認了，PDF、數量、累計用他們的。' + (mine ? '要照印：點進大項，把這一行的名字拿掉。' : '') + '</em></div>'; }).join('') };
+}
+/* OWNCUT-END */
 /** 累計（Cumul.Book）：logs＝{日期: 日誌}，byDay＝{日期: [施工人員]} */
 function lpBook(logs, byDay, cats, confirmedOnly) {
   var rows = {}, ot = {};
@@ -12892,12 +13157,15 @@ function lpBook(logs, byDay, cats, confirmedOnly) {
     uniq(cats.concat((log.items || []).map(function (x) { return canonCat(x.category); }))).forEach(function (c) {
       var a = lpItem(log, c), cw = ws.filter(function (w) { return w.category === c; }), filled = lpFilled(a);
       if (!filled && !cw.length) return;
-      var vendor = filled ? String(a.vendor || '柏捷') : '', unit = filled ? String(a.unit || '工') : '', qty = filled ? lpQty(a) : '';
+      var cut = lpOwnCut(a, cw), on = cut.dropped.length > 0;   // 開發者自己打的、寫的人都確認過了的那幾行不算（2026-12-23）
+      var vendor = filled ? String(a.vendor || '柏捷') : '', unit = filled ? String(a.unit || '工') : '', qty = on ? cut.qty : filled ? lpQty(a) : '';
+      if (on) a = { wids: a.wids, lines: cut.rest.map(function (r) { return r.l; }) };
       if (cw.length) { if (!vendor.trim()) vendor = '柏捷'; if (!unit.trim()) unit = '工'; qty = lpWithWorkers(a, vendor, unit, qty, cw); }
       var v = lpEval(qty);
       if (v != null && vendor.trim()) (rows[c] = rows[c] || []).push({ d: d, vendor: vendor.trim(), unit: unit.trim(), q: v });
       // 分開寫廠商（2026-11-21，Excel 那一格拆成一列一家以後也是一列一列加）：別家那幾行各自算進自己那一家
-      if (filled) lpOthers(a).forEach(function (o) { if (o.q != null && o.vendor) (rows[c] = rows[c] || []).push({ d: d, vendor: o.vendor, unit: o.unit, q: o.q }); });
+      if (on) cut.rest.filter(function (r) { return r.o; }).forEach(function (r) { var o = lpOwnRow(cut, r), q = lpEval(o.qty); if (q != null && o.vendor) (rows[c] = rows[c] || []).push({ d: d, vendor: o.vendor, unit: o.unit, q: q }); });
+      else if (filled) lpOthers(a).forEach(function (o) { if (o.q != null && o.vendor) (rows[c] = rows[c] || []).push({ d: d, vendor: o.vendor, unit: o.unit, q: o.q }); });
       var o = cw.reduce(function (s, w) { return s + (lpHours(w.otH) || 0); }, 0) / LPD.HPD;
       if (o > 0) (ot[c] = ot[c] || []).push({ d: d, v: o });
     });
@@ -12914,11 +13182,24 @@ function lpBook(logs, byDay, cats, confirmedOnly) {
 /** LogPdf.build：一天的日誌＋施工人員 → PDF 的內容。photo(ph)／wphoto(fid) 回傳 Promise(Blob) */
 function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, photo, wphoto) {
   var ws = dayWs.filter(function (w) { return (!confirmedOnly || w.ok) && !w.sup; }), lineOf = {};   // sup＝不算的代填那筆
+  var capOf = {};   // 開發者的照片：大項|原本那一行 → 現在印的那一行（那一行不算了、行號重排）
   var rows = cats.map(function (cat) {
     var a = lpItem(log, cat), cw = ws.filter(function (w) { return w.category === cat; });
     var vendor = '', unit = '', qty = '', lines = [];
     var split = null;
-    if (lpFilled(a)) {
+    // 開發者自己打的那幾行，寫的人都有確認過的資料＝用他們的、這一行不印（lpOwnCut，使用者 2026-12-23）
+    var cut = lpOwnCut(a, cw), on = cut.dropped.length > 0, lead = false;
+    if (on) {
+      vendor = cut.m.v; unit = cut.m.u; qty = cut.qty;
+      lead = cut.rest.length > 0 && cut.rest[0].o;   // 柏捷那幾行都不算、只剩別家的：施工人員那幾行放前面
+      if (!lead) {
+        lines = cut.rest.map(function (r, i) { return dlFull(r.l, i); });
+        cut.rest.forEach(function (r, i) { capOf[cat + '|' + r.was] = lines[i]; });
+        if (cut.rest.some(function (r) { return r.o; })) split = cut.rest.map(function (r, i) { return i && r.o ? lpOwnRow(cut, r) : { vendor: '', unit: '', qty: '' }; });
+        else lines = lines.filter(Boolean);
+      }
+      a = { wids: a.wids, lines: cut.rest.map(function (r) { return r.l; }) };
+    } else if (lpFilled(a)) {
       vendor = String(a.vendor || '柏捷'); unit = String(a.unit || '工'); qty = lpQty(a); lines = lpFull(a);
       // 分開寫廠商（使用者 2026-11-21「A：分開寫廠商」）：這個大項有別家 → 那一格拆成一列一家（第一列＝原本那一家）
       var sp = lpSplit(a);
@@ -12927,7 +13208,17 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
     if (cw.length) {
       if (!vendor.trim()) vendor = '柏捷'; if (!unit.trim()) unit = '工';
       qty = lpWithWorkers(a, vendor, unit, qty, cw);
-      lpGroup(cw).forEach(function (g) { var full = (lines.length + 1) + '.' + g.text + '(' + g.names.join('+') + ')'; lines.push(full); g.ids.forEach(function (id) { lineOf[id] = full; }); });
+      // 電腦 Excel 匯入過再傳回來的（wids）：Excel 那幾行已經有他的名字 → 不要再接一次，照片說明用 Excel 那一行
+      var has = function (l, n) { return String(l.text || '').trim() && (l.workers || []).some(function (x) { return String(x).trim() === n; }); }, al = dlTidy(a);
+      var inX = cw.filter(function (w) { return (a.wids || []).indexOf(w.id) >= 0 && al.some(function (l) { return has(l, w.name.trim()); }); });
+      inX.forEach(function (w) { var k = -1; al.forEach(function (l, i) { if (has(l, w.name.trim()) && (k < 0 || (!lpSame(al[k].text, w.text) && lpSame(l.text, w.text)))) k = i; }); lineOf[w.id] = dlFull(al[k], k); });
+      var printed = [], gs = lpGroup(cw.filter(function (w) { return inX.indexOf(w) < 0; }));
+      gs.forEach(function (g) { var full = (lines.length + 1) + '.' + g.text + '(' + g.names.join('+') + ')'; lines.push(full); printed.push({ names: g.names, full: full }); g.ids.forEach(function (id) { lineOf[id] = full; }); });
+      if (lead) {
+        split = [{}]; for (var gi = 1; gi < gs.length; gi++) split.push({ vendor: '', unit: '', qty: '' });
+        cut.rest.forEach(function (r) { var now = dlFull(r.l, lines.length); lines.push(now); capOf[cat + '|' + r.was] = now; split.push(lpOwnRow(cut, r)); });
+      }
+      cut.dropped.forEach(function (x) { var c2 = lpOwnCap(x.l, printed); if (c2) capOf[cat + '|' + x.full] = c2; });   // 不算的那一行拍的照片：說明換成他們那一行
     }
     var otWs = cw.filter(function (w) { return lpHours(w.otH) != null; }), ot = '';
     if (otWs.length) {
@@ -12950,7 +13241,7 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
     // 與業主、建築師討論的照片（2026-12-10，跟 App、Excel 巨集一樣）：廠商-數量那格寫「無」、內容＝討論的字
     var talk = p.category === '與業主、建築師討論';
     return { category: p.category, head: p.category === LPD.RECEIPT ? rhead(p) : talk ? '無' : heads[p.category] || '', date: roc,
-      text: String(p.line || '') || (talk ? String(log.discussion || '').trim() : ''), receipt: p.category === LPD.RECEIPT && p.kind !== 'site', load: function () { return photo(p); }, key: 'd:' + p.file };
+      text: (!talk && capOf[p.category + '|' + String(p.line || '')]) || String(p.line || '') || (talk ? String(log.discussion || '').trim() : ''), receipt: p.category === LPD.RECEIPT && p.kind !== 'site', load: function () { return photo(p); }, key: 'd:' + p.file };
   });
   var pc = log.pcPhotoCats || {};
   var byC = ws.slice().sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; });
@@ -13426,7 +13717,7 @@ function dlSave() {
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     say('存日誌…');
     return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
-      .then(function (f) { return { merged: merged, id: f.id }; });
+      .then(function (f) { return { merged: merged, id: f.id, fresh: !day.id }; });
   }).then(function (r) {
     // 這台刪掉、合併後也沒留下來的雲端照片 → 丟垃圾桶（電腦傳來的不動）
     var gone = (before.photos || []).filter(function (p) { return p.src !== '電腦' && !r.merged.photos.some(function (q) { return q.file === p.file; }); });
@@ -13441,7 +13732,7 @@ function dlSave() {
     dlIdbPut(dlKey(dl), null);
     delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
     dlPendPatch(site, date, r.merged, r.id);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
-    webPing('log', site);   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播；日誌只更新、不跳）
+    webPing('log', site, '', dlNewLog(r.merged, date, r.fresh));   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播）；新增日誌大家跳通知（第 114 版）
     render(); dlThumbs();
   }).catch(function (e) {
     if (S.dl !== dl) return;
@@ -14046,7 +14337,7 @@ NS_ACTS.nscaltoday = function () {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && S.route === 'calendar' && nsOn() && ACT.calmonth) ACT.calmonth(dx > 0 ? '-1' : '1');
   }, { passive: true });
 })();
-NS_ACTS.nscallist = function () { S.cal.list = !S.cal.list; render(); window.scrollTo(0, 0); };
+NS_ACTS.nscallist = function () { S.cal.list = !S.cal.list; try { localStorage.setItem('sw_calList', S.cal.list ? '1' : ''); } catch (e) { } render(); window.scrollTo(0, 0); };
 NS_ACTS.nscalev = function (v) { var i = v.lastIndexOf('|'), d = v.slice(0, i), e = eventsOn(S.cal.events, d)[+v.slice(i + 1)]; if (e) { S.cal.sel = d; openCalEdit(e); } };
 Object.keys(SITE_ACTS).forEach(function (k) { ACT[k] = SITE_ACTS[k]; });
 Object.keys(NS_ACTS).forEach(function (k) { ACT[k] = NS_ACTS[k]; });   // 新版外觀（12/01i）   // 開發者新增、改名、刪工地（使用者 2026-11-15 巡查 ⑤c）
