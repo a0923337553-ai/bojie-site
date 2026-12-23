@@ -654,6 +654,39 @@ input.bad { border-color:var(--red) !important; }
 .lsep { height:1px; background:#EDF0F4; margin:0 6px; }
 .wrow { font-size:13.5px; line-height:19px; color:var(--blue); padding:0 8px 6px 14px; white-space:pre-wrap; }
 .wrow.wait { color:#8A96A3; }
+/* 開發者：施工人員那一行右邊「✓ 確認」「✎ 改」（12/23b）；foc＝從「等我確認」點過來的那一筆（橘框） */
+.wrow.act { display:flex; align-items:center; gap:8px; margin:2px 6px 6px 14px; padding:6px 8px; border-radius:8px; background:#EEF6FF; }
+.wrow.act.wait { background:#F1F3F5; }
+.wrow.act.pend { background:#FFF6EC; color:var(--warn); }
+.wrow.act.foc { box-shadow:0 0 0 2px var(--orange); }
+.wrow.act .t { flex:1; min-width:0; cursor:pointer; font-weight:bold; }
+.wrow.act .b { flex:none; display:flex; gap:6px; }
+.wrow.act .b button { border:1.5px solid var(--navy); background:#fff; color:var(--navy); border-radius:8px; font-size:14px; font-weight:bold; padding:5px 9px; white-space:nowrap; }
+.wrow.act .b .ok { border-color:var(--green); background:var(--green); color:#fff; }
+@media (max-width: 559px) { .wrow.act { display:block; } .wrow.act .b { margin-top:6px; } }
+/* 從「等我確認」跳進施工日誌：標題下面固定的一條（這天還有幾筆、下一筆） */
+.waitbar { position:sticky; top:calc(54px + env(safe-area-inset-top)); z-index:4; background:#FFF4E3; box-shadow:0 1px 4px rgba(20,40,70,.12); }
+.waitbar.ok { background:#E3F6EC; }
+.waitbar .in { display:flex; align-items:center; gap:10px; max-width:1240px; margin:0 auto; padding:8px 14px; }
+.waitbar .tx { flex:1; min-width:0; }
+.waitbar .tx b { display:block; font-size:15.5px; line-height:21px; color:#B4560F; }
+.waitbar.ok .tx b { color:var(--green); }
+.waitbar .tx span { display:block; font-size:13px; line-height:18px; color:#5A6676; }
+.waitbar button { flex:none; border:0; border-radius:10px; background:var(--green); color:#fff; font-size:16px; font-weight:bold; padding:9px 14px; white-space:nowrap; }
+/* 等我確認：清單（一天、一個工地一張卡） */
+.wthd { display:flex; align-items:center; gap:8px; padding-bottom:4px; }
+.wthd > div { flex:1; min-width:0; }
+.wthd b { display:block; font-size:18px; line-height:24px; font-weight:800; }
+.wthd span { font-size:14px; font-weight:bold; color:var(--muted); }
+.wthd i { flex:none; font-style:normal; font-size:14px; font-weight:bold; color:var(--green); background:#E6F6EE; border-radius:12px; padding:3px 10px; white-space:nowrap; }
+.wtrow { display:flex; align-items:center; width:100%; border:0; border-top:1px solid #EDF0F4; background:none; text-align:left; font:inherit; color:var(--ink); padding:10px 0; cursor:pointer; }
+.wtrow .tx { flex:1; min-width:0; }
+.wtrow .tx > * { display:block; }
+.wtrow b { font-size:16.5px; line-height:22px; }
+.wtrow .t { font-size:15px; line-height:21px; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.wtrow .s { font-size:13px; line-height:18px; color:var(--muted); margin-top:2px; }
+.wtrow .w { font-size:13.5px; line-height:19px; font-weight:bold; color:var(--warn); }
+.wtrow em { flex:none; font-style:normal; font-size:24px; color:var(--line); padding-left:8px; }
 .supnote { font-size:12.5px; line-height:17px; font-weight:bold; color:#6B7682; }
 /* 取消確認（12/15p）：管理者打開施工人員那筆 → 「✓ 已確認」＋右邊「↩ 取消確認」；還沒確認的寫「待確認（還不算）」 */
 .unokrow { display:grid; grid-template-columns:1fr auto; column-gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:10px; background:#EAF6EE; }
@@ -774,6 +807,10 @@ body.ns { background:var(--nsBg); }
 .nsstats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:9px; margin-top:2px; }
 .nsstat { background:var(--nsCard); border-radius:15px; box-shadow:0 2px 6px rgba(20,40,70,.08); text-align:center; padding:10px 6px; border:0; width:100%; font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .nsstat:active { filter:brightness(.95); }
+/* 開發者四格（多一格「等我確認」，12/23b）；很窄（字放大）排成兩排 */
+.nsstats.four { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:7px; }
+.nsstats.four .nsstat { padding:10px 2px; }
+@media (max-width: 349px) { .nsstats.four { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } }
 /* 頭貼（收件服務第 108 版；使用者 2026-12-17「所有人都可以自己換頭貼」）：有照片放照片、沒有＝皮膚顏色的圓＋名字第一個字（經典＝藍） */
 .avc { display:inline-flex; align-items:center; justify-content:center; flex:none; border-radius:50%; overflow:hidden; position:relative; color:var(--nsOn, #fff); font-weight:800; background:linear-gradient(135deg, var(--nsA, #6FB3F2), var(--nsB, #2F7FD8)); }
 .avc img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -1045,7 +1082,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/23a';
+var WEB_VERSION = '12/23b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -6503,7 +6540,7 @@ ACT.omdel2 = function () {
 }
 function renderLogsLead() {
   var L = S.log, s = S.s;
-  var h = topBar('施工日誌', S.logFrom) + '<div class="wrap">';
+  var h = topBar('施工日誌', S.logFrom) + waitBar() + '<div class="wrap">', canW = isAdmin() && !S.asCode;
   if (!L) return h + '<div class="sub" style="font-size:15px">' + esc(S.logBusy || '讀取中…') + '</div></div>';
   var i = L.dates.indexOf(L.date);
   var older = i >= 0 ? L.dates[i + 1] : L.dates.filter(function (d) { return d < L.date; })[0];
@@ -6542,6 +6579,7 @@ function renderLogsLead() {
     }
     if (own) h += own.html;
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
+      if (canW) { h += waitLogRow(w) + otHtml(w.otH); return; }   // 開發者：直接在這裡確認、改（12/23b）
       // 不算的代填那筆（w.sup，收件服務第 105 版，使用者 2026-12-15）：灰色、註明
       h += '<div class="wrow' + (supOn(w) ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + (supOn(w) ? '\n🚫 ' + SUP_LABEL : '') + '</div>' + otHtml(w.otH);
     });
@@ -8361,16 +8399,16 @@ function prefetchPhotos(day, max) {
   ((day.log && day.log.photos) || []).forEach(function (p) { if (p.driveId && n++ < max && !S.photos['l:' + p.driveId]) loadPhoto('lid', 'l', p.driveId); });
   (day.workers || []).forEach(function (e) { (e.photos || []).forEach(function (id) { if (n++ < max && !S.photos['w:' + id]) loadPhoto('pid', 'w', id); }); });
 }
-function openLogs(from) { S.logFrom = from; S.log = logCached(S.site, null); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(null); }
+function openLogs(from) { S.logFrom = from; S.logFocusTo = false; S.log = logCached(S.site, null); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(null); }
 function loadLog(date) {
   var site = S.site, cached = logCached(site, date);
   S.logWant = date || '';
-  if (cached) { S.log = cached; S.logBusy = ''; render(); } else { S.logBusy = '讀取中…'; render(); }
+  if (cached) { S.log = cached; S.logBusy = ''; render(); logFocusGo(); } else { S.logBusy = '讀取中…'; render(); }
   if (logCached(site, date, 60000)) { prefetchOlder(site, cached); return; }   // 1 分鐘內剛讀過：不用再問
   logFetch(site, date).then(function (day) {
     if (S.route !== 'logs' || S.site !== site || S.logWant !== (date || '')) return;
     var moved = !S.log || S.log.date !== day.date;
-    S.log = day; S.logBusy = ''; render(); if (moved) window.scrollTo(0, 0);
+    S.log = day; S.logBusy = ''; render(); if (moved) window.scrollTo(0, 0); logFocusGo();
     prefetchOlder(site, day);
     if (day.date) monthLoad(site, day.date.slice(0, 7), true);   // 點日期打開月曆，下面整個月馬上有
   }).catch(function (e) { var m = failMsg(e); if (m && !cached) { S.logBusy = '讀不到：' + m; render(); } });
@@ -8484,7 +8522,7 @@ var ACT = {
     if (v === 'site') S.sheetFolder = '';
     if (v === 'shub') { S.sheetFolder = ''; S.sheetMsg = ''; }
     if (v === 'work' || v === 'site' || v === 'hub' || v === 'pours' || v === 'sheets' || v === 'shub' || v === 'scat') { if (S.busy) return; go(v); if (v === 'work') refresh(); }
-    else go(v);
+    else { go(v); if (v === 'adminq') loadAdminAll(); }
   },
   // 施工單資料夾（收件服務第 26 版）
   sheetfolder: function (v) { S.sheetFolder = v; S.sheetFolderSite = S.site; render(); window.scrollTo(0, 0); },
@@ -8552,7 +8590,7 @@ var ACT = {
       case 'm3d': setSite(n.site); open3d('', n.id); return;   // 3D 模型換上新的（第 66 版；施工人員只收到確定的方案）：打開那個方案
       case 'task': if (isOffice()) { setSite(n.site); openTasks('hub'); } else { loadMyTasks(); render(); } return;   // 派工
       case 'snote': openSheetNote(n); return;   // 施工單記號：打開那份、跳到那一頁
-      case 'worker': setSite(n.site); openWork('hub'); return;
+      case 'worker': if (isAdmin() && !S.asCode && n.date) openLogDay(n.site, n.date, String(n.key).replace(/^w:/, '').split('#')[0], 'hub'); else { setSite(n.site); openWork('hub'); } return;   // 開發者：直接跳到那一天、滑到那一筆（12/23b，跟 App 一樣）
       case 'log': setSite(n.site); openLogs('hub'); if (n.date) loadLog(n.date); return;   // 開發者新增日誌：打開那一天
       default: render();
     }
@@ -8725,6 +8763,7 @@ var ACT = {
         Object.keys(d.helpLog.ok).forEach(function (n) { sent.rows.push({ t: '👥 也幫 ' + n + ' 存了 ' + d.helpLog.ok[n] + ' 筆一樣的', s: '他做的不一樣，點他那一筆改' }); });
         d.helpLog.skip.forEach(function (m) { sent.rows.push({ t: '👥 沒有再加', s: m }); });
       }
+      if (d.id && S.site !== UNFILED) waitMark(d.id);   // 開發者改了存檔＝確認：「等我確認」馬上少一筆
       editDone();
       if (sent && sent.rows.length) showSent(sent);
     }).catch(function (e) {
@@ -8736,7 +8775,7 @@ var ACT = {
     var d = S.d; if (!d.id || S.busy) return;
     if (!confirm('要刪除這一筆嗎？內容和照片都會拿掉（管理者那邊會留紀錄）。')) return;
     S.busy = true; render();
-    api('delete', { id: d.id }).then(function () { S.busy = false; S.feedStale = true; editDone(); })
+    api('delete', { id: d.id }).then(function () { S.busy = false; S.feedStale = true; waitMark(d.id); editDone(); })
       .catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; render(); } });
   },
   // 工地頁
@@ -11226,12 +11265,12 @@ function adminCounts() {
   return { pending: a.filter(function (e) { return e.reqStatus === '待確認'; }).length, unfiled: a.filter(function (e) { return e.site === UNFILED; }).length };
 }
 function adminCard() {
-  var c = adminCounts(), own = isOwner(), n = c.pending + c.unfiled;
+  var c = adminCounts(), own = isOwner(), n = waitList().length;
   var h = '<div class="card admin"><b style="font-size:17px">' + (own ? '⭐ 開發者（Google 已驗證）' : '管理者') + '</b>';
   h += '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="people">👥 人員管理</button>' +
-    '<button class="ghost" style="margin:0" data-act="adminq">👷 施工人員待處理' + badgeHtml(n) + '</button></div>' +
+    '<button class="ghost" style="margin:0" data-act="adminq">👷 等我確認' + badgeHtml(n) + '</button></div>' +
     '<button class="ghost" style="margin:8px 0 0" data-act="ilnkopen">📲 給員工的安裝連結（一次性）</button>';
-  if (S.adminAll) h += '<div class="sub" style="margin-top:6px">等你同意 ' + c.pending + ' 筆 ・ 未分組 ' + c.unfiled + ' 筆（最近 62 天）</div>';
+  if (S.adminAll) h += '<div class="sub" style="margin-top:6px">施工人員傳的、等你確認 ' + n + ' 筆' + (c.pending || c.unfiled ? '（等你同意 ' + c.pending + ' ・ 未分組 ' + c.unfiled + '）' : '') + '（最近 62 天）</div>';
   if (!own && gAllowed()) h += '<button class="link" data-act="gverify">🔐 要改人員名單：用 Google 登入（開發者）</button>';
   // 在裡面就能登出這一台（使用者 2026-11-14「要，加上去」：iPad 借別人用、不見了）
   if (own && S.gMode) h += '<button class="link red" style="display:block;margin-top:4px" data-act="gouthere">🚪 這台登出 Google</button>';
@@ -11292,21 +11331,92 @@ ACT.pcssend = function () {
   if (!confirm('叫電腦把日誌傳到 App？\n電腦會把全部工地「有改過的那幾天」傳上來（跟在電腦按「日誌馬上同步到App」一樣）。\n電腦要開著、有網路，大約 1～3 分鐘。')) return;
   pcsAsk('send');
 };
+/* ---------- 等我確認（12/23b；使用者 2026-12-23 圈首頁那三格：「再幫我新增一個 施工人員他們上傳的 我點進去 可以一個個輸入
+   意思是點其中一筆他會跳到那個工地的那一天讓我確認 不然會要一直找」；只有開發者）：
+   全部工地、62 天內還沒確認的（＋改了代填等同意、未分組）一張清單 → 點一筆跳到那天的施工日誌、滑到那一筆 → 確認完按「下一筆」。App 的 WaitOk.kt 同一套。 */
+S.waitDone = {};   // 剛處理好的（編號 → 什麼時候）：又收到舊資料也不要再冒出來
+function waitMark(id) { if (id) S.waitDone[id] = Date.now(); }
+function waitNeeds(e) { return !!e && e.status !== '已刪除' && (e.site === UNFILED || e.reqStatus === '待確認' || (!wxOk(e) && !supOn(e))); }
+function waitCmp(a, b) {
+  var ss = siteNames(), cs = ((S.s && S.s.categories && S.s.categories.length) ? S.s.categories : DEFAULT_CATS).map(canonCat);
+  function at(l, v) { var i = l.indexOf(v); return i < 0 ? l.length : i; }
+  function c(x, y) { return x < y ? -1 : x > y ? 1 : 0; }
+  return c(b.date, a.date) || c(a.site === UNFILED ? 1 : 0, b.site === UNFILED ? 1 : 0) || c(at(ss, a.site), at(ss, b.site)) || c(a.site, b.site) ||
+    c(at(cs, canonCat(effW(a).category)), at(cs, canonCat(effW(b).category))) || c(String(a.created || ''), String(b.created || '')) || c(a.id, b.id);
+}
+function waitList() {
+  var ss = siteNames(), now = Date.now();
+  return (S.adminAll || []).filter(function (e) { return waitNeeds(e) && !(S.waitDone[e.id] && now - S.waitDone[e.id] < 180000) && (e.site === UNFILED || !ss.length || ss.indexOf(e.site) >= 0); }).sort(waitCmp);
+}
+/** 下一筆：排在 cur 後面的第一筆；後面沒有就從頭（剛剛跳過的）；沒有別筆＝null */
+function waitNext(cur) {
+  var l = waitList().filter(function (e) { return !cur || e.id !== cur.id; });
+  return (cur && l.filter(function (e) { return waitCmp(e, cur) > 0; })[0]) || l[0] || null;
+}
 function renderAdminQ() {
-  var a = S.adminAll;
-  var h = topBar('施工人員待處理', 'hub', '⟳ 更新', 'adminqreload') + '<div class="wrap">';
-  if (!a) return h + '<div class="card sub" style="font-size:15px">讀取中…</div></div>';
-  var pend = a.filter(function (e) { return e.reqStatus === '待確認'; }), unf = a.filter(function (e) { return e.site === UNFILED; });
-  function rows(list) {
-    return list.length ? list.map(function (e) {
-      return '<div class="sub" style="margin-top:10px;font-weight:bold;font-size:14px">' + md(e.date) + '（' + dayName(e.date) + '）' + esc(e.site === UNFILED ? '未分組' : e.site) + '</div>' +
-        entryRow(e).replace('data-act="open"', 'data-act="qopen"');
-    }).join('') : '<div class="sub" style="padding:8px 0;font-size:14.5px">沒有</div>';
-  }
-  h += '<div class="card"><div class="ttl">等你同意（' + pend.length + '）</div><div class="sub">施工人員改了你幫他填的那筆；點進去按「同意」或「不同意」。</div>' + rows(pend) + '</div>';
-  h += '<div class="card"><div class="ttl">未分組（' + unf.length + '）</div><div class="sub">施工人員找不到工地、自己打名稱的；點進去選正確的工地歸檔。</div>' + rows(unf) + '</div>';
+  var h = topBar('等我確認', 'hub', '⟳ 更新', 'adminqreload') + '<div class="wrap">';
+  if (!S.adminAll) return h + '<div class="card sub" style="font-size:15px">讀取中…</div></div>';
+  var l = waitList(), gs = [];
+  if (!l.length) return h + '<div class="card"><div class="ttl" style="color:var(--green)">都確認完了 👍</div><div class="sub" style="font-size:14px">施工人員有新傳的，首頁「等我確認」的數字會加上去。</div></div></div>';
+  h += '<div class="sub" style="font-size:14px;margin:0 4px 8px">施工人員傳的、還沒確認的 ' + l.length + ' 筆。點一筆就跳到那個工地的那一天。</div>';
+  l.forEach(function (e) { var g = gs[gs.length - 1]; if (g && g.date === e.date && g.site === e.site) g.list.push(e); else gs.push({ date: e.date, site: e.site, list: [e] }); });
+  gs.forEach(function (g) {
+    var near = dayName(g.date), day = md(g.date) + '（' + weekday(g.date) + '）';
+    h += '<div class="card wtcard"><div class="wthd"><div><b>' + esc(g.site === UNFILED ? '未分組（還沒選工地）' : g.site) + '</b><span>' + esc((near === '今天' || near === '昨天' ? near + ' ' : '') + day) + '</span></div><i>' + g.list.length + ' 筆</i></div>' + g.list.map(waitRow).join('') + '</div>';
+  });
   return h + '</div>';
 }
+function waitRow(e) {
+  var x = effW(e), sent = String(e.created || '').slice(11, 16), n = (e.photos || []).length;
+  return '<button class="wtrow" data-act="waitgo" data-v="' + esc(e.id) + '"><span class="tx"><b>' + esc(e.name + '　' + canonCat(x.category)) + '</b><span class="t">' + esc(x.text || '（沒寫內容）') + '</span>' +
+    '<span class="s">' + esc([hoursLabel(x.hours) + hdHours(x.workH, e.part), n ? '📷 ' + n + ' 張' : '', sent ? sent + ' 傳' : ''].filter(Boolean).join('・')) + '</span>' +
+    (e.site === UNFILED ? '<span class="w">他打的工地：' + esc(e.siteText || '（沒打）') + '</span>' : '') +
+    (e.reqStatus === '待確認' ? '<span class="w">改了，等你同意</span>' : e.by ? '<span class="s">' + esc(e.by) + ' 幫忙填</span>' : '') + '</span><em>›</em></button>';
+}
+/** 打開某個工地某一天的施工日誌，滑到那一筆；from＝按返回回哪裡（adminq＝從「等我確認」來的，上面多「下一筆」那一條） */
+function openLogDay(site, date, id, from) {
+  setSite(site); S.logFrom = from; S.logFocus = id || ''; S.logFocusTo = !!id;
+  S.log = logCached(site, date); S.logBusy = S.log ? '' : '讀取中…'; go('logs'); loadLog(date);
+}
+ACT.waitgo = function (id) {
+  var e = (S.adminAll || []).filter(function (x) { return x.id === id; })[0]; if (!e) return;
+  S.waitCur = e;
+  if (e.site === UNFILED) { S.route = 'adminq'; S.site = e.site; openEdit(e); return; }   // 還沒有工地：開那一筆選工地歸檔
+  openLogDay(e.site, e.date, e.id, 'adminq');
+};
+/** 畫好以後滑到那一筆（一次；標題列、「下一筆」那一條是固定的，要扣掉） */
+function logFocusGo() {
+  if (!S.logFocusTo || S.route !== 'logs') return;
+  var el = document.querySelector('[data-wid="' + String(S.logFocus).replace(/["\\]/g, '') + '"]'); if (!el) return;
+  S.logFocusTo = false;
+  var top = 0; [].forEach.call(document.querySelectorAll('.top, .waitbar'), function (b) { top += b.offsetHeight; });
+  window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - top - 70));
+}
+/** 從「等我確認」跳進施工日誌時，標題下面固定的那一條 */
+function waitBar() {
+  if (S.logFrom !== 'adminq' || !isAdmin() || S.asCode) return '';
+  var l = waitList(), day = S.logWant || (S.log && S.log.date) || '', left = l.filter(function (e) { return e.site === S.site && e.date === day; }).length, nx = waitNext(S.waitCur), done = !l.length;
+  var to = nx ? '下一筆：' + (nx.site === S.site && nx.date === day ? '' : (nx.site === UNFILED ? '未分組' : nx.site) + ' ' + md(nx.date) + ' ') + nx.name + '・' + canonCat(effW(nx).category) : '';
+  return '<div class="waitbar' + (left ? '' : ' ok') + '"><div class="in"><span class="tx"><b>' + (done ? '✓ 全部都確認完了' : left ? '這天還有 ' + left + ' 筆等你確認' : '✓ 這天的都確認了') + '</b>' + (to ? '<span>' + esc(to) + '</span>' : '') + '</span>' +
+    (nx ? '<button data-act="waitgo" data-v="' + esc(nx.id) + '">下一筆 ›</button>' : '<button data-act="nav" data-v="' + (done ? 'hub' : 'adminq') + '">' + (done ? '回首頁' : '回清單') + '</button>') + '</div></div>';
+}
+/** 施工日誌裡施工人員那一行（開發者）：✓ 確認、✎ 改；點那一行也是打開 */
+function waitLogRow(w) {
+  var sup = supOn(w), pend = w.reqStatus === '待確認', wait = !wxOk(w) && !sup, foc = S.logFocus === w.id && (wait || pend), busy = (S.wokBusy || {})[w.id];
+  return '<div class="wrow act' + (sup || wait ? ' wait' : '') + (pend ? ' pend' : '') + (foc ? ' foc' : '') + '" data-wid="' + esc(w.id) + '"><div class="t" data-act="logw" data-v="' + esc(w.id) + '">👷 ' +
+    esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + (pend ? '（改了，等你同意）' : wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + '</div>' +
+    '<div class="b">' + (wait && !pend ? '<button class="ok" data-act="wok" data-v="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '…' : '✓ 確認') + '</button>' : '') + '<button data-act="logw" data-v="' + esc(w.id) + '">✎ 改</button></div></div>';
+}
+ACT.wok = function (id) {
+  S.wokBusy = S.wokBusy || {}; if (S.wokBusy[id]) return; S.wokBusy[id] = 1; render();
+  var ws = (S.log && S.log.workers) || [];
+  api('confirm', { ids: [id], ok: true }).then(function () {
+    delete S.wokBusy[id]; waitMark(id); S.feedStale = true;
+    // 他自己那筆確認了 → 同一個大項你幫他補的那筆不算（supMark，收件服務第 105 版）
+    [ws, S.entries || [], S.adminAll || []].forEach(function (list) { list.forEach(function (e) { if (e.id === id) e.ok = 1; }); });
+    supMark(ws); render();
+  }).catch(function (e) { delete S.wokBusy[id]; var m = failMsg(e); if (m) alert('確認沒有成功：' + m); render(); });
+};
 // 合併成一行的按鈕（wmCand、wmergeModal 在 renderWork 前面；ACT 要在這裡才有）
 ACT.wmopen = function (v) {
   var i = String(v).indexOf('|'), d = String(v).slice(0, i), c = String(v).slice(i + 1);
@@ -11330,6 +11440,7 @@ ACT.wmgo = function () {
     var me = S.s && S.s.name;
     // 合併＝確認：他自己傳的確認了，同一個大項你幫他補的那筆就不算（supMark，收件服務第 105 版）
     [(S.entries || []), ((S.log && S.log.workers) || [])].forEach(function (list) { list.forEach(function (e) { if (ids.indexOf(e.id) >= 0) wmApply(e, text, me); }); supMark(list); });
+    ids.forEach(waitMark);
     closeModal(); render();
   }).catch(function (x) { m.busy = false; m.err = '合併沒有成功：' + ((x && x.error) || '網路有問題'); renderModal(); });
 };
@@ -11375,7 +11486,7 @@ ACT.decide = function (v) {
   var d = S.d; if (!d || !d.id || S.busy) return;
   if (!confirm(v === '1' ? '同意他的修改？（照他改的換掉）' : '不同意？（維持你填的原本）')) return;
   S.busy = true; S.err = ''; render();
-  api('decide', { id: d.id, ok: v === '1' }).then(function () { S.busy = false; S.feedStale = true; editDone(); })
+  api('decide', { id: d.id, ok: v === '1' }).then(function () { S.busy = false; S.feedStale = true; waitMark(d.id); editDone(); })
     .catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; render(); } });
 };
 /** 取消確認（12/15p，使用者 2026-12-15「A 加」）：按錯確認時用。這筆變回「待確認（還不算）」，內容、照片、你上次改的那一份都不動；
@@ -11386,7 +11497,7 @@ ACT.unok = function () {
   if (!confirm('取消確認？\n\n' + o.name + '這筆會變回「待確認（還不算）」：不算進數量、累計、天氣、PDF。\n\n・內容、照片都不會動；之後再確認就算回來。\n・同一個大項你有幫他補一筆的話，改回算你補的那一筆。\n・他手機上會從「✓ 管理者確認了」變回「等管理者確認」。' +
     '\n\n（這個畫面上剛剛改、還沒存的不會存。）')) return;
   S.busy = true; S.err = ''; render();
-  api('confirm', { ids: [d.id], ok: false }).then(function () { S.busy = false; S.feedStale = true; editDone(); })
+  api('confirm', { ids: [d.id], ok: false }).then(function () { S.busy = false; S.feedStale = true; delete S.waitDone[d.id]; editDone(); })
     .catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; render(); } });
 };
 ACT.fileit = function () {
@@ -11399,7 +11510,7 @@ ACT.fileit = function () {
 function editDone() {
   var f = S.editFrom || 'work';
   if (f === 'adminq') { go('adminq'); loadAdminAll(); return; }
-  if (f === 'logs') { LOGCACHE = {}; go('logs'); loadLog(S.log ? S.log.date : null); }
+  if (f === 'logs') { LOGCACHE = {}; S.logFocusTo = S.logFrom === 'adminq'; go('logs'); loadLog(S.log ? S.log.date : null); }
   else { go('work'); refresh(); }
   if (isAdmin()) loadAdminAll();
 }
@@ -13991,7 +14102,9 @@ function nsHome() {
   // 經典首頁最上面那幾張：管理者的待處理、施工人員「派給你的工作」
   if (isAdmin() && !S.asCode) h += adminCard();
   if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
-  var stats = '<div class="nsstats">' + nsStat(hot, '今天要注意', '#F5821F', 'nsrem') + nsStat(fresh, '新消息', 'var(--red)', 'nsnews') +
+  // 開發者多一格「等我確認」（12/23b）：施工人員傳的、還沒確認的
+  var wt = isAdmin() && !S.asCode && todos;
+  var stats = '<div class="nsstats' + (wt ? ' four' : '') + '">' + nsStat(hot, '今天要注意', '#F5821F', 'nsrem') + nsStat(fresh, '新消息', 'var(--red)', 'nsnews') + (wt ? nsStat(S.adminAll ? waitList().length : '…', '等我確認', '#1E9E6A', 'adminq') : '') +
     (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)', 'nstab', 'todo') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)', 'nstab', 'site')) + '</div>';
   // 專案盈餘（老闆、開發者）
   var extra = profitSees() ? '<div class="nscells one"><button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>每個工地：合約 − 發包廠商（只算已發包的）</em></span></button></div>' : '';
