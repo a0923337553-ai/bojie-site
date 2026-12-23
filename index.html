@@ -654,7 +654,11 @@ input.bad { border-color:var(--red) !important; }
 .lsep { height:1px; background:#EDF0F4; margin:0 6px; }
 .wrow { font-size:13.5px; line-height:19px; color:var(--blue); padding:0 8px 6px 14px; white-space:pre-wrap; }
 .wrow.wait { color:#8A96A3; }
-.wrow .inx { display:block; font-style:normal; font-size:12.5px; line-height:17px; font-weight:bold; color:#6B7682; }
+.wrow .inx { display:block; font-style:normal; font-size:12.5px; line-height:17px; font-weight:bold; color:#6B7682; } .wrow .inx.ok { color:#1F8A4C; }
+.wrow.noprint, .wrow.act.noprint { color:#6B7682; } .wrow.act.noprint { background:#F1F3F5; }
+.srcx { margin:0 8px 6px 14px; padding:5px 8px; border-radius:8px; background:#E6F4EC; font-size:13.5px; line-height:19px; color:#14532D; font-weight:bold; white-space:pre-wrap; overflow-wrap:anywhere; }
+.srcx em { display:block; font-style:normal; font-size:12.5px; line-height:17px; color:#1F8A4C; }
+.srcx.dev { background:#F1F3F5; color:#6B7682; } .srcx.dev em { color:#6B7682; }
 /* 開發者：施工人員那一行右邊「✓ 確認」「✎ 改」（12/23b）；foc＝從「等我確認」點過來的那一筆（橘框） */
 .wrow.act { display:flex; align-items:center; gap:8px; margin:2px 6px 6px 14px; padding:6px 8px; border-radius:8px; background:#EEF6FF; }
 .wrow.act.wait { background:#F1F3F5; }
@@ -1083,7 +1087,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/23c';
+var WEB_VERSION = '12/23d';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -6580,6 +6584,7 @@ function renderLogsLead() {
         (own ? own.lines : it.lines).map(function (l) { return '<div style="font-size:15px;line-height:21px">' + esc(l) + '</div>'; }).join('') + '</div>';
     }
     if (own) h += own.html;
+    if (canW) h += lpTriHtml(raw, ws.some(function (w) { return canonCat(w.category) === c; }));
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
       if (canW) { h += waitLogRow(w, raw) + otHtml(w.otH); return; }   // 開發者：直接在這裡確認、改（12/23b）
       // 不算的代填那筆（w.sup，收件服務第 105 版，使用者 2026-12-15）：灰色、註明
@@ -11405,7 +11410,7 @@ function waitBar() {
 /** 施工日誌裡施工人員那一行（開發者）：✓ 確認、✎ 改；點那一行也是打開 */
 function waitLogRow(w, raw) {   // raw＝日誌上這個大項（判斷 Excel 有沒有他）
   var sup = supOn(w), pend = w.reqStatus === '待確認', wait = !wxOk(w) && !sup, foc = S.logFocus === w.id && (wait || pend), busy = (S.wokBusy || {})[w.id];
-  return '<div class="wrow act' + (sup || wait ? ' wait' : '') + (pend ? ' pend' : '') + (foc ? ' foc' : '') + '" data-wid="' + esc(w.id) + '"><div class="t" data-act="logw" data-v="' + esc(w.id) + '">👷 ' +
+  return '<div class="wrow act' + (sup || wait ? ' wait' : lpInExcel(raw, w) ? ' noprint' : '') + (pend ? ' pend' : '') + (foc ? ' foc' : '') + '" data-wid="' + esc(w.id) + '"><div class="t" data-act="logw" data-v="' + esc(w.id) + '">👷 ' +
     esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + (w.text || '（沒寫內容）')) + (pend ? '（改了，等你同意）' : wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + lpInExcelHtml(raw, w) + '</div>' +
     '<div class="b">' + (wait && !pend ? '<button class="ok" data-act="wok" data-v="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '…' : '✓ 確認') + '</button>' : '') + '<button data-act="logw" data-v="' + esc(w.id) + '">✎ 改</button></div></div>';
 }
@@ -11952,6 +11957,7 @@ function dlItemOut(i) {
   } else if (i.qtyText) o.qtyText = i.qtyText;
   if (i.src) o.src = i.src; if (i.at) o.at = i.at;
   if (i.wids && i.wids.length) o.wids = i.wids;
+  if (i.src === '電腦' && i.dev) o.dev = i.dev;   // Excel 傳上來以前你在 App 打的（只給畫面看，12/23d）
   return o;
 }
 /** 比「有沒有改」用：每一行的內容、工人、時間（雲端那份和正在編輯的算出來一樣＝沒改，不會被當成手機改過） */
@@ -12410,10 +12416,10 @@ function renderDlog() {
     // 這個大項在等會計資料的那幾家：寫在前面「📌銘洋 等會計資料」，那一家的照片也算進張數
     var wv = dlWaitsOf(e, c), wn = wv.length ? ps.filter(function (p) { return dlIsWaiting(e, p) && wv.indexOf(String(p.vendor || '').trim()) >= 0; }).length : 0;
     if (wv.length) sum = ['📌' + wv.join('、') + ' 等會計資料', sum].filter(Boolean).join(' ・ ');
-    h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false) + (own ? own.html : '');
+    h += dlRow('dlopen', c, c, sum, done, (cnt[c] || 0) + wn, done && it.src === '電腦', false) + (own ? own.html : '') + lpTriHtml(it, ws.some(function (w) { return canonCat(w.category) === c; }));
     ws.filter(function (w) { return canonCat(w.category) === c; }).forEach(function (w) {
       var sup = supOn(w), wait = cv && !w.ok && !sup;   // sup＝不算的代填那筆（收件服務第 105 版）
-      h += '<div class="wrow' + (wait || sup ? ' wait' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + lpInExcelHtml(it, w) + '</div>';
+      h += '<div class="wrow' + (wait || sup ? ' wait' : lpInExcel(it, w) ? ' noprint' : '') + '">👷 ' + esc(w.name + (String(w.hours || '').trim() ? '（' + w.hours + '）' : '') + '：' + w.text) + (wait ? '（待確認）' : '') + (sup ? '\n🚫 ' + SUP_LABEL : '') + lpInExcelHtml(it, w) + '</div>';
     });
     if (i < cats.length - 1) h += '<div class="lsep"></div>';
   });
@@ -13215,6 +13221,8 @@ function lpGroup(es) {
  * App 的 OwnLines.kt、收件服務 ownDrop_、電腦 drive_pc.ps1 的 Get-OwnCut 同一套，四邊要一樣。
  * a＝那個大項（雲端那份或正在編輯的）；cw＝會放進日誌的施工人員。回 {dropped:[{l, full}], rest:[{l, o 別家?, was 原本的全文}], qty 柏捷剩下的數量} */
 function lpOwnCut(a, cw) {
+  // Excel 傳上來的＝照 Excel（使用者 2026-12-23「excel未上傳前 依據開發者確認,上傳後的pdf都依據excel 除非excel沒有填到」）
+  if (a.src === '電腦') return { dropped: [], rest: [], qty: '' };
   var none = { dropped: [], rest: [], qty: '' }, wids = a.wids || [], names = {}, any = false;
   cw.forEach(function (w) { if (wids.indexOf(w.id) < 0) { names[String(w.name).trim()] = 1; any = true; } });
   var m = dlMain(a); if (!any || m.v !== '柏捷' || m.u !== '工') return none;
@@ -13260,12 +13268,31 @@ function lpOwnView(a, ws, mine) {
   return { head: head, lines: lines, sum: cut.rest.length ? [head, lines[0] || ''].filter(Boolean).join(' ・ ') : '用他們填的',
     html: cut.dropped.map(function (x) { return '<div class="owndrop">🚫 ' + (mine ? '你打的這一行不印' : '開發者打的這一行不算') + '：' + esc(x.full.replace(/^\d+\./, '')) + '<em>' + esc((x.l.workers || []).join('、')) + ' 的都確認了，PDF、數量、累計用他們的。' + (mine ? '要照印：點進大項，把這一行的名字拿掉。' : '') + '</em></div>'; }).join('') };
 }
-/** 電腦 Excel 收過這一筆（wids）、而且 Excel 那幾行已經有他的名字 → PDF 印 Excel 那一行（使用者 2026-12-23「A 照 Excel」「A 加小字」）。App 的 OwnLines.inExcel 同一套 */
+/** Excel 有沒有填到他：電腦傳上來的那幾行（柏捷的）有寫他的名字 → PDF 印 Excel 那一行，他這一筆不印、工數不加（使用者 2026-12-23「上傳後的pdf都依據excel 除非excel沒有填到」）。
+ *  wids＝Excel 收過、之後又在 App 改過那個大項的：照舊認得。App 的 OwnLines.inExcel、收件服務 pcNames_ 同一套 */
 function lpInExcel(a, w) {
   var n = String(w.name || '').trim();
-  return !!a && (a.wids || []).indexOf(w.id) >= 0 && dlTidy(a).some(function (l) { return String(l.text || '').trim() && (l.workers || []).some(function (x) { return String(x).trim() === n; }); });
+  if (!a) return false;
+  var got = (a.wids || []).indexOf(w.id) >= 0, pc = a.src === '電腦', m = dlMain(a); if (!got && !pc) return false;
+  return dlTidy(a).some(function (l) { return String(l.text || '').trim() && (l.workers || []).some(function (x) { return String(x).trim() === n; }) && (got || (dlOther(m, l) ? dlLV(l) : m.v) === '柏捷'); });
 }
-function lpInExcelHtml(a, w) { return wxOk(w) && !supOn(w) && w.reqStatus !== '待確認' && lpInExcel(a, w) ? '<em class="inx">📄 Excel 已經有他，PDF 印 Excel 那一行</em>' : ''; }
+function lpInExcelHtml(a, w) {
+  if (supOn(w)) return '';
+  if (lpInExcel(a, w)) return '<em class="inx">🚫 不印：Excel 已經有他</em>';
+  return a && a.src === '電腦' && dlFilled(a) && wxOk(w) && w.reqStatus !== '待確認' ? '<em class="inx ok">✅ PDF 也印（Excel 沒填到他）</em>' : '';
+}
+/** 三個一起顯示（使用者 2026-12-23）：Excel 的（印）、你在 App 打的（不印）；施工人員的接在後面。跟 App 的 ExcelRow／DevTypedRow 一樣，只給開發者看 */
+function lpTriHtml(a, hasW) {
+  if (!a || a.src !== '電腦' || !dlFilled(a)) return '';
+  var m = dlMain(a), ls = dlTidy(a), xs = ls.map(function (l, i) { var t = dlFull(l, i); return t ? t + dlNote(m, l) : ''; }).filter(Boolean);
+  var key = function (t, w) { return String(t || '').replace(/\s+/g, '') + '|' + (w || []).map(function (x) { return String(x).trim(); }).sort().join('+'); }, has = {};
+  ls.forEach(function (l) { has[key(String(l.text || '').trim() + dlNote(m, l), l.workers)] = 1; });
+  var dv = a.dev && Array.isArray(a.dev.lines) ? a.dev.lines.filter(function (l) { return l && String(l.text || '').trim(); }) : [], same = dv.length > 0 && dv.every(function (l) { return has[key(l.text, l.workers)]; });
+  if (!hasW && !(dv.length && !same)) return '';
+  var one = function (a) { return a.length === 1 ? a[0].replace(/^\d+\./, '') : '\n' + a.join('\n'); };
+  return '<div class="srcx">🖥 Excel：' + esc(xs.length ? one(xs) : '（沒寫內容）') + '<em>✅ PDF 印這個</em></div>' +
+    (dv.length ? '<div class="srcx dev">✏️ 你打的：' + (same ? '跟 Excel 一樣' : esc(one(dv.map(function (l, i) { return (i + 1) + '.' + String(l.text).trim() + ((l.workers || []).length ? '(' + l.workers.join('+') + ')' : ''); }))) + '<em>🚫 不印：Excel 傳上來了</em>') + '</div>' : '');
+}
 /* OWNCUT-END */
 /** 累計（Cumul.Book）：logs＝{日期: 日誌}，byDay＝{日期: [施工人員]} */
 function lpBook(logs, byDay, cats, confirmedOnly) {
