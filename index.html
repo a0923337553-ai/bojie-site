@@ -1091,7 +1091,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/23e';
+var WEB_VERSION = '12/25a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -6432,25 +6432,48 @@ function wPhotoCat(log, id, e) {
   return t(e.modified) > t(o.at) ? e.category : canonCat(o.cat);
 }
 /** 這天的照片：照大項的順序，先開發者日誌的（雲端有編號的），再施工人員傳的；單據放最後 */
+/** 照片下面寫不寫真的廠商（12/25a，使用者「施工人員不要顯示廠商名稱 但開發者跟老闆應該要顯示 主任公司先維持原樣」） */
+function seesPhotoVendor() { return !!S.s && (S.s.role === '老闆' || S.s.role === '管理者' || isOwner()); }
+/**
+ * 單據照片是材料／機具的哪一列（12/25a「匯出的單據沒有施工位置」，App 的 ReceiptVendor 同一套）：
+ * 1. 廠商一字不差；2. 括號前面的公司名一樣，而且那天只有一種；3. 名字只打到一半（友 → 友嘉），而且只有一種。對得上兩種以上不猜。
+ */
+function rcRow(vendor, mats) {
+  var v = String(vendor || '').trim(); if (!v) return null;
+  var nm = function (m) { return String(m.vendor || '').trim(); }, named = (mats || []).filter(function (m) { return m && nm(m); });
+  var hit = named.filter(function (m) { return nm(m) === v; })[0]; if (hit) return hit;
+  var k = awKey(v); if (!k) return null;
+  var only = function (l) { return uniq(l.map(nm)).length === 1 ? l[0] : null; };
+  var same = named.filter(function (m) { return awKey(m.vendor) === k; }); if (same.length) return only(same);
+  return only(named.filter(function (m) { var x = awKey(m.vendor); return !!x && (x.indexOf(k) === 0 || k.indexOf(x) === 0); }));
+}
+function rcName(vendor, mats) { var m = rcRow(vendor, mats); return String((m ? m.vendor : vendor) || '').trim(); }
+/** 照片下面的「廠商-數量單位」 */
+function rcHead(vendor, mats) { var m = rcRow(vendor, mats); if (!m) return String(vendor || '').trim(); var q = String(m.qty || ''); return String(m.vendor).trim() + (q.trim() ? '-' + q + (m.unit || '') : ''); }
+/** 「下一張單據是哪一家」跟著上面材料的廠商走 */
+function rcNext(cur, vs) { if (cur && vs.indexOf(cur) >= 0) return cur; var m = rcRow(cur, vs.map(function (v) { return { vendor: v }; })); return m ? m.vendor : vs.length === 1 ? vs[0] : ''; }
 function dayPhotos(log, ws, cats, date) {
-  var roc = rocDate(date), out = [], photos = (log && log.photos) || [];
+  var roc = rocDate(date), out = [], photos = (log && log.photos) || [], real = seesPhotoVendor();
+  var filled = function (a) { return (a || []).filter(function (m) { return m && (String(m.vendor || '').trim() || String(m.qty || '').trim()); }); };
+  var mats = filled([].concat.apply((log && log.materials) || [], ws.map(function (e) { return e.materials || []; })));
   var pcc = log && log.pcPhotoCats ? Object.keys(log.pcPhotoCats).map(function (k) { return canonCat(log.pcPhotoCats[k].cat || ''); }).filter(Boolean) : [];
   uniq(cats.concat(photos.map(function (p) { return p.category; })).concat(pcc)).forEach(function (c) {
     var it = logItem(log, c), vq = it ? [it.vendor, it.qty ? it.qty + it.unit : ''].filter(Boolean).join('-') : '';
     photos.filter(function (p) { return p.category === c && p.driveId; }).forEach(function (p) {
       var line = c === '材料單據' && p.line ? '📍 ' + p.line : p.line;   // 開發者的單據：內容＝施作位置
       if (c === '與業主、建築師討論' && !line) line = String(log.discussion || '').trim();   // 討論的照片（2026-12-10）：說明＝討論的字
-      out.push({ id: p.driveId, cat: c, line: [vq, line].filter(Boolean).join('\n'), date: roc });
+      out.push({ id: p.driveId, cat: c, line: [c === '材料單據' && real ? rcHead(p.vendor, mats) : vq, line].filter(Boolean).join('\n'), date: roc });
     });
     ws.forEach(function (e) {
       var first = String(e.text || '').split('\n').filter(function (x) { return x.trim(); })[0];
       (e.photos || []).forEach(function (id) { if (wPhotoCat(log, id, e) === c) out.push({ id: id, w: 1, e: e.id, cat: c, line: '👷 ' + e.name + (first ? '：' + first : ''), date: roc }); });
     });
   });
-  ws.forEach(function (e) { (e.receipts || []).forEach(function (id) {
+  ws.forEach(function (e) { var em = real ? filled(e.materials) : [], mat = em.length === 1 ? '\n' + rcHead(em[0].vendor, em) : '';   // 他只填一筆材料＝這些單據是那一家（跟 PDF 一樣）
+    (e.receipts || []).forEach(function (id) {
     var loc = (e.receiptLocs || {})[id];   // 單據的施作位置（收件服務第 18 版）
     var site = (e.receiptKinds || {})[id] === 'site' ? '材料現場・' : '';   // 第 29 版
-    out.push({ id: id, w: 1, e: e.id, cat: '材料單據', line: '👷 ' + site + e.name + '（' + e.category + '）' + (loc ? '\n📍 ' + loc : ''), date: roc });
+    out.push({ id: id, w: 1, e: e.id, cat: '材料單據', line: '👷 ' + site + e.name + '（' + e.category + '）' + mat + (loc ? '\n📍 ' + loc : ''), date: roc });
   }); });
   return out;
 }
@@ -12480,7 +12503,7 @@ function dlGridCard(dl, cats) {
     (e.photos || []).filter(function (p) { return p.category === c; }).forEach(function (p) {
       var waiting = dlIsWaiting(e, p);   // 等會計資料那一家的：不算「還沒分」，對上以後手機會自己搬到那個大項
       var isNew = dl.newPh.some(function (x) { return x.file === p.file; }), un = c === DL_UNCLS && p.src !== '電腦' && !waiting;
-      var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + p.vendor : '') : waiting ? '📌 等會計資料・' + String(p.vendor).trim() : c;
+      var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + rcHead(p.vendor, dlMats(e.materials)) : '') : waiting ? '📌 等會計資料・' + String(p.vendor).trim() : c;
       var line = [c === DL_RECEIPT ? '' : vq, c === DL_RECEIPT && p.line ? '📍 ' + p.line : p.line].filter(Boolean).join('\n');
       (un ? todo : list).push('<div style="position:relative"><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"' + (un ? ' style="outline:2px solid var(--red);outline-offset:-2px"' : '') + '><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
         (un ? '<span class="new" style="background:var(--red);font-size:12px;font-weight:bold">還沒分</span>' : isNew ? '<span class="new">未上傳</span>' : '') + '</button>' +
@@ -12631,6 +12654,7 @@ function dlShootCard(dl) {
   if (al.length) h += '<div class="label" style="margin-top:8px">內容</div><div class="chips">' + al.map(function (l) { return chip('dlal', l, l, a.line === l, true); }).join('') + '</div>';
   if (a.cat === DL_RECEIPT) {
     var vs = uniq(dlMats(e.materials).map(function (m) { return m.vendor; }));
+    var vk = vs.join('|'); if (a.vk !== vk) { a.vk = vk; a.vendor = rcNext(a.vendor, vs); }   // 上面的廠商改了就跟著換（12/25a）
     if (vs.length) h += '<div class="label" style="margin-top:8px">哪一家</div><div class="chips">' + vs.map(function (v) { return chip('dlav', v, v, a.vendor === v, true); }).join('') + '</div>';
     h += '<div class="row" style="margin-top:8px;gap:6px"><span class="sub" style="font-size:14px">下一張是：</span><button class="kindpick' + (a.kind === 'site' ? '' : ' on') + '" data-act="dlak" data-v="">🧾 單據</button><button class="kindpick site' + (a.kind === 'site' ? ' on' : '') + '" data-act="dlak" data-v="site">📍 材料現場</button></div>';
   }
@@ -12643,7 +12667,7 @@ function dlPhotoListCard(dl) {
   if (ps.length) h += '<div class="dlphs" style="margin-top:8px">' + ps.map(function (p) {
     var n = dl.newPh.some(function (x) { return x.file === p.file; }), on = dl.ph === p.file;
     return '<button class="dlph' + (on ? ' on' : '') + '" data-act="dlph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
-      (n ? '<span class="new">未上傳</span>' : '') + '<span class="cap"><b>' + esc(p.category === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + p.vendor : '') : p.category) + '</b>' + (p.line ? '<br>' + esc(p.line) : '') + '</span></button>';
+      (n ? '<span class="new">未上傳</span>' : '') + '<span class="cap"><b>' + esc(p.category === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + rcName(p.vendor, dlMats(e.materials)) : '') : p.category) + '</b>' + (p.line ? '<br>' + esc(p.line) : '') + '</span></button>';
   }).join('') + '</div>';
   else h += '<div class="sub" style="padding:8px 0;font-size:14.5px">這天還沒有照片</div>';
   // 點一張：改大項、內容、單據廠商／種類、刪掉
@@ -12653,8 +12677,8 @@ function dlPhotoListCard(dl) {
     h += '<div class="box" style="margin-top:8px"><div class="label">這張的大項</div><div class="chips">' + cats.map(function (c) { return chip('dlpc', c, c, cur.category === c, true); }).join('') + '</div>';
     if (lines.length) h += '<div class="label" style="margin-top:8px">內容（連到那一行）</div><div class="chips">' + lines.map(function (l) { return chip('dlpl', l, l, cur.line === l, true); }).join('') + '</div>';
     if (cur.category === DL_RECEIPT) {
-      var vs = uniq(dlMats(e.materials).map(function (m) { return m.vendor; }));
-      h += '<div class="label" style="margin-top:8px">哪一家（材料／機具裡的廠商）</div><div class="chips">' + (vs.length ? vs.map(function (v) { return chip('dlpv', v, v, cur.vendor === v, true); }).join('') : '<span class="sub">先在「材料/機具」填廠商</span>') + '</div>' +
+      var vs = uniq(dlMats(e.materials).map(function (m) { return m.vendor; })), vn = rcName(cur.vendor, dlMats(e.materials)), miss = !!vn && vs.length > 0 && vs.indexOf(vn) < 0;
+      h += '<div class="label" style="margin-top:8px">哪一家（材料／機具裡的廠商）</div>' + (miss ? '<div class="sub" style="color:var(--red);font-size:14px">這張記的是「' + esc(vn) + '」，上面的材料沒有這一家，點一下是哪一家</div>' : '') + '<div class="chips">' + (vs.length ? vs.map(function (v) { return chip('dlpv', v, v, vn === v, true); }).join('') : '<span class="sub">先在「材料/機具」填廠商</span>') + '</div>' +
         '<div class="row" style="margin-top:8px;gap:6px"><button class="kindpick' + (cur.kind === 'site' ? '' : ' on') + '" data-act="dlpk" data-v="">🧾 單據</button><button class="kindpick site' + (cur.kind === 'site' ? ' on' : '') + '" data-act="dlpk" data-v="site">📍 材料現場</button></div>' +
         '<div class="label" style="margin-top:8px">施作位置</div><input type="text" data-df="pline" value="' + esc(cur.line || '') + '" maxlength="60" placeholder="例：2F 樓板">';
     }
@@ -13393,9 +13417,9 @@ function lpBuild(log, date, site, company, cats, dayWs, confirmedOnly, book, pho
   });
   var heads = {}; rows.forEach(function (r) { heads[r.category] = r.head; });
   var seen = {}, mats = lpMats(log.materials).concat([].concat.apply([], ws.map(function (w) { return w.materials; }))).filter(function (m) { var k = m.vendor.trim() + '|' + m.qty.trim() + '|' + m.unit.trim(); if (seen[k]) return false; seen[k] = 1; return true; });
-  var lps = log.photos || [], receipts = lps.filter(function (p) { return p.category === LPD.RECEIPT; });
-  var notes = mats.map(function (m) { var v = m.vendor.trim(); return uniq([matNote(m)].concat(!v ? [] : receipts.filter(function (p) { return String(p.vendor || '').trim() === v; }).map(function (p) { return String(p.line || '').trim(); })).filter(Boolean)).join('、'); });   // Excel 的工作內容在前、單據的施作位置在後（2026-12-02）
-  function rhead(p) { var v = String(p.vendor || '').trim(); if (!v) return ''; var m = mats.filter(function (x) { return x.vendor.trim() === v; })[0]; return !m ? v : !m.qty.trim() ? v : v + '-' + m.qty + m.unit; }
+  var lps = log.photos || [], rcAt = lps.filter(function (p) { return p.category === LPD.RECEIPT; }).map(function (p) { var m = rcRow(p.vendor, mats); return [m ? m.vendor.trim() : '', String(p.line || '').trim()]; });   // 是哪一列照 rcRow（12/25a）
+  var notes = mats.map(function (m) { var v = m.vendor.trim(); return uniq([matNote(m)].concat(!v ? [] : rcAt.filter(function (x) { return x[0] === v; }).map(function (x) { return x[1]; })).filter(Boolean)).join('、'); });   // Excel 的工作內容在前、單據的施作位置在後（2026-12-02）
+  function rhead(p) { return rcHead(p.vendor, mats); }
   var roc = lpRoc(date), order = cats.concat([LPD.UNCLS]);
   var oi = function (c) { var i = order.indexOf(c); return i < 0 ? 999 : i; };
   var photos = lps.slice().sort(function (a, b) { return oi(a.category) - oi(b.category) || (String(a.taken || '') < String(b.taken || '') ? -1 : String(a.taken || '') > String(b.taken || '') ? 1 : 0); }).map(function (p) {
