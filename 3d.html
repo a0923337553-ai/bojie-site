@@ -1,0 +1,2591 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com/ajax/libs/three.js/ https://cdn.jsdelivr.net/npm/three@0.170.0/ https://cdn.jsdelivr.net/npm/fflate@0.8.2/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>柏捷工地 3D</title>
+<!--
+  3D 結構閱覽（使用者 2026-11-10：「先做結構體」、「點一個柱或梁，看它的配筋」就夠了；App、iPhone 網頁、電腦版都要，施工人員看不到）
+  資料：BricsCAD「混凝土 → 上傳 3D 到工地App」傳到雲端 工地App/3D/<工地>/結構3D.json，收件服務 model3d 給老闆、主任、公司、開發者。
+  打開方式：
+    網頁／電腦版：index.html 工地頁的「3D 結構」用 iframe 打開 3d.html?site=…&embed=1，代碼讀同一個網站存的 bojie.code
+    手機 App：WebView 打開 3d.html?site=…&app=android，收件服務由 App 代傳（window.Android.call），代碼不進網頁
+    測試：3d.html?demo=1（範例房子）、3d.html?file=xxx.json（本機檔）
+-->
+<style>
+:root{--teal:#0F766E;--teal2:#E6F4F1;--ink:#1F2933;--sub:#5B6770;--line:#E2E8EC;--bg:#F4F6F7;--warn:#E8590C;--side:360px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;overflow:hidden}
+button{font:inherit}
+#top{position:fixed;left:0;right:0;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.bar h1{flex:1;margin:0;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{font-size:12px;color:var(--sub);font-weight:400}
+.btn{border:0;background:var(--teal2);color:var(--teal);border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.solid{background:var(--teal);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;font-size:14px;cursor:pointer;white-space:nowrap;user-select:none}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip.off{color:#9AA5AD;text-decoration:line-through}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#view{position:fixed;left:0;right:0;bottom:0;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+/* 圈起來（使用者 2026-11-10「可以圈起來，哪裡需要改進」） */
+#pins{position:fixed;z-index:4;pointer-events:none;overflow:hidden}
+#pins .pin{position:absolute;pointer-events:auto;cursor:pointer}
+#pins .ring{position:absolute;border:3px solid #E03131;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box;pointer-events:none}
+#pins .num{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:11px;background:#E03131;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:22px;padding:0 4px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#pins .done .ring{border-color:#0F766E}#pins .done .num{background:#0F766E}
+#pins .on .ring{border-width:4px;border-color:#F2C230}#pins .draft .ring{border-style:dashed}
+#draw{position:fixed;z-index:7;touch-action:none;display:none;cursor:crosshair}
+/* 搭接段的長度（使用者 2026-11-10「在 3D 把搭接段標顏色、寫上搭接長度」）：綠色框旁邊的字 */
+#laps{position:fixed;z-index:3;pointer-events:none;overflow:hidden}
+#laps .lb{position:absolute;transform:translate(-50%,-130%);background:#15803D;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#laps .lb.cp{background:#D6336C}
+#laps .lb.top{background:#1D4ED8}
+/* 梁配筋圖（照 DXF 的那張，使用者 2026-11-10「除了顯示3d也要有配筋圖」）：卡片裡一小張、可以放大 */
+.dwg{margin-top:8px;border-radius:10px;overflow:hidden;background:#1E2228;border:1px solid #2B3138}
+.dwg svg{display:block;width:100%;height:auto;max-height:280px}
+#dwgView{position:fixed;inset:0;z-index:30;background:#14171B;display:none;flex-direction:column}
+#dwgView .bar{display:flex;align-items:center;gap:8px;padding:8px 10px;color:#fff;font-weight:700;background:#1E2228}
+#dwgView .bar .t{flex:1;font-size:15px}
+#dwgView .bar button{border:0;border-radius:10px;padding:7px 14px;font:inherit;font-size:16px;font-weight:700;background:#334155;color:#fff;cursor:pointer}
+#dwgView .sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+#dwgView .sc svg{display:block;height:auto}
+/* 「專案 → 配筋圖」那幾頁（使用者 2026-11-12「我要像圖二抓裡面對應的配筋」）：柱配筋表各樓層、斷面、牆／版配筋表、基礎配筋 */
+.pg{margin-top:10px}
+.pg .h{font-weight:700}
+.pgt{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px;border:1px solid var(--line);border-radius:8px}
+.card .pgt table{border-collapse:collapse;margin:0;font-size:13px;min-width:100%}
+.card .pgt th,.card .pgt td{padding:4px 8px;border-bottom:1px solid #EEF1F4;white-space:nowrap;text-align:left;color:var(--ink);vertical-align:middle}
+.card .pgt th{background:#F4F6F8;font-weight:600;color:#52606D}
+.card .pgt tr.g th{background:#fff;color:var(--ink);font-weight:700;padding-top:8px}
+.card .pgt tr.on td{background:#FFE8CC;font-weight:700}
+.card .pgt tr.on td:first-child{box-shadow:inset 4px 0 0 #F97316}
+.secBox{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.secBox .st2{font-weight:700;font-size:14px}
+.secBox svg{display:block;width:100%;max-width:260px;height:auto;margin:6px auto;border-radius:6px}
+.secInfo{font-size:13px;line-height:1.6}
+.secInfo .warn{color:#D32F2F;font-weight:700}
+.shBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+@media (min-width:900px){ .card .pgt table{font-size:14px} }
+.lapList{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.lapList li{padding:2px 0}.lapList b{color:#15803D}
+#markBtn{position:fixed;z-index:6;border:0;border-radius:18px;padding:6px 12px;font-weight:700;background:#E03131;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;display:none}
+#markBtn.on{background:#fff;color:#E03131;border:2px solid #E03131}
+#markForm{position:fixed;z-index:8;left:8px;right:8px;top:var(--topH,110px);margin-top:6px;background:#fff;border:2px solid #E03131;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none}
+#markForm textarea{margin:6px 0 2px;min-height:58px;font-size:16px}
+@media (min-width:900px){#markForm{left:auto;right:calc(var(--side) + 16px);width:440px}}
+/* 圈的時候上面那條：先「✋ 轉動」轉到要的位置、放大，再按「⭕ 畫圈」（使用者 2026-11-10「進入圈選應該要讓使用者可以放大縮小轉向至要的位置再框選」） */
+#markBar{position:fixed;z-index:8;transform:translateX(-50%);background:#fff;border:2px solid #E03131;border-radius:14px;padding:6px 8px;box-shadow:0 4px 12px rgba(0,0,0,.18);display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 16px);box-sizing:border-box}
+#markBar .t{flex:1 1 100%;text-align:center;font-size:13px;color:#C92A2A;font-weight:700}
+#markBar button{border:1px solid #CBD5DC;background:#fff;border-radius:14px;padding:6px 14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:#1F2933}
+#markBar button.on{background:#E03131;border-color:#E03131;color:#fff}
+/* 量尺寸（使用者 2026-11-13「我想先讓3D可以在app上量尺寸」）：藍色，跟紅色的圈分開 */
+#measBtn{position:fixed;z-index:6;border:0;border-radius:18px;padding:6px 12px;font-weight:700;background:#1971C2;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;display:none}
+#measBtn.on{background:#fff;color:#1971C2;border:2px solid #1971C2}
+#hideBtn{position:fixed;z-index:6;border:0;border-radius:18px;padding:6px 12px;font-weight:700;background:#495057;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;display:none}
+#hideBtn.on{background:#fff;color:#495057;border:2px solid #495057}
+/* 樓層收進「🏢 整棟 ▾」、功能可以收起（使用者 2026-11-16「整棟移下來然後每個樓層做成可以在整棟裡面展開跟收起」「整個功能也可以做展開收起」） */
+#floorBtn,#toolsBtn{position:fixed;z-index:6;border:0;border-radius:18px;padding:6px 12px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;display:none;font:inherit;font-weight:700}
+#floorBtn{background:#0F766E;color:#fff}
+#toolsBtn{background:#fff;color:#1F2933;border:1.5px solid #CBD5DC}
+#floorPanel{position:fixed;z-index:9;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.22);padding:6px;display:none;flex-direction:column;gap:4px;min-width:130px;overflow-y:auto}
+#floorPanel button{border:0;background:#F4F6F8;border-radius:10px;padding:9px 16px;font:inherit;font-size:16px;font-weight:700;color:#1F2933;text-align:left;cursor:pointer}
+#floorPanel button.on{background:#0F766E;color:#fff}
+body.tools-off #markBtn,body.tools-off #measBtn,body.tools-off #hideBtn{display:none!important}
+#markBtn,#measBtn,#hideBtn,#floorBtn,#toolsBtn{white-space:nowrap}
+@media (max-width:430px){ #markBtn,#measBtn,#hideBtn,#floorBtn,#toolsBtn{padding:6px 9px} }
+#reset{display:none}
+#hideBar{position:fixed;z-index:8;transform:translateX(-50%);background:#fff;border:2px solid #495057;border-radius:14px;padding:6px 8px;box-shadow:0 4px 12px rgba(0,0,0,.18);display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 16px)}
+#hideBar .t{flex:1 1 100%;text-align:center;font-size:14px;line-height:1.35}
+#hideBar button{border:1px solid #CBD5DC;background:#fff;border-radius:14px;padding:6px 12px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;color:#1F2933}
+#hideBar button.on{background:#495057;border-color:#495057;color:#fff}
+#hideBar button:disabled{opacity:.35;cursor:default}
+#measBar{position:fixed;z-index:8;transform:translateX(-50%);background:#fff;border:2px solid #1971C2;border-radius:14px;padding:6px 8px;box-shadow:0 4px 12px rgba(0,0,0,.18);display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 16px);box-sizing:border-box}
+#measBar .t{flex:1 1 100%;text-align:center;font-size:14px;line-height:1.35}
+#measBar .t b{color:#1971C2;font-size:18px}
+#measBar .t span{font-size:12px;color:var(--sub)}
+#measBar button{border:1px solid #CBD5DC;background:#fff;border-radius:14px;padding:6px 14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:#1F2933}
+#measBar button:disabled{opacity:.35;cursor:default}
+#meas{position:fixed;z-index:4;pointer-events:none;overflow:hidden}
+#meas svg{position:absolute;left:0;top:0;overflow:visible}
+#meas .ml{position:absolute;transform:translate(-50%,-50%);background:#1971C2;color:#fff;font-weight:700;font-size:13px;border-radius:8px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);text-align:center;line-height:1.3}
+#meas .ml.on{font-size:16px;padding:3px 10px}
+#meas .ml small{display:block;font-size:11px;font-weight:600;opacity:.92}
+#meas .aimTag{position:absolute;background:#E8590C;color:#fff;font-weight:700;font-size:13px;border-radius:8px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#meas .aimTag.lock{background:#2B8A3E}
+#view,#meas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.aiming #measBar{opacity:.15;pointer-events:none}   /* 拖十字的時候上面那塊淡掉，才看得到下面 */
+body.measuring #pins .pin{pointer-events:none}
+body.measuring #hint{display:none}   /* 量的時候「點一下看構件」不對，直接藏 */
+.mk{border:1px solid var(--line);border-radius:12px;padding:7px 10px;margin:0 0 8px;cursor:pointer}
+.mk .no{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:#E03131;color:#fff;font-size:12px;text-align:center;line-height:20px;margin-right:6px;padding:0 3px}
+.mk.done .no{background:#0F766E}.mk.on{border-color:#F2C230;background:#FFFBEA}
+.mk .who{color:var(--sub);font-size:12px}
+.st{font-size:11px;border-radius:5px;padding:0 5px;margin-left:4px}.st.o{background:#FFE3E3;color:#C92A2A}.st.d{background:#E6F4F1;color:#0F766E}
+textarea.in{width:100%;min-height:64px;border:1px solid #CBD5DC;border-radius:10px;padding:8px;font:inherit;resize:vertical}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:4;background:rgba(31,41,51,.78);color:#fff;border-radius:12px;padding:7px 14px;font-size:13px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+#hint:empty{display:none}   /* 模型沒載入（方案還沒確定、沒有模型）時是空的：不要剩一顆黑點 */
+#side{position:fixed;z-index:6;background:#fff;box-shadow:0 -4px 18px rgba(0,0,0,.12)}
+#side .hd{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;font-weight:700}
+#side .hd span{flex:1}
+#side .bd{overflow-y:auto;padding:0 14px 12px;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.pour{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 8px;cursor:pointer}
+.pour.on{border-color:var(--warn);background:#FFF4EC}
+.pour b{font-size:15px}
+.pour .m{color:var(--sub);font-size:13px}
+.pour .day{color:var(--warn);font-weight:700}
+.tip{background:#EEF3FF;border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:14px;color:#2F4A9E}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.card .t{font-size:17px;font-weight:700}
+.card .k{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-right:6px;color:#fff;vertical-align:2px}
+.card table{border-collapse:collapse;margin-top:6px;font-size:14px}
+.card td{padding:2px 10px 2px 0;vertical-align:top}
+.card td:first-child{color:var(--sub);white-space:nowrap}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--sub);font-size:13px}
+#msg{position:fixed;left:0;right:0;top:40%;z-index:7;color:var(--sub);text-align:center;padding:24px;font-size:16px}
+#msg .btn{margin-top:12px}
+@media (max-width:899px){
+  #side{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:46vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  #side.min .bd{display:none}
+}
+/* 電腦：右邊一欄，排得寬鬆（使用者 2026-11-10「電腦螢幕排法要舒適，不要那麼擠」） */
+@media (min-width:900px){
+  body{font-size:16px}
+  .bar{padding:10px 20px}.chips{padding:0 20px 10px}
+  .bar h1{font-size:19px}
+  #side{top:var(--topH,110px);right:0;bottom:0;width:var(--side);border-left:1px solid var(--line);box-shadow:none;display:flex;flex-direction:column}
+  #side .hd{padding:16px 18px 8px;font-size:17px}#side .bd{padding:0 18px 16px}
+  #side .hd .tog{display:none}
+  .card table{font-size:15px}
+}
+@media (min-width:1600px){ :root{--side:420px} body{font-size:17px} }
+#viewBtn{background:#FFF4E6;color:#C2410C}
+/* 3D 版本（收件服務第 34 版，使用者 2026-11-14「上傳3d、修改上傳的3d」）：開發者、老闆 */
+#verBtn{background:#EEF3FF;color:#1C5D99}
+#verPanel{position:fixed;inset:0;z-index:40;background:rgba(15,23,32,.45);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 40px) 10px 10px}
+#verPanel .vp{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:calc(100vh - 60px);overflow-y:auto;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#verPanel .vh{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin-bottom:8px}
+#verPanel .vh span{flex:1}
+#verPanel .vrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+#verPanel .vrow .g{flex:1;min-width:0}
+#verPanel .vb{display:flex;flex-direction:column;gap:6px}
+#verPanel .btn.red{color:#C62828;border-color:#F0C4C4}
+#verPanel .bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px;display:none}
+#verPanel .bar2 i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.bar h1{min-width:0}   /* 手機：標題太長就「…」，按鈕才不會被擠出畫面 */
+@media (max-width:480px){ .bar{gap:6px;padding:8px 8px} .bar .btn{padding:7px 9px} }
+</style>
+<!-- SketchUp 模型（.glb，使用者 2026-11-13）：GLTFLoader 裡的 import 'three' 指到同一份 three.js -->
+<script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="top">
+  <div class="bar">
+    <button class="btn ghost" id="back">‹ 返回</button>
+    <h1 id="title">3D <span class="sub" id="made"></span></h1>
+    <button class="btn" id="viewBtn" style="display:none"></button>
+    <button class="btn" id="verBtn" style="display:none">🗂 方案</button>
+    <button class="btn" id="reset">整棟</button>
+  </div>
+  <div class="chips" id="plans" style="display:none"></div>
+  <div class="chips" id="floors"></div>
+  <div class="chips" id="kinds"></div>
+</div>
+<div id="view"></div>
+<div id="msg">載入中…</div>
+<div id="hint"></div>
+<div id="laps"></div>
+<div id="pins"></div>
+<svg id="draw"><path id="drawPath" fill="none" stroke="#E03131" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<button id="markBtn">✏️ 圈起來</button>
+<div id="markBar"><div class="t" id="mbText"></div><button id="mbMove">✋ 轉動、放大</button><button id="mbDraw">⭕ 畫圈</button></div>
+<!-- 量尺寸（使用者 2026-11-13）：點兩點量長度 -->
+<div id="meas"></div>
+<button id="measBtn">📏 量尺寸</button>
+<!-- 隱藏（使用者 2026-11-15「新增可以隱藏元件的功能，有時候會擋住」「名稱就是隱藏」、放在量尺寸旁邊）：按了以後點東西就藏起來 -->
+<button id="hideBtn">🙈 隱藏</button>
+<button id="toolsBtn">🛠 收起</button>
+<button id="floorBtn">🏢 整棟 ▾</button>
+<div id="floorPanel"></div>
+<div id="hideBar"><div class="t" id="hbText"></div><button id="hbHide">🙈 隱藏</button><button id="hbShow">👁 取消隱藏：個別</button><button id="hbAll">全部取消隱藏</button><button id="hbClose">✖ 關閉</button></div>
+<div id="measBar"><div class="t" id="meText"></div><button id="meUndo">↩ 上一步</button><button id="meClear">🗑 清除</button><button id="meEnd">✖ 結束</button></div>
+<!-- 寫要改進什麼：放在畫面最上面（下面那塊會被手機鍵盤蓋住，使用者 2026-11-10「圈起來的功能沒有辦法打字」） -->
+<div id="markForm">
+  <div style="font-weight:700"><span id="mfTitle">✏️ 寫要改進什麼</span> <span class="muted" id="mfMember"></span></div>
+  <textarea class="in" id="markText" maxlength="300" placeholder="例如：2F 這支梁的上層筋看起來不夠長，請確認"></textarea>
+  <div class="row"><button class="btn solid" id="markSend">送出</button><button class="btn" id="markRedo">⭕ 重圈</button><button class="btn ghost" id="markCancel">取消圈</button><span class="muted" id="markErr"></span></div>
+</div>
+<div id="dwgView"><div class="bar"><span class="t" id="dwgTitle">配筋圖</span><button id="dwgOut">－</button><button id="dwgIn">＋</button><button id="dwgClose">✕ 關閉</button></div><div class="sc" id="dwgBody"></div></div>
+<div id="verPanel"><div class="vp"><div class="vh"><span>🗂 3D 方案</span><button class="btn ghost" id="verClose">✕ 關閉</button></div><div id="verBody"></div></div></div>
+<input type="file" id="verFile" style="display:none">
+<div id="side" style="display:none">
+  <div class="hd"><span id="sideTitle">🚚 灌漿區</span><button class="btn ghost tog" id="tog">收起</button></div>
+  <div class="bd" id="sideBody"></div>
+</div>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
+var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js';
+var GLTF_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+</script>
+<script type="module">
+const P = new URLSearchParams(location.search);
+const SITE = P.get('site') || '';
+const EMBED = P.get('embed') === '1';
+// 配筋、鋼筋先藏起來（使用者 2026-11-13「3d目前想把配筋根鋼筋拿掉」→「先藏起來」：程式和資料留著，網址加 &rebar=1 才看得到）
+const REBAR_ON = P.get('rebar') === '1';
+// 3D 結構先藏起來（使用者 2026-11-13 用手機看了 SketchUp 3D：「3d結構功能先隱藏」）：程式和資料留著，網址加 &struct=1 才看得到。
+// 樓層表（M.floors）照常讀：SketchUp 照樓層高度切要用。沒有 SketchUp 模型的工地也不顯示 3D 結構（顯示「還沒有 SketchUp 模型」）。
+const ST_ON = P.get('struct') === '1';
+// 手機會留最多 10 分鐘的舊版（GitHub Pages max-age=600，使用者 11/13 看到舊的樓層按鈕）：打開時問網站上的是不是比較新，是就換新的（只換一次）
+(async () => {
+  try {
+    const r = await fetch(location.pathname + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const lm = Date.parse(r.headers.get('Last-Modified') || ''), mine = Date.parse(document.lastModified);
+    if (r.ok && lm && mine && lm - mine > 1000 && P.get('v') !== String(lm)) { const u = new URL(location.href); u.searchParams.set('v', lm); location.replace(u.href); }
+  } catch (e) { }
+})();
+const msgEl = document.getElementById('msg');
+function say(html) { msgEl.innerHTML = html; msgEl.style.display = html ? '' : 'none'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem('bojie.' + k) || ''; if (v) localStorage.setItem('bojie.' + k, v); else localStorage.removeItem('bojie.' + k); } catch (e) { return ''; } }
+
+// ---------- 返回 ----------
+function goBack() {
+  if (window.Android && Android.close) return Android.close();
+  if (EMBED && parent !== window && parent.close3d) return parent.close3d();
+  if (history.length > 1) history.back(); else location.href = './' + (P.get('app') === 'pc' ? '?app=pc' : '');
+}
+document.getElementById('back').onclick = goBack;
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (meas.on) { measEnd(); return; } goBack(); } });
+
+// ---------- 收件服務：App 裡由 App 代傳（代碼不進網頁），網頁用存在這個網站的代碼 ----------
+let cbN = 0; const cbs = {};
+window.__bojie3dCb = (id, text) => { const f = cbs[id]; delete cbs[id]; if (f) f(text); };
+function api(action, body) {
+  const req = Object.assign({ action }, body || {});
+  if (window.Android && Android.call) return new Promise((ok, bad) => {
+    const id = 'c' + (++cbN);
+    cbs[id] = t => { let r = null; try { r = JSON.parse(t); } catch (e) { } if (r && r.ok) ok(r); else bad(r || { error: '收件服務回覆看不懂' }); };
+    Android.call(JSON.stringify(req), id);
+  });
+  // 網頁、電腦版嵌在 index.html 裡：用外面那一頁的 api（開發者用 Google 登入沒有代碼，要帶 Google 通行證；
+  // 切換成別人測試也跟外面一樣）。使用者 2026-11-14「ipad目前沒有3d」「跟ipad一樣的問題」（電腦版）
+  try { if (window.parent !== window && typeof parent.api === 'function' && parent.S) return parent.api(action, body); } catch (e) { }
+  req.code = ls('code'); req.client = 'page'; req.device = ls('device');
+  if (!req.code) return Promise.reject({ error: 'NOCODE' });
+  const text = JSON.stringify(req);
+  const once = () => fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: text })
+    .then(r => r.json(), () => { throw { error: '連不上收件服務（網路有問題，等一下再試）' }; });
+  // 2026-11-24：收件服務的請求有時整個「掉了」（實測一半 100 秒都沒回）→ 讀模型（沒有 op、op plans）8 秒沒回就再送，最多 6 次；改資料的不重送
+  const read = action === 'model3d' && (!req.op || req.op === 'plans');
+  return (read ? hedge(once, 10000, 6) : once()).then(r => { if (r && r.ok) return r; throw (r || {}); });
+}
+/** gap 毫秒沒回就再送一次，最多 tries 次；第一個回來的算數，全部失敗才算失敗 */
+function hedge(once, gap, tries) {
+  return new Promise((ok, bad) => {
+    let done = false, sent = 0, out = 0, timer = null;
+    const fire = () => {
+      if (done || sent >= tries) return;
+      sent++; out++; clearTimeout(timer);
+      // 最後一次也送了：再等 2 倍時間還沒回就算失敗（不要一直轉）
+      timer = setTimeout(sent < tries ? fire : () => { if (!done) { done = true; bad({ error: '收件服務沒有回應（Google 那邊慢），等一下再試' }); } }, sent < tries ? gap : gap * 2);
+      once().then(r => { if (done) return; done = true; clearTimeout(timer); ok(r); },
+        e => { out--; if (done) return; if (sent < tries) fire(); else if (!out) { done = true; bad(e); } });
+    };
+    fire();
+  });
+}
+function errText(e) {
+  if (!e) return '讀不到';
+  if (e.error === 'NOCODE') return '請先在柏捷工地登入再打開 3D';
+  if (e.message) return e.message;
+  const m = String(e.error || '讀不到'); return /^[A-Z]+：/.test(m) ? m.split('：').slice(1).join('：') : m;
+}
+
+// ---------- 讀模型：記在這台（沒改就不重抓）；灌漿清單每次都問 ----------
+let M = null, pours = [], marks = [], me = null;
+const LOCAL = !!(P.get('demo') || P.get('file'));   // 本機測試：圈的只存在畫面上
+async function loadModel() {
+  if (P.get('demo')) return demoModel();
+  if (P.get('file')) {   // 本機測試：?file=結構3D.json&pourparts=基礎,2F
+    pours = (P.get('pourparts') || '').split(',').filter(Boolean).map((p, i) => ({ id: 't' + i, date: '2026-11-' + (12 + i), part: p, m3: '', trucks: '' }));
+    me = { name: '測試', role: '管理者' };
+    return fetch(P.get('file')).then(r => r.json());
+  }
+  let have = null;
+  try { have = JSON.parse(ls('m3d.' + SITE) || 'null'); } catch (e) { have = null; }
+  const r = await api('model3d', { site: SITE, have: have ? have.modified : '', plan: PLAN });
+  pours = (r.pours || []).map(p => { const pr = p.props || {}; return { id: p.id, date: pr.pourDate || '', part: pr.part || String(p.name || '').replace(/\.pdf$/i, ''), m3: pr.m3 || '', trucks: pr.trucks || '' }; });
+  marks = r.marks || []; me = r.me || null;
+  SKMETA = r.sk || null;   // 收件服務第 27 版：這個工地有 SketchUp 模型
+  // 第 47 版：方案（舊的收件服務沒有 plans＝只有一個，不顯示方案那排）
+  PLANS = r.plans || []; PLAN = r.plan || PLAN; CONFIRMED = r.confirmed || ''; WAIT_PLAN = !!r.waitPlan;
+  NOW = r.now || null;   // 第 72 版：現況（空拍）
+  verInit(!!r.canUp, r.skPending || []);   // 第 34 版：開發者、老闆可以上傳；第 47 版：方案
+  if (r.same && have) return JSON.parse(have.text);
+  if (!r.model) { if (SKMETA) return null; throw { error: WAIT_PLAN ? 'WAIT' : 'NONE' }; }
+  ls('m3d.' + SITE, JSON.stringify({ modified: r.modified || '', text: r.model }));
+  return JSON.parse(r.model);
+}
+
+// ---------- SketchUp 模型（使用者 2026-11-13「這個3d結構功能我想改成匯入sketchup的模型」，選 A：打開先看 SketchUp 模型） ----------
+// 電腦把 .skp 轉成 .glb（材質、群組名、標籤＝樓層）傳到 工地App/3D/<工地>/SketchUp模型.glb；收件服務 model3d {skPart} 一段一段給（App 也只能問 model3d）。
+// 下載好記在這台（IndexedDB），模型沒換就不重抓。本機測試：&glb=xxx.glb
+let SK = null, SKMETA = P.get('glb') ? { local: P.get('glb') } : null, skErr = '';
+// 2026-11-23：空拍模型（DJI Terra 匯出轉的 .glb；使用者「這個不是SKETCHUP」「不是SKP的模型」）不寫 SketchUp。
+// 轉檔時在 asset.extras.kind 寫 'aerial'；沒寫的照舊叫 SketchUp 模型。
+let SKNAME = 'SketchUp 模型', SK_AERIAL = false;
+// 第 47 版：方案（使用者 2026-11-16「這裡改成方案，有時候要提方案就會有方案一方案二」）：網址帶 plan＝看哪個方案；換方案＝帶新的 plan 重新打開
+let PLAN = P.get('plan') || '', PLANS = [], CONFIRMED = '', WAIT_PLAN = false;
+// 第 72 版：現況（空拍建模；使用者 2026-11-23「不是新方案」「你應該稱他現況」）：不算方案，plan＝'now'
+let NOW = null;
+const skItems = [];   // {mesh, tag, name, mat}
+function idb() {
+  return new Promise((ok, bad) => {
+    try { const q = indexedDB.open('bojie3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('sk'); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); }
+    catch (e) { bad(e); }
+  });
+}
+async function idbGet(k) { try { const db = await idb(); return await new Promise(ok => { const q = db.transaction('sk').objectStore('sk').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+async function idbPut(k, v) { try { const db = await idb(); db.transaction('sk', 'readwrite').objectStore('sk').put(v, k); } catch (e) { } }
+function b64Bytes(s) { const bin = atob(s), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+async function skBytes() {
+  if (SKMETA.local) return fetch(SKMETA.local).then(r => { if (!r.ok) throw { error: '讀不到 ' + SKMETA.local }; return r.arrayBuffer(); });
+  const key = 'sk.' + SITE + (PLAN && PLAN !== 'p1' ? '.' + PLAN : ''), hit = await idbGet(key);   // 每個方案各記一份（方案一沿用以前的）
+  if (hit && hit.modified === SKMETA.modified && hit.buf) return hit.buf;
+  const parts = [], mb = (SKMETA.size / 1048576).toFixed(1);
+  for (let i = 0; i < SKMETA.parts; i++) {
+    say('下載 3D 模型 ' + (i + 1) + '／' + SKMETA.parts + '（共 ' + mb + ' MB；第一次比較久，之後記在這台）…');
+    const r = await api('model3d', { site: SITE, skPart: i, plan: PLAN });
+    if (r.modified !== SKMETA.modified) throw { error: '模型剛好重新上傳，按「再試一次」' };
+    parts.push(b64Bytes(r.data));
+  }
+  const all = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
+  parts.forEach(p => { all.set(p, o); o += p.length; });
+  idbPut(key, { modified: SKMETA.modified, buf: all.buffer });
+  return all.buffer;
+}
+/** 標籤：自己或上面那層群組／元件的標籤（轉檔時放在 extras.tag）；沒有＝未加標籤 */
+function skTagOf(o) { for (let x = o; x; x = x.parent) { if (x.userData && x.userData.tag) return String(x.userData.tag); if (x === SK) break; } return ''; }
+/** 名稱：從外到內的群組、元件名稱（轉檔時用 SketchUp 的名稱） */
+function skNameOf(o) {
+  // GLTFLoader 把名字裡的空白、符號換成 _，原本的名字放在 userData.name
+  const a = [];
+  for (let x = o; x && x !== SK; x = x.parent) { const n = (x.userData && x.userData.name) || x.name; if (n && !/^(mesh|node|Mesh)?_?\d*$/.test(n)) a.unshift(n); }
+  return [...new Set(a)].join(' ／ ');
+}
+/** 上傳時壓縮過（gzip，1f 8b 開頭；11/13 乙工地 18.8 MB → 3.4 MB）就解開；沒壓縮的（甲工地）照舊 */
+async function gunzipIf(buf) {
+  const u = new Uint8Array(buf);
+  if (u.length < 2 || u[0] !== 0x1f || u[1] !== 0x8b) return buf;
+  say('解開 3D 模型…');
+  try {
+    if (typeof DecompressionStream === 'function') return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const { gunzipSync } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');   // 舊 iPhone（iOS 16.4 以前）沒有 DecompressionStream
+    return gunzipSync(u).buffer;
+  } catch (e) { throw { error: '3D 模型解不開：' + (e && e.message || e) }; }
+}
+async function loadSk() {
+  const [raw, mod] = await Promise.all([skBytes(), import(GLTF_URL)]);
+  const buf = await gunzipIf(raw);
+  say('打開 3D 模型…');
+  const gltf = await new Promise((ok, bad) => new mod.GLTFLoader().parse(buf, '', ok, e => bad({ error: '3D 模型打不開：' + (e && e.message || e) })));
+  // 空拍模型（轉檔時 asset.extras.kind＝'aerial'）：畫面上寫「空拍模型」，不寫 SketchUp
+  const ex = (gltf.asset && gltf.asset.extras) || {};
+  SK_AERIAL = ex.kind === 'aerial' || PLAN === 'now'; SKNAME = PLAN === 'now' ? '現況' : SK_AERIAL ? '空拍模型' : 'SketchUp 模型';
+  const g = gltf.scene;
+  g.scale.setScalar(100);   // glTF 是公尺，這裡用公分（跟 3D 結構一樣）
+  let verts = 0;
+  g.traverse(o => { if (o.isMesh) verts += (o.geometry.attributes.position || { count: 0 }).count; });
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.side = THREE.DoubleSide; });   // SketchUp 的面有正反面
+    // 黑色邊線（像 SketchUp 畫面）：太大的模型不畫，手機轉不動；花磚牆、格柵這種一塊幾萬個面的也不畫（洞的邊線密密麻麻、算很久）
+    const tris = (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || { count: 0 }).count) / 3;
+    if (verts < 1500000 && tris <= 30000) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: 0x2B2F33, transparent: true, opacity: 0.55 })));
+    skItems.push({ mesh: o, tag: '', name: '', mat: o.material });
+  });
+  return g;
+}
+function skReady() { SK.updateMatrixWorld(true); skItems.forEach(it => { it.tag = skTagOf(it.mesh); it.name = skNameOf(it.mesh); it.box = new THREE.Box3().setFromObject(it.mesh); }); }
+function hasStruct() { return !!(M && (M.m || []).length); }
+/** 樓層排前面、照蓋的順序：基礎、地梁、B2F、B1F、1F、2F…RF、R1F、屋突；其他標籤照字排，未加標籤最後（使用者 2026-11-13 元件取名當樓層） */
+function floorRank(t) {
+  let m;
+  if (t === '基礎') return 0; if (t === '地梁') return 1;
+  if ((m = /^B(\d+)F$/.exec(t))) return 100 - +m[1];
+  if ((m = /^(\d+)F$/.exec(t))) return 100 + +m[1];
+  if (t === 'RF') return 500; if ((m = /^R(\d+)F$/.exec(t))) return 500 + +m[1];
+  if ((m = /^屋突(\d*)$/.exec(t))) return 600 + (+m[1] || 1);
+  return t === '未加標籤' ? 9999 : 1000;
+}
+function skTags() { const s = new Set(skItems.map(it => it.tag || '未加標籤')); return [...s].sort((a, b) => (floorRank(a) - floorRank(b)) || a.localeCompare(b, 'zh-Hant', { numeric: true })); }
+let SK_SEL_MAT = null, SK_GHOST_MAT = null;   // 選到的黃色；個別取消隱藏時藏起來的那些淡淡的
+/** 換畫面：'sk'＝SketchUp 模型、'st'＝3D 結構（灌漿區、切樓層） */
+function setView(v) {
+  if (v === 'sk' && !SK) v = 'st';
+  if (v === 'st' && SK && (!hasStruct() || !ST_ON)) v = 'sk';   // 3D 結構先藏起來
+  st.view = v;
+  root.visible = rebarGroup.visible = v === 'st';
+  if (SK) SK.visible = v === 'sk';
+  st.sel = null; st.skSel = null; st.pour = null; st.rebar = null; st.focus = null; st.bars = false;
+  // 「🙈 隱藏」只有 SketchUp 模型有（3D 結構用上面的種類開關）
+  if (v !== 'sk') { st.hideBar = false; st.hideMode = ''; }
+  // 「🙈 隱藏」拿掉了（使用者 2026-11-17「舊的3d隱藏不要」，改成方案）；程式留著不用
+  document.getElementById('hideBtn').style.display = 'none'; hideUi();
+  const vb = document.getElementById('viewBtn');
+  vb.style.display = SK && hasStruct() && ST_ON ? '' : 'none';
+  vb.textContent = v === 'sk' ? '🏗 3D 結構' : (SK_AERIAL ? '🛩 ' : '🏠 ') + SKNAME;
+  document.getElementById('title').firstChild.textContent = (M.site || SITE || '') + (v === 'sk' ? '・' + SKNAME + ' ' : '・3D 結構 ');
+  document.getElementById('made').textContent = v === 'sk' ? (SKMETA && SKMETA.modified ? '（' + String(SKMETA.modified).slice(0, 10) + ' 上傳）' : '') : (M.made ? '（' + String(M.made).slice(0, 10) + ' 匯出）' : '');
+}
+function applySk() {
+  if (!SK_GHOST_MAT) SK_GHOST_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8A96A3'), transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: SK_PLANES });
+  if (!SK_SEL_MAT) SK_SEL_MAT = new THREE.MeshLambertMaterial({ color: new THREE.Color('#F2C230'), emissive: new THREE.Color('#4a3a00'), side: THREE.DoubleSide, clippingPlanes: SK_PLANES });
+  const F = skSlice();
+  // 切面：整棟、其他＝不切；名字是樓層的另外看（不切）
+  const cut = F && !F.tagOnly && !F.other;
+  if (SK_PLANES.length) { SK_PLANES[0].constant = cut ? -F.lo : 1e9; SK_PLANES[1].constant = cut ? F.hi : 1e9; }
+  skItems.forEach(it => {
+    const off = st.skOff.has(it), ghost = off && st.hideMode === 'show';   // 自己藏起來的；個別取消隱藏時淡淡的顯示
+    let vis = !st.skHide.has(it.tag || '未加標籤') && (!off || ghost);   // 標籤關掉的、自己藏起來的
+    if (F && SKF.length) {
+      if (F.other) vis = vis && !!it.outside;                // 其他：只看建物外面的
+      else if (it.isFloor) vis = vis && it.tag === F.n;
+      else if (F.tagOnly || it.outside) vis = false;         // 建物外面的不切進各層
+      else if (it.box && (it.box.max.y < F.lo || it.box.min.y > F.hi)) vis = false;   // 整個在這一層外面
+    }
+    it.mesh.visible = vis;
+    it.mesh.userData.__floor = !!it.isFloor;
+    it.mesh.material = ghost ? SK_GHOST_MAT : st.skSel === it ? SK_SEL_MAT : it.mat;
+  });
+  renderChips(); renderSide(); needs = true;
+}
+function skVisible() { return skItems.filter(it => it.mesh.visible).map(it => it.mesh); }
+
+// ---------- SketchUp 模型分樓層（使用者 2026-11-13「你先用我們的做」選 1：照 3D 結構的樓層高度切） ----------
+// 樓層高度只用一定會有的：BricsCAD 的樓層表（M.floors），沒有就用柱（之後可能只建基礎、地梁、柱、一般梁）。
+// 切法：每層從「那層 FL 下面 40 cm」切到「上一層 FL 下面 40 cm」（樓板跟著它上面那一層；外牆、柱這種跨好幾層的用水平切面切開）。
+// 有名字是樓層的群組／元件（設計師的元件版）優先：那一層整個照名字放，不切。
+const SK_CUT_BELOW = 40;
+let SKF = [];   // [{n, lo, hi, tagOnly}]
+const SK_PLANES = [];   // 兩個水平切面（下、上），沒名字的材質共用
+function columnFloors() {
+  const by = {};
+  (M.m || []).filter(m => m.k === '柱' && m.b && m.f).forEach(m => (by[m.f] = by[m.f] || []).push(m.b));
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const fl = Object.keys(by).map(n => ({ n, z: med(by[n].map(b => b[2])) })).sort((a, b) => a.z - b.z);
+  if (fl.length && fl[0].z < 0 && /^1F$/i.test(fl[0].n)) fl[0].z = 0;   // 1F 的柱從基礎長上來：1F FL 當 0
+  return fl;
+}
+/**
+ * 高度原點：SketchUp 跟 3D 結構不一定一樣（甲工地兩邊都是 1F FL＝0；乙工地 SketchUp 是基礎底＝0、結構是 1F FL＝0，差 175）。
+ * 兩邊都有基礎（SketchUp 標籤／名字是「基礎」）就用基礎底對齊；沒有就當一樣。回傳 SketchUp 高度 − 結構高度（cm）。
+ */
+function skDz() {
+  const fb = (M.m || []).filter(m => m.k === '基礎' && m.b).map(m => m.b[2]);
+  const sb = skItems.filter(it => it.tag === '基礎' && it.box).map(it => it.box.min.y);
+  if (!fb.length || !sb.length) return 0;
+  const d = Math.min(...sb) - Math.min(...fb);
+  return Math.abs(d) < 1000 ? Math.round(d) : 0;
+}
+let SK_DZ = 0;
+function skFloorsCalc() {
+  const isNum = v => v !== null && v !== '' && isFinite(+v);
+  let fl = (M.floors || []).filter(f => f && f.n && isNum(f.z)).map(f => ({ n: String(f.n), z: +f.z, h: isNum(f.h) ? +f.h : 0 }));
+  if (!fl.length) fl = columnFloors();
+  SK_DZ = skDz();
+  fl = fl.map(f => ({ n: f.n, z: f.z + SK_DZ, h: f.h || 0 })).sort((a, b) => a.z - b.z);
+  const lv = fl.map(f => ({ n: f.n, lo: f.z - SK_CUT_BELOW }));
+  // 樓層表沒有、設計師有標樓層名字的（乙工地 3D 結構只建到 1F，SketchUp 標了 2F～RF）：
+  // 緊接在樓層表最上面那層的用「那層 FL＋層高」；再上去用那個名字的東西最低的地方（通常是梁底），
+  // 或下面那層標籤最高的地方（＝這層 FL）往下 40，取低的（乙工地 RF 標籤只有屋頂上的東西：1820，4F 標籤到 1515）
+  const tagLo = {}, tagHi = {};
+  skItems.forEach(it => {
+    if (!it.isFloor || !it.box || it.tag === '基礎') return;
+    tagLo[it.tag] = Math.min(it.tag in tagLo ? tagLo[it.tag] : 1e9, it.box.min.y);
+    tagHi[it.tag] = Math.max(it.tag in tagHi ? tagHi[it.tag] : -1e9, it.box.max.y);
+  });
+  const top = fl[fl.length - 1];
+  let prev = lv.length ? lv[lv.length - 1].lo : -1e9, prevTag = top ? top.n : '', first = true;
+  Object.keys(tagLo).filter(t => !lv.some(f => f.n === t) && (!top || floorRank(t) > floorRank(top.n))).sort((a, b) => floorRank(a) - floorRank(b)).forEach(t => {
+    const byH = first && top && top.h > 0;
+    let lo = byH ? top.z + top.h - SK_CUT_BELOW : tagLo[t];
+    if (!byH && prevTag in tagHi) lo = Math.min(lo, tagHi[prevTag] - SK_CUT_BELOW);
+    first = false;
+    if (lo > prev + 150) { lv.push({ n: t, lo }); prev = lo; prevTag = t; }
+  });
+  const out = lv.map((f, i) => ({ n: f.n, lo: f.lo, hi: i + 1 < lv.length ? lv[i + 1].lo : 1e9 }));
+  if (out.length && SK) {   // 基礎：有標「基礎」的，或第一層下面還有沒取樓層名字的東西（取名 1F 的群組裡的基礎跟著 1F）
+    const b = new THREE.Box3();
+    skItems.filter(it => floorRank(it.tag) >= 1000).forEach(it => b.expandByObject(it.mesh));
+    if (skItems.some(it => it.tag === '基礎') || (!b.isEmpty() && b.min.y < out[0].lo - 5)) out.unshift({ n: '基礎', lo: -1e9, hi: out[0].lo });
+  }
+  // 只有名字、樓層表沒有的樓層（例：屋突）：只看那個名字的
+  skTags().filter(t => floorRank(t) < 1000 && !out.some(f => f.n === t)).forEach(t => out.push({ n: t, lo: -1e9, hi: 1e9, tagOnly: true }));
+  out.sort((a, b) => floorRank(a.n) - floorRank(b.n));
+  // 建物外面的（地坪、樹、圍牆、停車位…）：不切進各層，放「其他」（使用者 2026-11-13 經外掛合併那邊轉達）
+  if (out.length > 1 && skMarkOutside(out)) out.push({ n: '其他', lo: -1e9, hi: 1e9, other: true });
+  return out;
+}
+/**
+ * 建物的平面範圍＝2F 以上的東西（上面的樓層一定是建物本身）；沒取樓層名字、大部分落在範圍外面的＝建物外面（it.outside）。
+ * 回傳有沒有這種東西。只有一層樓（2F 以上沒東西）就不分。
+ */
+function skMarkOutside(floors) {
+  const f2 = floors.filter(f => !f.tagOnly && f.n !== '基礎')[1];   // 第二層（通常是 2F）
+  if (!f2) return false;
+  const fp = new THREE.Box3();
+  // 沒取樓層名字的只算比 2F 樓板高 1 m 以上的：剛好在 2F 樓板高度的（乙工地車庫的格柵屋頂）不算，範圍才不會把車庫、院子一起框進來
+  skItems.forEach(it => { if (it.box && (it.isFloor ? floorRank(it.tag) >= floorRank(f2.n) : it.box.min.y >= f2.lo + SK_CUT_BELOW + 100)) fp.union(it.box); });
+  if (fp.isEmpty()) return false;
+  const pad = 50;   // cm：外牆、雨遮外面一點點
+  const inFp = (x, z) => x >= fp.min.x - pad && x <= fp.max.x + pad && z >= fp.min.z - pad && z <= fp.max.z + pad;
+  const v = new THREE.Vector3();
+  let any = false;
+  skItems.forEach(it => {
+    it.outside = false;
+    if (it.isFloor || !it.box) return;
+    const b = it.box, w = Math.max(1, b.max.x - b.min.x), d = Math.max(1, b.max.z - b.min.z);
+    const ox = Math.max(0, Math.min(b.max.x, fp.max.x + pad) - Math.max(b.min.x, fp.min.x - pad));
+    const oz = Math.max(0, Math.min(b.max.z, fp.max.z + pad) - Math.max(b.min.z, fp.min.z - pad));
+    let ratio = ox * oz / (w * d);
+    // 點很多的（花磚牆、格柵屋頂）：外框會把建物、車庫一起框進來，改看點有幾成在建物範圍裡
+    const p = it.mesh.geometry && it.mesh.geometry.attributes.position;
+    if (ratio >= 0.5 && ratio < 0.999 && p && p.count >= 1000) {
+      const step = Math.max(1, Math.floor(p.count / 3000)); let n = 0, inn = 0;
+      for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(it.mesh.matrixWorld); n++; if (inFp(v.x, v.z)) inn++; }
+      if (n) ratio = inn / n;
+    }
+    if (ratio < 0.5) { it.outside = true; any = true; }
+  });
+  return any;
+}
+/** 載入後：名字是樓層的（設計師的元件版）用不切的材質；其他用會切的材質 */
+function skClipSetup() {
+  renderer.localClippingEnabled = true;
+  SK_PLANES.push(new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e9), new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e9));
+  const named = new Map();
+  skItems.forEach(it => {
+    const isFloor = floorRank(it.tag) < 1000;
+    const set = m => { m.clippingPlanes = SK_PLANES; return m; };
+    it.isFloor = isFloor;
+    if (isFloor) {
+      const clone = m => { if (!named.has(m.uuid)) named.set(m.uuid, m.clone()); return named.get(m.uuid); };
+      it.mat = Array.isArray(it.mat) ? it.mat.map(clone) : clone(it.mat);
+    } else (Array.isArray(it.mat) ? it.mat : [it.mat]).forEach(set);
+    it.mesh.children.forEach(c => { if (c.isLineSegments && !isFloor) set(c.material); });
+  });
+  SKF = skFloorsCalc();
+}
+function skSlice() { return st.skFloor ? SKF.find(f => f.n === st.skFloor) || null : null; }
+/** 點、圈的時候：切掉的部分不算（射線會打到切掉的面） */
+function skHit(hits) { const F = skSlice(); return hits.find(h => !F || F.tagOnly || F.other || h.object.userData.__floor || (h.point.y >= F.lo - 1 && h.point.y <= F.hi + 1)) || null; }
+/** 這一層的範圍（鏡頭對準用：高的牆只算切到的那段） */
+function skSliceBox() {
+  const b = new THREE.Box3(); skItems.filter(it => it.mesh.visible).forEach(it => b.union(it.box || new THREE.Box3().setFromObject(it.mesh)));
+  const F = skSlice();
+  if (F && !F.tagOnly && !F.other && !b.isEmpty()) { b.min.y = Math.max(b.min.y, F.lo); b.max.y = Math.min(b.max.y, F.hi); if (b.min.y > b.max.y) b.max.y = b.min.y + 1; }
+  return b;
+}
+
+// ---------- 顏色、號數 ----------
+const KIND_COLOR = { '基礎': '#A0785A', '地梁': '#C98B4E', '柱': '#3E8E86', '梁': '#4F7CAC', '版': '#B9C2C9', '牆': '#D8C9A8', '樓梯': '#8E6FB0' };
+const KIND_ORDER = ['基礎', '地梁', '柱', '梁', '版', '牆', '樓梯'];
+// 重疊、貼在一起的面誰蓋過誰：跟算數量一樣柱 → 梁 → 版 → 牆
+const KIND_PRI = { '基礎': 0, '柱': 0, '地梁': 1, '梁': 1, '版': 2, '樓梯': 2, '牆': 3 };
+const BAR_MM = { 3: 9.53, 4: 12.7, 5: 15.9, 6: 19.1, 7: 22.2, 8: 25.4, 9: 28.7, 10: 32.2, 11: 35.8, 12: 39.6, 14: 43 };
+function barDia(s) { const m = /#\s*(\d+)/.exec(s || ''); if (m) return (BAR_MM[+m[1]] || 25) / 10; const d = /D\s*(\d+)/i.exec(s || ''); return d ? +d[1] / 10 : 2.2; }
+function num(s) { const v = parseFloat(String(s == null ? '' : s).split('+').reduce((a, b) => a + (parseFloat(b) || 0), 0)); return isFinite(v) ? v : 0; }
+function stirParse(s) { const m = /(?:(\d+)\s*-\s*)?#\s*(\d+)\s*@\s*([\d.]+)/.exec(s || ''); return m ? { n: m[1] ? +m[1] : 0, d: (BAR_MM[+m[2]] || 12.7) / 10, s: +m[3] } : null; }
+function roc(ymd) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); if (!m) return ''; const d = new Date(+m[1], +m[2] - 1, +m[3]); return (m[1] - 1911) + '.' + m[2] + '.' + m[3] + '（' + '日一二三四五六'[d.getDay()] + '）'; }
+
+const st = { floor: '全部', kinds: new Set(KIND_ORDER), sel: null, pour: null, rebar: null, bars: false, sideMin: false, rels: new Set(),
+  view: 'st', skHide: new Set(), skSel: null, skFloor: null,   // view：'sk' SketchUp 模型、'st' 3D 結構；skFloor：SketchUp 看哪一層（null＝整棟）
+  // 自己藏起來的元件（使用者 2026-11-15「新增可以隱藏元件的功能，有時候會擋住」）：右上「🙈 隱藏」打開那條（hideBar），
+  // 選「隱藏」＝點東西藏起來（hideMode 'hide'）；「取消隱藏」有個別（'show'：藏起來的變淡，點一下拿回來）跟全部（使用者「隱藏點開會可以選隱藏或者取消隱藏」「取消隱藏有全部或個別」）
+  skOff: new Set(), hideMode: '', hideBar: false };
+const hideStack = [];   // 一次藏了哪些（個別拿回來時一次拿回那一組）
+// 施工人員（使用者 2026-11-15「施工人員只有看3d不能看改哪」）：只能看 3D、量尺寸；沒有「圈起來」、看不到圈的地方（收件服務也不給）
+const canMark = () => !me || me.role !== '施工人員';
+/** 一個元件＝同一個群組／元件裡的面（SketchUp 轉出來一個群組底下好幾個網格，一個材質一個）；最外層散的面就只有它自己 */
+function skGroupOf(it) {
+  if (!it) return [];
+  const p = it.mesh.parent;
+  const g = p && p !== SK ? skItems.filter(x => x.mesh.parent === p) : [it];
+  return g.length > Math.max(30, skItems.length * 0.2) ? [it] : g;   // 整個模型都掛在同一個底下的（轉檔攤平的）：只藏點到的那個
+}
+/** 一樣的元件（同一個 SketchUp 元件複製出來的，例如花架的每一支木頭）：轉出來共用同一個形狀 */
+function skSameOf(it) { return it ? skItems.filter(x => x.mesh.geometry === it.mesh.geometry) : []; }
+function hideItems(list) {
+  const add = list.filter(x => !st.skOff.has(x));
+  if (!add.length) return;
+  add.forEach(x => st.skOff.add(x)); hideStack.push(add);
+  st.skSel = null; hideUi(); apply();
+}
+/** 個別取消隱藏：點到的那個是哪一次藏的，那一次藏的一起拿回來 */
+function unhideOf(it) {
+  const i = hideStack.findIndex(g => g.includes(it));
+  const g = i >= 0 ? hideStack.splice(i, 1)[0] : [it];
+  g.forEach(x => st.skOff.delete(x));
+  if (!st.skOff.size && st.hideMode === 'show') st.hideMode = '';
+  hideUi(); apply();
+}
+function hideClear() { st.skOff.clear(); hideStack.length = 0; if (st.hideMode === 'show') st.hideMode = ''; hideUi(); apply(); }
+function setHideMode(mode) {
+  st.hideMode = mode;
+  if (mode && meas.on) measEnd();
+  if (mode && (st.draft || st.marking)) cancelDraft();   // 圈到一半的先取消
+  st.skSel = null; hideUi(); apply();
+}
+function openHideBar(open) {
+  st.hideBar = open; st.hideMode = '';
+  if (open && meas.on) measEnd();
+  if (open && (st.draft || st.marking)) cancelDraft();
+  st.skSel = null; hideUi(); apply(); layout();
+}
+/** 右上「🙈 隱藏」按鈕跟那一條的字、按鈕 */
+function hideUi() {
+  const b = document.getElementById('hideBtn'), bar = document.getElementById('hideBar'); if (!b || !bar) return;
+  b.textContent = st.hideBar ? '✖ 關閉隱藏' : '🙈 隱藏'; b.classList.toggle('on', st.hideBar);
+  bar.style.display = st.hideBar ? 'flex' : 'none';
+  const n = hideStack.length;
+  document.getElementById('hbText').innerHTML = st.hideMode === 'hide' ? '點畫面上要藏起來的東西' + (n ? '（藏了 <b>' + n + '</b> 個）' : '')
+    : st.hideMode === 'show' ? '淡淡的就是藏起來的：<b>點一下拿回來</b>'
+    : n ? '藏了 <b>' + n + '</b> 個：可以再藏，或取消隱藏' : '按「🙈 隱藏」，再點畫面上擋住的東西';
+  const hb = document.getElementById('hbHide'), hs = document.getElementById('hbShow'), ha = document.getElementById('hbAll');
+  hb.classList.toggle('on', st.hideMode === 'hide'); hs.classList.toggle('on', st.hideMode === 'show');
+  hs.disabled = ha.disabled = !st.skOff.size;
+}
+const WIDE = () => innerWidth >= 900;
+
+let THREE, renderer, scene, camera, root, rebarGroup, el;
+const items = [];   // {m, mesh, edges}
+let needs = true;
+
+function start() {
+  const view = document.getElementById('view');
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!P.get('shot') });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xF4F6F7);
+  view.appendChild(renderer.domElement);
+  el = renderer.domElement;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(40, 1, 10, 200000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899AA, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(0.6, 1, 0.4); scene.add(sun);
+  root = new THREE.Group(); scene.add(root);
+  rebarGroup = new THREE.Group(); scene.add(rebarGroup);
+  document.getElementById('title').firstChild.textContent = (M.site || SITE || '') + '・3D ';
+  document.getElementById('made').textContent = M.made ? '（' + String(M.made).slice(0, 10) + ' 匯出）' : '';
+  document.getElementById('hint').textContent = matchMedia('(pointer:fine)').matches ? '左鍵轉動・右鍵移動・滾輪縮放・點一下看構件' : '單指轉動・雙指縮放／移動・點一下看構件';
+  document.getElementById('side').style.display = '';
+  // 分批發布：預設選最新那一批；網址帶 rel=N（從「鋼筋第 N 批發布」通知點進來）＝打開整棟鋼筋、亮那一批
+  if (relMode()) {
+    const want = +(P.get('rel') || 0), L = relList();
+    st.rels = new Set([L.some(r => r.n === want) ? want : L[L.length - 1].n]); HOT = relHot();
+    if (want) { st.bars = true; st.floor = '全部'; }
+  }
+  build();
+  if (SK) { scene.add(SK); skReady(); skClipSetup(); }
+  // 測試用：看分樓層的結果（主控台打 __skDebug()）
+  window.__skHidden = () => [...st.skOff].map(it => [it.name || '(無名)', it.mesh.parent && it.mesh.parent.name, (it.mesh.geometry.index ? it.mesh.geometry.index.count : 0) / 3]);   // 測試用：藏了哪些
+  window.__skDebug = () => ({ dz: SK_DZ, floors: SKF.map(f => [f.n, Math.round(f.lo), Math.round(f.hi), f.tagOnly ? 'tag' : f.other ? 'other' : '']),
+    outside: skItems.filter(it => it.outside).map(it => [it.name || '(無名)', (it.mesh.geometry.index ? it.mesh.geometry.index.count : 0) / 3]) });
+  bindInput(); if (canMark()) bindMarking(); bindMeasure();   // 施工人員沒有「圈起來」
+  document.getElementById('hideBtn').onclick = () => openHideBar(!st.hideBar);
+  document.getElementById('hbHide').onclick = () => setHideMode(st.hideMode === 'hide' ? '' : 'hide');
+  document.getElementById('hbShow').onclick = () => setHideMode(st.hideMode === 'show' ? '' : 'show');
+  document.getElementById('hbAll').onclick = hideClear;
+  document.getElementById('hbClose').onclick = () => openHideBar(false);
+  // 打開先看 SketchUp 模型（使用者選 A）；要看灌漿區、切樓層按「🏗 3D 結構」
+  setView(SK ? 'sk' : 'st');
+  document.getElementById('viewBtn').onclick = () => { setView(st.view === 'sk' ? 'st' : 'sk'); apply(); fitTo(visibleObjs(), false); };
+  apply(); layout(); fitTo(visibleObjs(), false);
+  say(skErr && !SK && ST_ON ? '<div class="muted">SketchUp 模型打不開，先看 3D 結構：' + esc(skErr) + '</div>' : '');
+  if (skErr && !SK) setTimeout(() => say(''), 6000);
+  setTimeout(hideHint, 7000);
+  shots();
+  requestAnimationFrame(frame);
+  window.__ready = true;
+}
+
+// ---------- 形狀 ----------
+// CAD 座標（x 東、y 北、z 上，公分）→ three（x、z 上、-y）
+function boxesGeo(list) {
+  const pos = [], nor = [], idx = [];
+  const F = [ // 每一面：法向量、四個角（0/1 取 x0/x1…）
+    [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]]],
+    [[0, 1, 0], [[1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]]], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+    [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[0, 1, 0], [1, 1, 0], [1, 0, 0], [0, 0, 0]]]];
+  list.forEach(b => F.forEach(([n, cs]) => {
+    const base = pos.length / 3;
+    cs.forEach(c => { const x = c[0] ? b[3] : b[0], y = c[1] ? b[4] : b[1], z = c[2] ? b[5] : b[2]; pos.push(x, z, -y); nor.push(n[0], n[2], -n[1]); });
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+function stairGeo(s) {
+  const sh = new THREE.Shape(), a = s.sec;
+  sh.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) sh.lineTo(a[i], a[i + 1]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: s.c1 - s.c0, bevelEnabled: false });
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), z = p.getY(i), c = s.c0 + p.getZ(i);
+    const X = s.ax ? s.w + s.sg * u : c, Y = s.ax ? c : s.w + s.sg * u;
+    p.setXYZ(i, X, z, -Y);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function geomOf(m) {
+  if (m.st) return stairGeo(m.st);
+  if (m.bs) return boxesGeo(m.bs);
+  if (m.b) return boxesGeo([m.b]);
+  return null;
+}
+
+const MAT = {};
+function matOf(kind, mode) {
+  const key = kind + '|' + mode; if (MAT[key]) return MAT[key];
+  const c = new THREE.Color(KIND_COLOR[kind] || '#999'), pr = KIND_PRI[kind] || 0;
+  const o = { color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1 + pr, polygonOffsetUnits: 1 + pr * 2 };
+  if (mode === 'ghost') Object.assign(o, { transparent: true, opacity: 0.08, depthWrite: false });
+  else if (mode === 'hot') Object.assign(o, { color: new THREE.Color('#F08C3A'), emissive: new THREE.Color('#5a2200') });
+  else if (mode === 'sel') Object.assign(o, { color: new THREE.Color('#F2C230'), emissive: new THREE.Color('#4a3a00') });
+  else if (mode === 'glass') Object.assign(o, { transparent: true, opacity: 0.16, depthWrite: false });
+  else if (mode === 'selg') Object.assign(o, { color: new THREE.Color('#F2C230'), transparent: true, opacity: 0.45, depthWrite: false });
+  return MAT[key] = new THREE.MeshLambertMaterial(o);
+}
+let EDGE, EDGE_GHOST;
+function build() {
+  EDGE = new THREE.LineBasicMaterial({ color: 0x33414B, transparent: true, opacity: 0.5 });
+  EDGE_GHOST = new THREE.LineBasicMaterial({ color: 0x33414B, transparent: true, opacity: 0.06 });
+  (M.m || []).forEach(m => {
+    const geo = geomOf(m); if (!geo) return;
+    const mesh = new THREE.Mesh(geo, matOf(m.k, 'n')); mesh.userData.m = m;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), EDGE);
+    root.add(mesh); root.add(edges); items.push({ m, mesh, edges });
+  });
+}
+
+// ---------- 顯示哪些、什麼顏色 ----------
+function floorsList() {
+  const named = (M.floors || []).map(f => f.n), seen = new Set((M.m || []).map(m => m.f));
+  return named.filter(f => seen.has(f)).concat([...seen].filter(f => f && !named.includes(f)));
+}
+function pourGroups(p) { return String(p.part || '').split(/[+＋、,]/).map(s => s.trim()).filter(Boolean); }
+function inPour(m) { return !!st.pour && st.pour.groups.includes(m.gp); }
+/** 選了哪幾區（灌漿區、一起灌的）：ids＝點亮的卡片，groups＝這幾張合起來的灌漿區；沒選＝null */
+function setPours(ids) {
+  if (!ids || !ids.size) { st.pour = null; return; }
+  const groups = new Set();
+  ids.forEach(id => { const pr = zoneList().find(z => z.id === id) || pours.find(x => x.id === id); if (pr) (pr.groups || pourGroups(pr)).forEach(g => groups.add(g)); });
+  st.pour = { ids, groups: [...groups] };
+}
+function apply() {
+  if (st.view === 'sk') { applySk(); return; }
+  const pourOn = !!st.pour;
+  items.forEach(it => {
+    const m = it.m;
+    let vis = st.kinds.has(m.k) && (st.floor === '全部' || m.f === st.floor);
+    if (pourOn) vis = st.kinds.has(m.k) || inPour(m);
+    if (st.rebar) vis = st.focus ? st.focus.has(m.i) : m === st.rebar;
+    it.mesh.visible = it.edges.visible = vis;
+    let mode = 'n';
+    if (st.rebar) mode = 'glass';
+    // 整層鋼筋：混凝土變透明；分批發布時整棟都留著（還沒發布的也看得到混凝土）
+    else if (st.bars) mode = st.sel === m && hasBars(m) ? 'selg' : (hasBars(m) || relMode()) ? 'glass' : 'ghost';
+    else if (st.sel === m) mode = 'sel';
+    else if (pourOn) mode = inPour(m) ? 'hot' : 'ghost';
+    it.mesh.material = matOf(m.k, mode);
+    it.edges.material = mode === 'ghost' ? EDGE_GHOST : EDGE;
+  });
+  drawRebar();
+  renderChips(); renderSide(); needs = true;
+}
+
+// ---------- 相機：自己寫的轉動、縮放、移動（手機、滑鼠都能用） ----------
+const cam = { target: null, dist: 3000, theta: -0.75, phi: 1.05 };
+function placeCamera() {
+  const s = Math.sin(cam.phi), t = cam.target;
+  camera.position.set(t.x + cam.dist * s * Math.sin(cam.theta), t.y + cam.dist * Math.cos(cam.phi), t.z + cam.dist * s * Math.cos(cam.theta));
+  camera.lookAt(t);
+  camera.near = Math.max(1, cam.dist / 300); camera.far = cam.dist * 50; camera.updateProjectionMatrix();
+  needs = true;
+}
+function fitTo(objs, keepAngle) {
+  // objs：物件清單，或直接給一個範圍（Box3；SketchUp 切一層的時候只對準切到的那段）
+  const box = objs && objs.isBox3 ? objs.clone() : new THREE.Box3();
+  if (!(objs && objs.isBox3)) objs.forEach(o => box.expandByObject(o));
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3());
+  if (!keepAngle) { cam.theta = -0.75; cam.phi = 1.05; }
+  cam.target = c;
+  // 照鏡頭方向算剛好塞滿畫面的距離（八個角都要在畫面裡；手機直的、細長的柱都不會太小）
+  const s = Math.sin(cam.phi), back = new THREE.Vector3(s * Math.sin(cam.theta), Math.cos(cam.phi), s * Math.cos(cam.theta)).normalize();
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize(), upv = new THREE.Vector3().crossVectors(back, right).normalize();
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
+  let dist = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
+    const z = p.dot(back);
+    dist = Math.max(dist, z + Math.abs(p.dot(right)) / th, z + Math.abs(p.dot(upv)) / tv);
+  }
+  cam.dist = Math.max(dist * 1.08, 30);
+  placeCamera();
+}
+function visibleObjs() { if (st.view === 'sk') return skVisible(); return items.filter(it => it.mesh.visible && it.mesh.material.opacity !== 0.08).map(it => it.mesh); }
+
+const ptrs = new Map(); let downAt = null, lpTimer = null;
+function bindInput() {
+  cam.target = new THREE.Vector3();
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    try { el.setPointerCapture(e.pointerId); } catch (x) { }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    downAt = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, btn: e.button, shift: e.shiftKey } : (downAt && Object.assign(downAt, { moved: true }));
+    hideHint();
+    // 量尺寸：一指按住不動 0.38 秒＝出現十字，拖到要的位置再放開（使用者 2026-11-14「先長按螢幕，他會跑出十字標誌然後可以跟著拖曳」）
+    clearTimeout(lpTimer); lpTimer = null;
+    if (meas.aim && ptrs.size > 1) aimCancel();   // 拖到一半第二隻手指放下來＝不放點，改成縮放
+    if (meas.on && ptrs.size === 1 && e.button === 0 && !e.shiftKey) {
+      const id = e.pointerId, type = e.pointerType;
+      lpTimer = setTimeout(() => { lpTimer = null; if (downAt && !downAt.moved && ptrs.size === 1 && ptrs.has(id)) aimStart(downAt.x, downAt.y, type); }, 380);
+    }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const prev = ptrs.get(e.pointerId), cur = { x: e.clientX, y: e.clientY };
+    if (meas.aim) { ptrs.set(e.pointerId, cur); if (ptrs.size === 1) aimMove(cur.x, cur.y); return; }   // 十字跟著手指走，畫面不轉
+    if (ptrs.size === 1 && downAt) {
+      if (Math.hypot(cur.x - downAt.x, cur.y - downAt.y) > 6) { downAt.moved = true; clearTimeout(lpTimer); lpTimer = null; }
+      if (downAt.moved) {
+        const dx = cur.x - prev.x, dy = cur.y - prev.y;
+        if (downAt.btn === 2 || downAt.btn === 1 || downAt.shift) pan(dx, dy);
+        else { cam.theta -= dx * 0.008; cam.phi = Math.min(Math.PI - 0.05, Math.max(0.05, cam.phi - dy * 0.008)); placeCamera(); }
+      }
+    } else if (ptrs.size === 2) {
+      const ids = [...ptrs.keys()], a = ptrs.get(ids[0]), b = ptrs.get(ids[1]);
+      const a2 = e.pointerId === ids[0] ? cur : a, b2 = e.pointerId === ids[1] ? cur : b;
+      const d1 = Math.hypot(a.x - b.x, a.y - b.y), d2 = Math.hypot(a2.x - b2.x, a2.y - b2.y);
+      if (d1 > 0 && d2 > 0) cam.dist *= d1 / d2;
+      pan(((a2.x + b2.x) - (a.x + b.x)) / 2, ((a2.y + b2.y) - (a.y + b.y)) / 2);
+    }
+    ptrs.set(e.pointerId, cur);
+  });
+  const end = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    clearTimeout(lpTimer); lpTimer = null;
+    if (meas.aim) { if (e.type === 'pointerup' && ptrs.size === 0) aimEnd(); else aimCancel(); if (ptrs.size === 0) downAt = null; return; }   // 放開＝放在十字的地方
+    if (downAt && !downAt.moved && ptrs.size === 0 && performance.now() - downAt.t < 600 && downAt.btn === 0) pick(e.clientX, e.clientY);
+    if (ptrs.size === 0) downAt = null;
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); placeCamera(); hideHint(); }, { passive: false });
+  el.addEventListener('dblclick', () => { if (meas.on) return; fitTo(st.rebar ? [...rebarGroup.children] : visibleObjs(), true); });   // 量尺寸時連點兩下＝兩個點，不要跳鏡頭
+  addEventListener('resize', layout);
+  if (window.visualViewport) visualViewport.addEventListener('resize', layout);
+}
+function pan(dx, dy) {
+  const h = el.clientHeight || 1, k = 2 * cam.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  cam.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k); placeCamera();
+}
+const ray = { r: null };
+/**
+ * 點在紅圈裡面＝打開那個圈（使用者 2026-11-11「3d紅圈那個點進去在直板機看不到內容，要摺疊才看的到」：
+ * 以前只有圈中間的小數字點得到，點圈裡面會穿過去點到後面的構件；直板機螢幕小、數字更難點中）。好幾個圈疊在一起選中心最近的
+ */
+function pinAt(x, y) {
+  let best = null, bd = Infinity;
+  document.querySelectorAll('#pins .pin').forEach(p => {
+    if (p.dataset.id === '_draft') return;
+    const ring = p.querySelector('.ring'), r = p.getBoundingClientRect();   // .pin 本身 0×0，位置＝圈的中心
+    const rad = Math.max(ring ? ring.offsetWidth / 2 : 0, 24), d = Math.hypot(x - r.left, y - r.top);
+    if (d <= rad && d < bd) { bd = d; best = p.dataset.id; }
+  });
+  return best;
+}
+function pick(x, y) {
+  if (meas.on) { measTap(x, y); return; }   // 量尺寸：點一下＝放一個點
+  if (st.marking || st.draft) return;   // 圈的時候點一下不換構件（只轉動）
+  const pid = pinAt(x, y);
+  if (pid) { selectMark(pid, false); return; }
+  if (st.rebar) return;
+  if (!ray.r) ray.r = new THREE.Raycaster();
+  const r = el.getBoundingClientRect();
+  ray.r.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), camera);
+  if (st.view === 'sk') {   // SketchUp 模型：點到的群組、元件名稱和標籤（切掉的部分不算）
+    const h = skHit(ray.r.intersectObjects(skVisible(), false));
+    // 「🙈 點了就隱藏」：點到的那個群組／元件直接藏起來
+    if (st.hideMode === 'hide') { const it = h ? skItems.find(x => x.mesh === h.object) : null; if (it && !st.skOff.has(it)) hideItems(skGroupOf(it)); return; }
+    if (st.hideMode === 'show') {   // 個別取消隱藏：只看淡淡的（藏起來的）那些
+      const g = skHit(ray.r.intersectObjects(skItems.filter(x => st.skOff.has(x) && x.mesh.visible).map(x => x.mesh), false));
+      const it = g ? skItems.find(x => x.mesh === g.object) : null; if (it) unhideOf(it); return;
+    }
+    st.skSel = h ? skItems.find(it => it.mesh === h.object) || null : null;
+    if (st.skSel) st.sideMin = false;
+    apply(); return;
+  }
+  const hits = ray.r.intersectObjects(items.filter(it => it.mesh.visible && it.mesh.material.opacity !== 0.08).map(it => it.mesh), false);
+  st.sel = hits.length ? hits[0].object.userData.m : null;
+  if (st.sel) st.sideMin = false;
+  apply();
+}
+function hideHint() { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }
+
+// ---------- 圈起來（使用者 2026-11-10「可以圈起來，哪裡需要改進」；老闆、主任、公司、開發者都能圈，開發者按「已改好」；2026-11-25 起老闆也能按） ----------
+const CAD2T = p => new THREE.Vector3(p[0], p[2], -p[1]);
+const T2CAD = v => [Math.round(v.x * 10) / 10, Math.round(-v.z * 10) / 10, Math.round(v.y * 10) / 10];
+let drawingPts = null;
+function markOrder() { return marks.slice().sort((a, b) => (a.at || 0) - (b.at || 0)); }
+function markNo(m) { return markOrder().indexOf(m) + 1; }
+function when(ms) {
+  if (!ms) return '';
+  const t = new Date(ms), n = new Date(), p = v => ('0' + v).slice(-2), hm = p(t.getHours()) + ':' + p(t.getMinutes());
+  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+  return days === 0 ? '今天 ' + hm : days === 1 ? '昨天 ' + hm : (t.getMonth() + 1) + '/' + t.getDate() + ' ' + hm;
+}
+/**
+ * 圈的模式：false＝沒在圈；'move'＝先轉動、放大縮小到要的位置（畫面照常操作）；'draw'＝一指畫圈（兩指照樣放大縮小、移動）。
+ * 按「✏️ 圈起來」先進 'move'（使用者 2026-11-10「進入圈選應該要讓使用者可以放大縮小轉向至要的位置再框選」）。
+ */
+function setMarking(mode) {
+  st.marking = mode || false;
+  const d = document.getElementById('draw'), bar = document.getElementById('markBar');
+  d.style.display = st.marking === 'draw' ? 'block' : 'none';
+  bar.style.display = st.marking ? 'flex' : 'none';
+  document.getElementById('mbMove').classList.toggle('on', st.marking === 'move');
+  document.getElementById('mbDraw').classList.toggle('on', st.marking === 'draw');
+  document.getElementById('mbText').textContent = st.marking === 'draw'
+    ? '用手指圈出要改進的地方（兩指可以放大縮小）'
+    : (WIDE() ? '先轉到要的位置（拖曳轉動、滾輪放大縮小、右鍵移動），再按「⭕ 畫圈」' : '先轉到要的位置（一指轉動、兩指放大縮小），再按「⭕ 畫圈」');
+  document.getElementById('drawPath').setAttribute('d', '');
+  drawingPts = null;
+  markBtnText();
+}
+function markBtnText() {
+  const b = document.getElementById('markBtn');
+  b.textContent = st.draft || st.marking ? '✖ 取消圈' : '✏️ 圈起來';
+  b.classList.toggle('on', !!st.draft || !!st.marking);
+}
+function bindMarking() {
+  const d = document.getElementById('draw'), path = document.getElementById('drawPath'), b = document.getElementById('markBtn');
+  b.style.display = 'block';
+  // 圈的時候、圈好了還沒送出時，這顆按鈕＝取消圈（使用者 2026-11-10「也不能取消圈選」）
+  b.onclick = () => {
+    if (st.draft || st.marking) { cancelDraft(); return; }
+    if (meas.on) measEnd();   // 量尺寸跟圈起來一次只做一個
+    if (st.hideBar) openHideBar(false);   // 隱藏那條也先關掉
+    // 手機：下面那塊先收起來，3D 畫面大一點才好轉、好圈（取消、送出後放回來）
+    st.markSel = null; st.sel = null; st.sideWas = st.sideMin; if (!WIDE()) st.sideMin = true;
+    setMarking('move'); renderSide(); layout(); hideHint();
+  };
+  document.getElementById('mbMove').onclick = () => { setMarking('move'); layout(); };
+  document.getElementById('mbDraw').onclick = () => { setMarking('draw'); layout(); };
+  // 重圈：寫好的字留著（修改的時候也是）
+  document.getElementById('markRedo').onclick = () => { st.keepText = document.getElementById('markText').value || ''; st.draft = null; showDraft(); setMarking('draw'); renderSide(); layout(); needs = true; };
+  const err = t => { document.getElementById('markErr').textContent = t; };
+  document.getElementById('markCancel').onclick = cancelDraft;
+  document.getElementById('markSend').onclick = async () => {
+    const text = (document.getElementById('markText').value || '').trim();
+    if (!text) { err('要寫哪裡要改進'); return; }
+    const d = st.draft; if (!d) return; err('送出中…');
+    try {
+      let editing = st.editMark, r;
+      if (editing) {
+        try { r = await markApi({ op: 'edit', id: editing, text, pos: d.pos, cam: d.cam, member: d.member }); }
+        catch (e) {
+          // 收件服務還沒更新（沒有「修改」）：自己圈的就新增一個、刪掉舊的；別人圈的要等更新
+          if (!/不認得的 3D 標記動作/.test(errText(e))) throw e;
+          const old = marks.find(x => x.id === editing);
+          if (!old || !(me && me.name === old.by)) throw { error: '收件服務還沒更新，現在只能改自己圈的' };
+          r = await markApi({ op: 'add', text, pos: d.pos, cam: d.cam, member: d.member });
+          await markApi({ op: 'del', id: editing });
+          editing = r.id || null;
+        }
+      } else r = await markApi({ op: 'add', text, pos: d.pos, cam: d.cam, member: d.member });
+      if (r.local && editing) { const mk = marks.find(x => x.id === editing); if (mk) Object.assign(mk, { text, pos: d.pos, cam: d.cam, member: d.member }); }
+      else if (r.local) marks.push({ id: 'L' + Date.now(), at: Date.now(), by: (me && me.name) || '我', text, pos: d.pos, cam: d.cam, member: d.member, done: false });
+      else await reloadMarks();
+      const last = marks.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+      err(''); st.draft = null; st.editMark = null; showDraft(); st.markSel = editing || r.id || (last && last.id) || null; st.sideMin = false; st.sideWas = undefined; renderSide(); layout(); needs = true;
+    } catch (e) { err('沒有送出：' + errText(e)); }
+  };
+  // 畫圈：一指（滑鼠左鍵）畫；第二指放下就不畫了，改成放大縮小、移動；滑鼠右鍵拖曳＝轉動、滾輪＝放大縮小
+  const dp = new Map(); let orbit = null;
+  d.addEventListener('pointerdown', e => {
+    try { d.setPointerCapture(e.pointerId); } catch (x) { }
+    dp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dp.size === 1 && e.pointerType === 'mouse' && e.button !== 0) { orbit = { btn: e.button }; drawingPts = null; return; }
+    if (dp.size === 1) { orbit = null; drawingPts = [[e.clientX, e.clientY]]; path.setAttribute('d', ''); }
+    else { drawingPts = null; path.setAttribute('d', ''); }
+  });
+  d.addEventListener('pointermove', e => {
+    if (!dp.has(e.pointerId)) return;
+    const prev = dp.get(e.pointerId), cur = { x: e.clientX, y: e.clientY };
+    if (dp.size === 2) {
+      const ids = [...dp.keys()], a = dp.get(ids[0]), bb = dp.get(ids[1]);
+      const a2 = e.pointerId === ids[0] ? cur : a, b2 = e.pointerId === ids[1] ? cur : bb;
+      const d1 = Math.hypot(a.x - bb.x, a.y - bb.y), d2 = Math.hypot(a2.x - b2.x, a2.y - b2.y);
+      if (d1 > 0 && d2 > 0) cam.dist *= d1 / d2;
+      pan(((a2.x + b2.x) - (a.x + bb.x)) / 2, ((a2.y + b2.y) - (a.y + bb.y)) / 2);
+    } else if (orbit) {
+      const dx = cur.x - prev.x, dy = cur.y - prev.y;
+      if (orbit.btn === 1) pan(dx, dy);
+      else { cam.theta -= dx * 0.008; cam.phi = Math.min(Math.PI - 0.05, Math.max(0.05, cam.phi - dy * 0.008)); placeCamera(); }
+    } else if (drawingPts) {
+      drawingPts.push([e.clientX, e.clientY]);
+      const r = d.getBoundingClientRect();
+      path.setAttribute('d', 'M' + drawingPts.map(p => (p[0] - r.left).toFixed(1) + ' ' + (p[1] - r.top).toFixed(1)).join(' L'));
+    }
+    dp.set(e.pointerId, cur);
+  });
+  const up = e => {
+    if (!dp.has(e.pointerId)) return;
+    dp.delete(e.pointerId);
+    if (dp.size === 0) { orbit = null; if (drawingPts) { const pts = drawingPts; drawingPts = null; finishCircle(pts); } }
+  };
+  d.addEventListener('pointerup', up);
+  d.addEventListener('pointercancel', e => { dp.delete(e.pointerId); drawingPts = null; orbit = null; path.setAttribute('d', ''); });
+  d.addEventListener('contextmenu', e => e.preventDefault());
+  d.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); placeCamera(); }, { passive: false });
+}
+/**
+ * 圈好了：在圈裡面打好幾條線到模型，取最靠近眼睛的那個表面當位置（以前只打圈的正中心，
+ * 中心是空的就打到後面很遠的構件，一轉動圈就「跑掉了」，使用者 2026-11-10）；圈的大小換成那裡的半徑。
+ */
+function finishCircle(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const rpx = Math.max(20, Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2);
+  const r = el.getBoundingClientRect();
+  if (!ray.r) ray.r = new THREE.Raycaster();
+  const meshes = visibleObjs();   // SketchUp 模型或 3D 結構（看現在是哪一個）
+  const samples = [[0, 0]];
+  [0.45, 0.85].forEach(f => { for (let i = 0; i < 8; i++) samples.push([Math.cos(i * Math.PI / 4) * f * rpx, Math.sin(i * Math.PI / 4) * f * rpx]); });
+  let best = null;
+  samples.forEach(([dx, dy]) => {
+    ray.r.setFromCamera(new THREE.Vector2((cx + dx - r.left) / r.width * 2 - 1, -(cy + dy - r.top) / r.height * 2 + 1), camera);
+    const hs = ray.r.intersectObjects(meshes, false), h = st.view === 'sk' ? skHit(hs) : hs[0];
+    if (h && (!best || h.distance < best.distance)) best = h;
+  });
+  ray.r.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), camera);
+  // 位置：圈的正中心那條線上、跟最近的表面一樣深的地方（圈不會偏到旁邊）
+  const depth = best ? best.distance : camera.position.distanceTo(cam.target);
+  const p = ray.r.ray.at(depth, new THREE.Vector3());
+  const wr = rpx * 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / r.height;
+  const hm = best && st.view !== 'sk' ? best.object.userData.m : null, c = T2CAD(p);
+  const hs = best && st.view === 'sk' ? skItems.find(it => it.mesh === best.object) : null;
+  st.draft = { pos: [c[0], c[1], c[2], Math.round(wr)], cam: { t: T2CAD(cam.target).map(v => Math.round(v)), d: Math.round(cam.dist), th: +cam.theta.toFixed(3), ph: +cam.phi.toFixed(3), v: viewState() },
+    member: hm ? (hm.f + ' ' + hm.k + ' ' + (hm.c || hm.n || '')).trim() : hs ? ((SK_AERIAL ? '空拍 ' : 'SketchUp ') + (hs.name || hs.tag || '')).trim().slice(0, 40) : st.view === 'sk' ? (SK_AERIAL ? '空拍' : 'SketchUp') : '' };
+  setMarking(false); st.markSel = null; showDraft(true); renderSide(); layout();
+}
+/** 上面那個寫字的框：圈好了打開（清空），送出或取消就關掉 */
+function showDraft(fresh) {
+  const f = document.getElementById('markForm');
+  f.style.display = st.draft ? 'block' : 'none';
+  markBtnText();
+  if (st.draft && fresh) {
+    document.getElementById('markText').value = st.keepText || ''; st.keepText = ''; document.getElementById('markErr').textContent = '';
+    document.getElementById('mfTitle').textContent = st.editMark ? '✏️ 修改要改進什麼' : '✏️ 寫要改進什麼';
+    document.getElementById('mfMember').textContent = st.draft.member ? '（' + st.draft.member + '）' : '';
+  }
+}
+function cancelDraft() {
+  const editing = st.editMark;
+  st.draft = null; st.editMark = null; st.keepText = ''; setMarking(false); showDraft();
+  if (editing) st.markSel = editing;   // 修改到一半不要了：回到那個標記
+  if (st.sideWas !== undefined) { st.sideMin = st.sideWas; st.sideWas = undefined; }
+  renderSide(); layout(); needs = true;
+}
+/** 每次重畫畫面：圈的位置投影到螢幕上（擋在模型後面也照樣顯示，才找得到） */
+function updatePins() {
+  const box = document.getElementById('pins'); if (!box || !camera) return;
+  const r = el.getBoundingClientRect(), tanh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // SketchUp 模型和 3D 結構的座標不一樣：只畫圈在現在這個畫面的
+  let list = markOrder().map((m, i) => ({ m, no: i + 1 })).filter(({ m }) => markView(m) === st.view);
+  // 看配筋的時候：只留圈在這一支（這一台、這一座）上的圈（使用者 2026-11-10「紅圈不是那個位置的就不要再顯示」）
+  if (st.rebar) {
+    const ids = st.focus || new Set([st.rebar.i]);
+    const boxes = (M.m || []).filter(x => ids.has(x.i) && x.b).map(x => x.b), pad = 30;
+    const near = p => boxes.some(b => p[0] >= b[0] - pad && p[0] <= b[3] + pad && p[1] >= b[1] - pad && p[1] <= b[4] + pad && p[2] >= b[2] - pad && p[2] <= b[5] + pad);
+    list = list.filter(({ m }) => m.pos && m.pos.length >= 3 && near(m.pos));
+  }
+  // 已改好的圈不畫（使用者 2026-11-18「選擇已改好，圖上就不要顯示圓圈，除非使用者去點選右下的已改好內容」）：只有點了那一筆才顯示
+  list = list.filter(({ m }) => !m.done || st.markSel === m.id);
+  if (st.draft) list.push({ m: { id: '_draft', pos: st.draft.pos }, no: '＋', draft: true });
+  let h = '';
+  list.forEach(({ m, no, draft }) => {
+    if (!m.pos || m.pos.length < 3) return;
+    const v = CAD2T(m.pos), q = v.clone().project(camera);
+    if (q.z > 1 || Math.abs(q.x) > 1.1 || Math.abs(q.y) > 1.1) return;
+    const d = camera.position.distanceTo(v), x = (q.x + 1) / 2 * r.width, y = (1 - q.y) / 2 * r.height;
+    const rad = Math.max(12, Math.min(r.height / 2, (m.pos[3] || 40) / (2 * d * tanh) * r.height));
+    h += '<div class="pin' + (m.done ? ' done' : '') + (st.markSel === m.id ? ' on' : '') + (draft ? ' draft' : '') + '" data-id="' + esc(m.id) + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px">'
+      + '<div class="ring" style="width:' + (2 * rad).toFixed(0) + 'px;height:' + (2 * rad).toFixed(0) + 'px"></div><div class="num">' + no + '</div></div>';
+  });
+  box.innerHTML = h;
+  box.querySelectorAll('.pin').forEach(p => p.onclick = () => { if (p.dataset.id !== '_draft') selectMark(p.dataset.id, false); });
+}
+
+// ---------- 量尺寸（使用者 2026-11-13「我想先讓3D可以在app上量尺寸」）：點兩點量長度，會吸到角落、邊線 ----------
+// 單位是公分（SketchUp 轉檔是公尺，載入時 ×100；3D 結構本來就是公分）。量的只畫在這台的畫面上，不存、不傳。
+const meas = { on: false, a: null, segs: [], last: null };   // a＝第一點 {p, s}；segs＝量好的 [{a, b}]；s：'v' 角落、'e' 邊線上、'f' 面上
+function measFmt(v) { return v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10); }
+function measInfo(g) {
+  const a = g.a.p, b = g.b.p, dy = Math.abs(b.y - a.y), dh = Math.hypot(b.x - a.x, b.z - a.z);
+  return { d: a.distanceTo(b), dy, dh, both: dy >= 1 && dh >= 1 };   // 斜的才另外寫水平、高差
+}
+/** 點的地方 → 模型上的點：18 px 內有角落就吸角落，12 px 內有邊線就吸到線上，不然就是點到的那個面 */
+function measSnap(x, y) {
+  const r = el.getBoundingClientRect();
+  if (!ray.r) ray.r = new THREE.Raycaster();
+  ray.r.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), camera);
+  const hs = ray.r.intersectObjects(visibleObjs(), false), h = st.view === 'sk' ? skHit(hs) : hs[0];
+  if (!h) return null;
+  const scr = v => { const q = v.clone().project(camera); return Math.hypot((q.x + 1) / 2 * r.width + r.left - x, (1 - q.y) / 2 * r.height + r.top - y); };
+  const o = h.object, pos = o.geometry && o.geometry.attributes.position;
+  const at = (attr, i, m) => new THREE.Vector3().fromBufferAttribute(attr, i).applyMatrix4(m);
+  // 切樓層的時候：切掉的那段（看不到的）不吸
+  const F = st.view === 'sk' ? skSlice() : null, cut = F && !F.tagOnly && !F.other && !o.userData.__floor;
+  const shown = v => !cut || (v.y >= F.lo - 1 && v.y <= F.hi + 1);
+  // 只吸點的地方附近的角落、邊（大的面另一頭的角落、沿著視線很長的邊，投影到畫面上也可能剛好在手指旁邊）：畫面上 40 px 換成公分
+  const near = 40 * 2 * h.distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / r.height;
+  const verts = [], lines = [];
+  const addV = v => { if (v.distanceTo(h.point) <= near) verts.push(v); };
+  if (h.face && pos) [h.face.a, h.face.b, h.face.c].forEach(i => addV(at(pos, i, o.matrixWorld)));
+  // SketchUp 的黑色邊線＝真的邊、角落（三角形的斜邊不算）
+  const ln = o.children.find(c => c.isLineSegments), lp = ln && ln.geometry.attributes.position;
+  if (lp) {
+    const seg = new THREE.Line3(), cp = new THREE.Vector3();
+    for (let i = 0; i + 1 < lp.count; i += 2) {
+      seg.set(at(lp, i, ln.matrixWorld), at(lp, i + 1, ln.matrixWorld));
+      seg.closestPointToPoint(h.point, true, cp);
+      if (cp.distanceTo(h.point) <= near) { addV(seg.start.clone()); addV(seg.end.clone()); lines.push(cp.clone()); }
+    }
+  }
+  // 被別的東西擋住的角落、邊不吸（從眼睛打一條線過去，先打到別的就是看不到）
+  if (!ray.r2) ray.r2 = new THREE.Raycaster();
+  const objs = visibleObjs();
+  const seen = v => {
+    const dir = v.clone().sub(camera.position), L = dir.length();
+    ray.r2.set(camera.position, dir.normalize());
+    const hh = ray.r2.intersectObjects(objs, false), f = st.view === 'sk' ? skHit(hh) : hh[0];
+    return !f || f.distance >= L - Math.max(2, L * 0.003);
+  };
+  const pickOf = (list, px, s) => {
+    const c = list.filter(shown).map(v => ({ v, d: scr(v) })).filter(x => x.d < px).sort((a, b) => a.d - b.d);
+    const ok = c.find(x => seen(x.v)); return ok ? { p: ok.v, s } : null;
+  };
+  return pickOf(verts, 18, 'v') || pickOf(lines, 12, 'e') || { p: h.point.clone(), s: 'f' };
+}
+function measTap(x, y) { measPlace(measSnap(x, y)); }
+function measPlace(s) {
+  if (!s) { measUi(true); return; }
+  if (!meas.a) { meas.a = s; meas.last = null; }
+  else { meas.last = { a: meas.a, b: s }; meas.segs.push(meas.last); meas.a = null; }
+  measUi(); needs = true;
+}
+// 長按出現的十字：手機放在手指上面 80 px（手指才不會蓋住），滑鼠就在游標上；吸到角落、邊線會變綠色＝鎖住
+const AIM_UP = 80;
+function aimXY(a) {
+  const r = el.getBoundingClientRect();
+  a.x = Math.min(r.right - 2, Math.max(r.left + 2, a.fx)); a.y = Math.min(r.bottom - 2, Math.max(r.top + 2, a.fy - a.off));
+}
+function aimSnap(force) {
+  const a = meas.aim; if (!a) return;
+  const now = performance.now();
+  // 大模型一直打光線會卡：最多 0.045 秒算一次，最後停的位置一定會算到
+  if (!force && now - a.t < 45) { if (!a.timer) a.timer = setTimeout(() => { a.timer = null; if (meas.aim === a) { aimSnap(true); needs = true; } }, 50); return; }
+  a.t = now; a.s = measSnap(a.x, a.y);
+}
+function aimStart(fx, fy, type) {
+  meas.aim = { fx, fy, off: type === 'mouse' ? 0 : AIM_UP, x: 0, y: 0, s: null, t: 0, timer: null };
+  aimXY(meas.aim); aimSnap(true);
+  document.body.classList.add('aiming'); measUi(); needs = true;
+}
+function aimMove(fx, fy) { const a = meas.aim; a.fx = fx; a.fy = fy; aimXY(a); aimSnap(false); needs = true; }
+function aimStop() { const a = meas.aim; if (a) clearTimeout(a.timer); meas.aim = null; document.body.classList.remove('aiming'); return a; }
+function aimEnd() { const a = aimStop(); if (!a) return; measPlace(measSnap(a.x, a.y)); }
+function aimCancel() { aimStop(); measUi(); needs = true; }
+function measUi(miss) {
+  const b = document.getElementById('measBtn');
+  b.textContent = meas.on ? '✖ 結束量' : '📏 量尺寸'; b.classList.toggle('on', meas.on);
+  document.body.classList.toggle('measuring', meas.on);   // 量的時候點到紅圈的數字也是放點，不會打開圈
+  document.getElementById('measBar').style.display = meas.on ? 'flex' : 'none';
+  document.getElementById('meUndo').disabled = document.getElementById('meClear').disabled = !meas.a && !meas.segs.length;
+  const t = document.getElementById('meText');
+  const lp = WIDE() ? '按住不動會出現十字，拖到位置再放開' : '長按出現十字，拖到位置再放開';
+  if (meas.aim) t.innerHTML = '拖到要量的地方，<b style="font-size:inherit">放開</b>就放下這一點<br><span>變綠色＝鎖在角落或邊線上</span>';
+  else if (miss) t.innerHTML = '沒點到模型：要點在模型上<br><span>會自動吸到角落、邊線</span>';
+  else if (meas.a) t.innerHTML = '再點<b style="font-size:inherit">第二個點</b>（或' + lp + '）<br><span>' + (WIDE() ? '拖曳轉動、滾輪縮放' : '一指轉動、兩指放大縮小') + '</span>';
+  else if (meas.last) {
+    const i = measInfo(meas.last);
+    t.innerHTML = '長度 <b>' + measFmt(i.d) + ' cm</b>' + (i.both ? '　水平 ' + measFmt(i.dh) + '・高差 ' + measFmt(i.dy) : '') + '<br><span>再點兩個點可以量下一段</span>';
+  } else t.innerHTML = '點<b style="font-size:inherit">第一個點</b>（會自動吸到角落、邊線）<br><span>' + lp + '・' + (WIDE() ? '拖曳轉動、滾輪縮放、右鍵移動' : '一指轉動、兩指縮放') + '</span>';
+}
+function measStart() {
+  if (st.draft || st.marking) cancelDraft();   // 圈到一半的先取消
+  if (st.hideBar) { st.hideBar = false; st.hideMode = ''; hideUi(); }   // 隱藏那條先關掉（openHideBar 會叫 measEnd，這裡不用）
+  meas.on = true; meas.a = null; meas.last = null;
+  st.sideWasM = st.sideMin; if (!WIDE()) st.sideMin = true;   // 手機：下面那塊先收起來，3D 大一點好點
+  renderSide(); measUi(); layout(); hideHint();
+}
+function measEnd() {
+  aimStop(); meas.on = false; meas.a = null; meas.segs = []; meas.last = null;
+  if (st.sideWasM !== undefined) { st.sideMin = st.sideWasM; st.sideWasM = undefined; }
+  renderSide(); measUi(); layout(); needs = true;
+}
+function bindMeasure() {
+  const b = document.getElementById('measBtn'); b.style.display = 'block';
+  b.onclick = () => { if (meas.on) measEnd(); else measStart(); };
+  document.getElementById('meUndo').onclick = () => {
+    if (meas.a) meas.a = null;
+    else if (meas.segs.length) { meas.a = meas.segs.pop().a; }   // 拿掉第二個點，第一個點留著重點
+    meas.last = meas.segs[meas.segs.length - 1] || null; if (meas.a) meas.last = null;
+    measUi(); needs = true;
+  };
+  document.getElementById('meClear').onclick = () => { meas.a = null; meas.segs = []; meas.last = null; measUi(); needs = true; };
+  document.getElementById('meEnd').onclick = measEnd;
+  measUi();
+  // 測試用（主控台打 __measDebug()）：量的每一段兩點的位置（公分，y＝高度）、吸到什麼、長度
+  const xyz = q => [q.p.x, q.p.y, q.p.z].map(v => Math.round(v * 10) / 10).concat(q.s);
+  window.__measDebug = () => ({ a: meas.a && xyz(meas.a), segs: meas.segs.map(g => ({ a: xyz(g.a), b: xyz(g.b), cm: +measFmt(measInfo(g).d) })) });
+}
+/** 每次重畫畫面：量的線、點、長度投影到螢幕上（轉動、放大都跟著） */
+function measDraw() {
+  const box = document.getElementById('meas'); if (!box || !camera) return;
+  if (!meas.on || (!meas.a && !meas.segs.length && !meas.aim)) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const r = el.getBoundingClientRect();
+  const sc = v => { const q = v.clone().project(camera); return q.z > 1 ? null : [+((q.x + 1) / 2 * r.width).toFixed(1), +((1 - q.y) / 2 * r.height).toFixed(1)]; };
+  // 角落＝實心藍點、邊線上＝空心藍圈、面上＝小藍點
+  const dot = (s, k) => !s ? '' : k === 'v' ? '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="7" fill="#1971C2" stroke="#fff" stroke-width="2.5"/>'
+    : k === 'e' ? '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="6.5" fill="#fff" stroke="#1971C2" stroke-width="3"/>'
+    : '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="4.5" fill="#1971C2" stroke="#fff" stroke-width="2"/>';
+  let svg = '', lab = '';
+  meas.segs.forEach(g => {
+    const A = sc(g.a.p), B = sc(g.b.p); if (!A || !B) return;
+    const on = g === meas.last, i = measInfo(g);
+    svg += '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="#fff" stroke-width="' + (on ? 7 : 6) + '" stroke-linecap="round"/>'
+      + '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="#1971C2" stroke-width="' + (on ? 3.5 : 2.5) + '" stroke-linecap="round"' + (on ? '' : ' stroke-opacity=".8"') + '/>'
+      + dot(A, g.a.s) + dot(B, g.b.s);
+    // 長度的字放在線旁邊（橫的放上面、直的放右邊），不要蓋住線和兩個點（短的線字比線還寬）
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1;
+    let nx = -dy / L, ny = dx / L; if (ny > 0.2 || (Math.abs(ny) <= 0.2 && nx < 0)) { nx = -nx; ny = -ny; }
+    const lw = on ? (i.both ? 150 : 90) : 70, lh = on ? (i.both ? 44 : 28) : 22, off = Math.abs(nx) * lw / 2 + Math.abs(ny) * lh / 2 + 10;
+    lab += '<div class="ml' + (on ? ' on' : '') + '" style="left:' + ((A[0] + B[0]) / 2 + nx * off).toFixed(1) + 'px;top:' + ((A[1] + B[1]) / 2 + ny * off).toFixed(1) + 'px">' + measFmt(i.d) + ' cm'
+      + (on && i.both ? '<small>水平 ' + measFmt(i.dh) + '・高差 ' + measFmt(i.dy) + '</small>' : '') + '</div>';
+  });
+  if (meas.a) svg += dot(sc(meas.a.p), meas.a.s);
+  // 長按的十字：橘色＝還沒鎖、綠色＝鎖在角落／邊線上；有第一點就拉一條虛線、即時顯示長度
+  const a = meas.aim;
+  if (a) {
+    const cx = +(a.x - r.left).toFixed(1), cy = +(a.y - r.top).toFixed(1), lock = a.s && a.s.s !== 'f', col = lock ? '#2B8A3E' : '#E8590C';
+    const S = a.s && sc(a.s.p);
+    if (meas.a && S) {
+      const A = sc(meas.a.p);
+      if (A) {
+        const d = meas.a.p.distanceTo(a.s.p);
+        svg += '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + S[0] + '" y2="' + S[1] + '" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+          + '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + S[0] + '" y2="' + S[1] + '" stroke="#1971C2" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"/>';
+        lab += '<div class="ml on aimL" style="left:' + ((A[0] + S[0]) / 2) + 'px;top:' + ((A[1] + S[1]) / 2 - 26) + 'px">' + measFmt(d) + ' cm</div>';
+      }
+    }
+    if (a.off) svg += '<line x1="' + cx + '" y1="' + (cy + 26) + '" x2="' + (a.fx - r.left).toFixed(1) + '" y2="' + (a.fy - r.top).toFixed(1) + '" stroke="#495057" stroke-width="1.5" stroke-dasharray="3 4" stroke-opacity=".7"/>';
+    const arm = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+      + '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/>';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="17" fill="none" stroke="#fff" stroke-width="5"/><circle cx="' + cx + '" cy="' + cy + '" r="17" fill="none" stroke="' + col + '" stroke-width="2.2"/>'
+      + arm(cx - 30, cy, cx - 6, cy) + arm(cx + 6, cy, cx + 30, cy) + arm(cx, cy - 30, cx, cy - 6) + arm(cx, cy + 6, cx, cy + 30);
+    if (S) svg += lock ? dot(S, a.s.s).replace('#1971C2', '#2B8A3E').replace('#1971C2', '#2B8A3E') : '<circle cx="' + S[0] + '" cy="' + S[1] + '" r="3" fill="' + col + '"/>';
+    lab += '<div class="aimTag' + (lock ? ' lock' : '') + '" style="left:' + (cx + 24) + 'px;top:' + (cy - 40) + 'px">'
+      + (!a.s ? '沒有模型' : a.s.s === 'v' ? '🔒 角落' : a.s.s === 'e' ? '🔒 邊線上' : '面上') + '</div>';
+  }
+  box.innerHTML ='<svg width="' + Math.round(r.width) + '" height="' + Math.round(r.height) + '">' + svg + '</svg>' + lab;
+}
+/**
+ * 圈的時候的畫面（使用者 2026-11-10「圈起來的地方他會自動跳到目前設定的圖層及位置」）：哪一層、開了哪些種類、整層鋼筋、看哪一支的配筋。
+ * 存在圈的鏡頭（cam.v）裡；看配筋的那一支記種類、樓層、中心點（重新上傳 3D 編號會變）。
+ */
+/** 這個圈是圈在哪個畫面：'sk' SketchUp 模型、'st' 3D 結構（以前的圈都是 3D 結構） */
+function markView(m) { return m && m.cam && m.cam.v && m.cam.v.sk ? 'sk' : 'st'; }
+function viewState() {
+  if (st.view === 'sk') return { sk: 1, fl: st.skFloor || '', hide: [...st.skHide].slice(0, 12) };
+  const r = st.rebar, b = r && r.b;
+  return { f: st.floor, k: [...st.kinds], b: st.bars ? 1 : 0, rb: b ? [r.k, r.f, Math.round((b[0] + b[3]) / 2), Math.round((b[1] + b[4]) / 2), Math.round((b[2] + b[5]) / 2)] : 0 };
+}
+function applyView(v) {
+  if (!v || typeof v !== 'object') return;
+  if (v.sk) {
+    if (st.view !== 'sk') setView('sk');
+    st.skHide = new Set(Array.isArray(v.hide) ? v.hide : []); st.skSel = null;
+    st.skFloor = v.fl && SKF.some(f => f.n === v.fl) ? v.fl : null;   // 圈的時候看哪一層
+    apply(); return;
+  }
+  if (st.view !== 'st') setView('st');
+  if (v.f === '全部' || floorsList().includes(v.f)) st.floor = v.f;
+  if (Array.isArray(v.k) && v.k.length) {
+    const ks = v.k.filter(k => KIND_ORDER.includes(k));
+    if (ks.length) st.kinds = new Set(ks);
+  }
+  st.bars = !!v.b; st.pour = null; st.sel = null; st.rebar = null; st.focus = null;
+  if (Array.isArray(v.rb) && v.rb.length >= 5) {
+    const [k, f, x, y, z] = v.rb, inside = m => m.b && x >= m.b[0] - 1 && x <= m.b[3] + 1 && y >= m.b[1] - 1 && y <= m.b[4] + 1 && z >= m.b[2] - 1 && z <= m.b[5] + 1;
+    const m = (M.m || []).find(m => m.k === k && m.f === f && inside(m));
+    if (m) { st.rebar = m; st.focus = focusOf(m); }
+  }
+  apply();
+}
+/** 圈在 3D 結構上、3D 結構先藏起來了（ST_ON＝false）：SketchUp 的座標跟結構不一樣，只看字、不換畫面、不轉鏡頭 */
+function markAway(m) { return !!(m && SK && !ST_ON && markView(m) === 'st'); }
+function selectMark(id, jump) {
+  const m = marks.find(x => x.id === id); if (!m) return;
+  st.markSel = id; st.sel = null; st.draft = null; st.sideMin = false;
+  const away = markAway(m);
+  // 跳回圈的時候的樓層、種類、鋼筋，再轉到那個位置（點圈、點清單、按「轉到這裡」都會）
+  if (away) { }
+  else if (m.cam && m.cam.v) applyView(m.cam.v);
+  else if (st.view !== 'st' && hasStruct()) { setView('st'); apply(); }   // 以前的圈（沒記畫面）都是 3D 結構
+  st.markSel = id;
+  if (!away && (jump || (m.cam && m.cam.v)) && m.cam && m.cam.t) { cam.target = CAD2T(m.cam.t); cam.dist = m.cam.d || cam.dist; cam.theta = m.cam.th; cam.phi = m.cam.ph; placeCamera(); }
+  renderSide(); layout(); needs = true;
+}
+async function markApi(body) {
+  if (LOCAL) return { ok: true, local: true };
+  return api('mark3d', Object.assign({ site: SITE, plan: PLAN || 'p1' }, body));   // 第 47 版：圈的地方每個方案各一份
+}
+async function reloadMarks() {
+  if (LOCAL) return;
+  try { const r = await api('mark3d', { op: 'list', site: SITE }); marks = r.marks || []; me = r.me || me; } catch (e) { }
+}
+function markSection() {
+  if (!canMark()) return '';   // 施工人員看不到圈的地方
+  const head = '<div style="font-weight:700;margin:2px 0 6px">📍 要改進的地方' + (marks.length ? '（待處理 ' + marks.filter(m => !m.done).length + '）' : '') + '</div>';
+  if (!marks.length) return head + '<div class="muted" style="margin:0 0 10px">還沒有人圈。按畫面右上角「✏️ 圈起來」，用手指圈出要改進的地方。</div>';
+  // 有 SketchUp 模型時：別的畫面圈的寫一下是哪個（點了會換過去）
+  // 3D 結構藏起來時不寫「結構」（使用者 2026-11-13「不要顯示結構跟配筋」）
+  const where = m => SK && markView(m) !== st.view ? ' <span class="muted">（' + (markView(m) === 'sk' ? SKNAME : ST_ON ? '3D 結構' : '舊的 3D') + '）</span>' : '';
+  return head + marks.slice().sort((a, b) => (a.done - b.done) || (b.at - a.at)).map(m =>
+    '<div class="mk' + (m.done ? ' done' : '') + (st.markSel === m.id ? ' on' : '') + '" data-mk="' + esc(m.id) + '"><span class="no">' + markNo(m) + '</span>' + esc(m.text) + where(m)
+    + '<span class="st ' + (m.done ? 'd">已改好' : 'o">待處理') + '</span><div class="who">' + esc(m.by) + '・' + when(m.at)
+    + (m.done && m.doneBy ? ' → ' + esc(m.doneBy) + ' ' + when(m.doneAt) + ' 改好了' : '') + '</div></div>').join('') + '<div style="height:6px"></div>';
+}
+
+// ---------- 配筋（照配筋表的字和柱斷面圖長出鋼筋，示意） ----------
+// 顏色：主筋紅、加鐵橘、腰筋咖啡、箍筋藍；基礎版下層紅、上層紫
+const BAR_COLOR = { main: 0xB0412E, extra: 0xE07B1F, side: 0x8A5A2B, tie: 0x2F6FB2, fbot: 0xB0412E, ftop: 0x7A3FB0 };
+// 8 牆垂直筋（紅）、9 牆水平筋（橘）、10 版下層（紅）、11 版上層（紫）、12 牆工作筋（咖啡）：外掛 11/10 晚上起照牆出圖、版出圖匯出
+// 13 樓梯上層筋（紫）、14 斜面下層筋（紅）、15 平台下層筋（橘）、16 副筋（藍）：照樓梯配筋圖
+const BAR_KIND = ['main', 'extra', 'side', 'tie', 'main', 'tie', 'fbot', 'ftop', 'main', 'extra', 'fbot', 'ftop', 'side', 'ftop', 'fbot', 'extra', 'tie'];
+const segs = { main: [], extra: [], side: [], tie: [], fbot: [], ftop: [], old: [] };
+BAR_COLOR.old = 0xB7C0C8;   // 以前發布的那幾批：淡灰色
+let TONE = 'hot';            // 現在畫的這一支：'hot' 照原本的顏色、'old' 灰色
+function bar(kind, a, b, r) { segs[TONE === 'old' ? 'old' : kind].push([a, b, r]); }   // a、b：CAD 座標 [x,y,z]
+
+// ---------- 鋼筋分批發布（使用者 2026-11-11「選取這次出的鋼筋料單群組進行發布…鋼筋只會長到那裡…發布第二個群組時會跟前一個接上，但我依然可以很清楚知道這次發布的範圍」） ----------
+// 外掛在 3D 裡寫 rel（發布紀錄 [{n, at, groups}]）和每支鋼筋屬於哪個料單群組（rj 的 g、bars／lp 的 g、cpg）。
+// 沒有發布紀錄＝照以前全部畫；有了＝只畫發布過的群組，選的那幾批照原本的顏色、其他發布過的淡灰色，還沒發布的不畫（只有混凝土）。
+function relList() { return M && Array.isArray(M.rel) ? M.rel.filter(r => r && r.n) : []; }
+function relMode() { return REBAR_ON && relList().length > 0; }
+let REL_ALL = null, HOT = new Set();
+function relAllGroups() { if (!REL_ALL) { REL_ALL = new Set(); relList().forEach(r => (r.groups || []).forEach(g => REL_ALL.add(g))); } return REL_ALL; }
+function relHot() { const s = new Set(); relList().filter(r => st.rels.has(r.n)).forEach(r => (r.groups || []).forEach(g => s.add(g))); return s; }
+/** 這支鋼筋：'' 不畫（還沒發布）、'hot' 選的那幾批（或沒分批）、'old' 以前發布的 */
+function toneOf(g) {
+  if (!relMode()) return 'hot';
+  if (!g || !relAllGroups().has(g)) return '';
+  if (!st.rels.size) return 'hot';
+  return HOT.has(g) ? 'hot' : 'old';
+}
+/** 這一筆工作單有沒有任何一段發布了（沒有就當作沒有配筋） */
+function jobReleased(j) {
+  if (!relMode()) return true;
+  if (j._rel === undefined) {
+    const R = relAllGroups(), gs = [j.g].concat((j.bars || []).map(o => o.g), (j.lp || []).map(l => l.g), j.cpg || []);
+    j._rel = gs.some(g => g && R.has(g));
+  }
+  return j._rel;
+}
+function mdOf(at) { const m = /^\d{4}-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(at || ''); return m ? (+m[1]) + '/' + (+m[2]) + (m[3] ? ' ' + m[3] : '') : String(at || ''); }
+/** 點發布的那幾批（空的＝發布過的全部一樣顏色）：整棟的鋼筋打開 */
+function showReleases(s) {
+  st.rels = s; HOT = relHot();
+  st.bars = true; st.pour = null; st.sel = null; st.rebar = null; st.floor = '全部';
+  apply();
+  fitTo(visibleObjs(), true);
+}
+function relSection() {
+  const L = relList(); if (!L.length) return '';
+  let h = '<div class="muted" style="margin:10px 0 6px">🔩 <b>鋼筋發布</b>：點一批，那一批照原本的顏色、其他發布過的變淡灰色；<b>可以點好幾批</b>，再點一次取消。還沒發布的只有混凝土。</div>';
+  if (st.rels.size) h += '<div class="row" style="margin:-2px 0 8px"><span class="muted">選了 ' + st.rels.size + ' 批</span><button class="btn ghost" id="relAll">發布過的全部一起看</button></div>';
+  h += L.slice().reverse().map(r => '<div class="pour relc' + (st.rels.has(r.n) ? ' on' : '') + '" data-n="' + r.n + '"><b>第 ' + r.n + ' 批</b> <span class="muted">' + esc(mdOf(r.at)) + ' 發布</span><div class="m">' + esc((r.groups || []).join('、')) + '</div></div>').join('');
+  return h;
+}
+function loop(pts, r) { for (let i = 0; i < pts.length; i++) bar('tie', pts[i], pts[(i + 1) % pts.length], r); }
+
+// ---------- 照工作單的鋼筋（外掛匯出的 rj：梁第A台、柱升位圖、基礎版） ----------
+let JOBS_OF = null;
+function jobsOf(m) {
+  if (!JOBS_OF) { JOBS_OF = {}; (M.rj || []).filter(jobReleased).forEach(j => (j.mem || []).forEach(i => (JOBS_OF[i] = JOBS_OF[i] || []).push(j))); }
+  return m ? JOBS_OF[m.i] || [] : [];
+}
+// 有分批發布：配筋表（rb）畫的示意不算（沒有料單群組，不知道發布了沒）
+function hasBars(m) { return REBAR_ON && (jobsOf(m).length > 0 || (!relMode() && !!rebarOf(m))); }
+/** 線段只留 za～zb 之間（柱只看這一層的時候） */
+function clipZ(a, b, zr) {
+  if (!zr) return [a, b];
+  const [za, zb] = zr, lo = Math.min(a[2], b[2]), hi = Math.max(a[2], b[2]);
+  if (hi < za || lo > zb) return null;
+  if (Math.abs(b[2] - a[2]) < 0.01) return [a, b];
+  const f = z => { const t = (z - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z]; };
+  return [a[2] < za ? f(za) : a[2] > zb ? f(zb) : a, b[2] < za ? f(za) : b[2] > zb ? f(zb) : b];
+}
+// 搭接段（綠色框＋「搭接60」）、柱的續接器（桃紅）：外掛 11/10 下午起匯出的 lp、cp（照工作單寫的字，不是看重疊猜的）
+let LAPS = [], CPLS = [];
+function drawJob(j, zr) {
+  const inZ = z => !zr || (z >= zr[0] && z <= zr[1]);
+  (j.lp || []).forEach(l => { const t = toneOf(l.g || j.g); if (t && inZ(l.p[2])) LAPS.push({ l, j, t }); });
+  if (j.cp) for (let i = 0; i + 3 < j.cp.length; i += 4) {
+    const t = toneOf((j.cpg && j.cpg[i / 4]) || j.g);
+    if (t && inZ(j.cp[i + 2])) CPLS.push({ p: [j.cp[i], j.cp[i + 1], j.cp[i + 2]], d: j.cp[i + 3], j, t });
+  }
+  (j.bars || []).forEach(o => {
+    TONE = toneOf(o.g || j.g); if (!TONE) { TONE = 'hot'; return; }   // 還沒發布的這段不畫
+    const kind = BAR_KIND[o.c] || 'main', r = (o.d || 1.3) / 2;
+    // 基礎版、牆、版：代表的那一支照 rep 方向、o 的距離平移排滿（牆的水平筋 rep 是 [0,0,1]，往上排）
+    if (o.p) (o.o || [0]).forEach(off => {
+      const ox = o.rep ? o.rep[0] * off : 0, oy = o.rep ? o.rep[1] * off : 0, oz = o.rep && o.rep.length > 2 ? o.rep[2] * off : 0;
+      for (let i = 0; i + 5 < o.p.length; i += 3) {
+        const s = clipZ([o.p[i] + ox, o.p[i + 1] + oy, o.p[i + 2] + oz], [o.p[i + 3] + ox, o.p[i + 4] + oy, o.p[i + 5] + oz], zr);
+        if (s) bar(kind, s[0], s[1], r);
+      }
+    });
+    if (o.loop) (o.z || []).filter(inZ).forEach(z => { const pts = []; for (let i = 0; i + 1 < o.loop.length; i += 2) pts.push([o.loop[i], o.loop[i + 1], z]); for (let i = 0; i < pts.length; i++) bar(kind, pts[i], pts[(i + 1) % pts.length], r); });
+    if (o.seg) (o.z || []).filter(inZ).forEach(z => bar(kind, [o.seg[0], o.seg[1], z], [o.seg[2], o.seg[3], z], r));
+    if (o.rect) {
+      const [ax, ay, ux, uy, n0, n1, z0, z1] = o.rect, P = (t, n, z) => [ax + t * ux - n * uy, ay + t * uy + n * ux, z];
+      (o.t || []).forEach(t => { const q = [P(t, n0, z0), P(t, n1, z0), P(t, n1, z1), P(t, n0, z1)]; for (let i = 0; i < 4; i++) bar(kind, q[i], q[(i + 1) % 4], r); });
+    }
+  });
+  TONE = 'hot';
+}
+/** 按「看配筋」時要顯示的構件：梁＝那一台（整條軸線上的梁和柱），柱＝那一支 */
+function focusOf(m) {
+  const js = jobsOf(m).filter(j => j.k === m.k || (j.k === '梁' && m.k === '地梁'));
+  const ids = new Set([m.i]);
+  if (m.k === '基礎') js.forEach(j => (j.mem || []).forEach(i => ids.add(i)));
+  if (m.k !== '柱') js.forEach(j => (j.mem || []).forEach(i => ids.add(i)));
+  return ids;
+}
+function flushBars(light) {
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, light ? 6 : 10, 1, light);
+  const up = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion(), mtx = new THREE.Matrix4(), sc = new THREE.Vector3();
+  Object.keys(segs).forEach(k => {
+    // 以前發布的那幾批：淡灰、半透明（這一批才看得清楚）
+    const mats = { [k]: k === 'old' ? new THREE.MeshLambertMaterial({ color: BAR_COLOR.old, transparent: true, opacity: 0.55, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: BAR_COLOR[k] }) };
+    const list = segs[k]; if (!list.length) return;
+    const im = new THREE.InstancedMesh(cyl, mats[k], list.length);
+    list.forEach(([a, b, r], i) => {
+      A.set(a[0], a[2], -a[1]); B.set(b[0], b[2], -b[1]);
+      const len = A.distanceTo(B) || 0.01;
+      q.setFromUnitVectors(up, B.clone().sub(A).normalize()); sc.set(r, len, r);
+      mtx.compose(A.clone().add(B).multiplyScalar(0.5), q, sc); im.setMatrixAt(i, mtx);
+    });
+    im.computeBoundingSphere(); im.computeBoundingBox && im.computeBoundingBox();
+    rebarGroup.add(im);
+  });
+  Object.keys(segs).forEach(k => { segs[k] = []; });
+  // 搭接段：半透明的框，沿鋼筋方向從搭接起點到終點，框住那一排鋼筋；上層藍、下層（和牆、腰筋等不分上下的）綠
+  // （使用者 2026-11-10「上下層搭接用不同顏色標示（上搭接35）」）
+  [['top', 0x3B82F6], ['', 0x22C55E], ['old', 0xC4CCD3]].forEach(([want, color]) => {
+    // 以前發布的那幾批的搭接段：灰色、淡一點
+    const list = want === 'old' ? LAPS.filter(x => x.t === 'old') : LAPS.filter(({ l, t }) => t !== 'old' && (lapLayer(l) === 'top') === (want === 'top'));
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: want === 'old' ? 0.25 : 0.45, depthWrite: false }), list.length);
+    const yv = new THREE.Vector3(0, 1, 0), zv = new THREE.Vector3(), basis = new THREE.Matrix4();
+    list.forEach(({ l }, i) => {
+      const p = l.p; A.set(p[0], p[2], -p[1]); B.set(p[3], p[5], -p[4]);
+      const len = A.distanceTo(B) || 1, u = B.clone().sub(A).normalize();
+      zv.crossVectors(u, yv).normalize(); basis.makeBasis(u, yv, zv); q.setFromRotationMatrix(basis);
+      sc.set(len, 2 * (l.h || 2), 2 * (l.w || 2)); mtx.compose(A.clone().add(B).multiplyScalar(0.5), q, sc); im.setMatrixAt(i, mtx);
+    });
+    im.renderOrder = 2; im.computeBoundingSphere(); rebarGroup.add(im);
+  });
+  // 續接器：主筋接頭上一小段粗一點的桃紅色（跟施工圖的柱續接器同色）
+  [[false, 0xD6336C], [true, 0xC4CCD3]].forEach(([old, color]) => {   // 以前發布的那幾批的續接器：灰色
+    const list = CPLS.filter(c => (c.t === 'old') === old);
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, light ? 6 : 10), new THREE.MeshLambertMaterial({ color }), list.length);
+    list.forEach(({ p, d }, i) => {
+      A.set(p[0], p[2], -p[1]); q.identity(); sc.set(d * 0.95, 9, d * 0.95); mtx.compose(A, q, sc); im.setMatrixAt(i, mtx);
+    });
+    im.computeBoundingSphere(); rebarGroup.add(im);
+  });
+}
+/**
+ * 搭接段是上層還是下層：外掛寫的字開頭——基礎、版「上層／下層」，梁「上主筋、上加鐵／下主筋、下加鐵」，樓梯「…上層筋／…下層筋」；
+ * 牆、腰筋這種不分上下的回傳 ''（照舊綠色、字不加上下）
+ */
+function lapLayer(l) {
+  const t = String(l.t || '');
+  if (/^上(層|主筋|加鐵)/.test(t) || /上層筋/.test(t)) return 'top';
+  if (/^下(層|主筋|加鐵)/.test(t) || /下層筋/.test(t)) return 'bot';
+  return '';
+}
+/** 搭接長度的字：投影到畫面上；太多、疊在一起的只留靠畫面中間的（放大就會出現更多）。上層「上搭接35」藍底、下層「下搭接57」綠底 */
+function updateLapLabels() {
+  const box = document.getElementById('laps'); if (!box || !camera) return;
+  if (!LAPS.length || st.marking === 'draw') { if (box.innerHTML) box.innerHTML = ''; return; }
+  const r = el.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2, pts = [];
+  LAPS.forEach(({ l, t: tone }) => {
+    if (tone === 'old') return;   // 以前發布的那幾批不寫搭接長度（畫面才不會太亂）
+    const p = l.p, v = CAD2T([(p[0] + p[3]) / 2, (p[1] + p[4]) / 2, (p[2] + p[5]) / 2 + (l.h || 2)]).project(camera);
+    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return;
+    const ly = lapLayer(l), t = String(l.t || '').split(' ').pop();
+    pts.push({ x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, t: (ly === 'top' ? '上' : ly === 'bot' ? '下' : '') + t, top: ly === 'top' });
+  });
+  pts.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+  const placed = [];
+  for (const p of pts) {
+    if (placed.length >= 40) break;
+    if (placed.some(o => Math.abs(o.x - p.x) < 74 && Math.abs(o.y - p.y) < 20)) continue;
+    placed.push(p);
+  }
+  box.innerHTML = placed.map(p => '<div class="lb' + (p.top ? ' top' : '') + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px">' + esc(p.t) + '</div>').join('');
+}
+/** 這幾台／這支的搭接清單（看配筋的卡片）：同樣的合起來寫幾處 */
+function lapSummary() {
+  const g = new Map();
+  LAPS.forEach(({ l, j, t }) => {
+    if (j.k === '柱' || t === 'old') return;
+    const key = l.t + (l.s ? '｜' + l.s : '');
+    g.set(key, (g.get(key) || 0) + 1);
+  });
+  return [...g.entries()].map(([k, n]) => { const [t, s] = k.split('｜'); const parts = t.split(' '), len = parts.pop(); return '<li>' + esc(parts.join(' ')) + ' <b>' + esc(len) + '</b>' + (s ? '<span class="muted">（' + esc(s) + '）</span>' : '') + (n > 1 ? ' ×' + n : '') + '</li>'; }).join('');
+}
+function hasLapData() { return (M.rj || []).some(j => (j.lp && j.lp.length) || (j.cp && j.cp.length)); }
+function zones(z0, z1, endLen, s1, s2) { // 端部用 s1、中間用 s2 的位置
+  const out = []; let z = z0 + 5;
+  while (z < z1 - 3) { out.push(z); z += (z - z0 < endLen || z1 - z < endLen) ? s1 : s2; }
+  return out;
+}
+/**
+ * 畫哪幾支的鋼筋：按「看配筋」＝只有那一支；開「🔩 鋼筋」＝看得到的柱、梁全部（使用者 2026-11-10「加整層鋼筋」）。
+ * 支數多時圓柱用少一點邊（6 邊），手機才轉得動。
+ */
+function drawRebar() {
+  rebarGroup.children.forEach(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); });
+  rebarGroup.clear();
+  LAPS = []; CPLS = []; TONE = 'hot'; HOT = relHot();
+  const byId = id => (M.m || []).find(x => x.i === id);
+  if (st.rebar) {
+    const m = st.rebar, js = jobsOf(m).filter(j => j.k === m.k || (j.k === '梁' && m.k === '地梁'));
+    if (js.length) js.forEach(j => drawJob(j, j.k === '柱' ? [m.b[2] - 1, m.b[5] + 1] : null)); else if (!relMode()) drawMember(m);
+    // 點梁：軸線上的柱在梁高範圍內（梁柱接頭）的柱筋、柱箍筋也畫（使用者 2026-11-10「這裡是柱箍筋啊怎麼是梁箍」）
+    if (m.k === '梁' || m.k === '地梁') {
+      const beams = [...(st.focus || [])].map(byId).filter(x => x && (x.k === '梁' || x.k === '地梁'));
+      const lo = Math.min(...beams.map(x => x.b[2]), m.b[2]), hi = Math.max(...beams.map(x => x.b[5]), m.b[5]);
+      const cols = new Set();
+      [...(st.focus || [])].map(byId).filter(x => x && x.k === '柱').forEach(c => jobsOf(c).filter(j => j.k === '柱').forEach(j => cols.add(j)));
+      cols.forEach(j => drawJob(j, [lo - 1, hi + 1]));
+    }
+    flushBars(false);
+    return;
+  }
+  if (!st.bars) return;
+  // 整層：看得到的梁那幾台全部；柱畫這一層從梁底到最高處（梁柱接頭的柱箍筋屬於下面那支柱，也要畫）；沒有工作單的照配筋表畫
+  const vis = items.filter(it => it.mesh.visible).map(it => it.m), visIds = new Set(vis.map(m => m.i)), done = new Set();
+  const visBox = vis.filter(m => m.b && ['柱', '梁', '地梁', '版'].includes(m.k));
+  const zLo = visBox.length ? Math.min(...visBox.map(m => m.b[2])) : -1e9, zHi = visBox.length ? Math.max(...visBox.map(m => m.b[5])) : 1e9;
+  let n = 0;
+  (M.rj || []).forEach(j => {
+    const mine = (j.mem || []).map(i => i).filter(i => visIds.has(i)).map(i => vis.find(m => m.i === i));
+    if (j.k === '柱' && st.floor !== '全部' && st.kinds.has('柱')) {
+      // 這一層高度範圍內有這支柱（包括下面那支柱伸上來的接頭）
+      const all = (j.mem || []).map(byId).filter(Boolean);
+      if (!all.some(m => m.b[2] < zHi - 1 && m.b[5] > zLo + 1)) return;
+      all.forEach(m => { if (visIds.has(m.i)) done.add(m.i); });
+      drawJob(j, [zLo - 1, zHi + 1]); n++;
+      return;
+    }
+    const use = j.k === '柱' || j.k === '基礎' || j.k === '牆' || j.k === '版' || j.k === '樓梯' ? mine.filter(m => m.k === j.k) : mine.filter(m => m.k === '梁' || m.k === '地梁');
+    if (!use.length) return;
+    use.forEach(m => done.add(m.i));
+    drawJob(j, null); n++;
+  });
+  if (!relMode()) vis.filter(m => !done.has(m.i) && rebarOf(m) && !jobsOf(m).length).forEach(m => { drawMember(m); n++; });
+  flushBars(n > 1);
+}
+function drawMember(m) {
+  const R = rebarOf(m); if (!R) return;
+  const [x0, y0, z0, x1, y1, z1] = m.b, dx = x1 - x0, dy = y1 - y0, cv = 4;
+  if (R.t === '柱') {
+    const d = barDia(R.main), tie = stirParse(R.tieEnd) || stirParse(R.tieMid) || { d: 1.27, s: 15 }, mid = stirParse(R.tieMid) || tie;
+    let dots = (R.dots || []).map(p => [x0 + p[0] * dx, y0 + p[1] * dy]);
+    if (!dots.length) {   // 沒有斷面圖：主筋照支數沿四邊排
+      const n = Math.max(4, num((R.main || '').split('-')[0]) || 8), ix0 = x0 + cv + tie.d + d / 2, ix1 = x1 - cv - tie.d - d / 2, iy0 = y0 + cv + tie.d + d / 2, iy1 = y1 - cv - tie.d - d / 2;
+      let nx = Math.max(2, Math.round((n + 4) / 2 * dx / (dx + dy))), ny = Math.max(2, (n + 4) / 2 - nx);
+      for (let i = 0; i < nx; i++) { const x = ix0 + (ix1 - ix0) * i / (nx - 1); dots.push([x, iy0], [x, iy1]); }
+      for (let j = 1; j < ny - 1; j++) { const y = iy0 + (iy1 - iy0) * j / (ny - 1); dots.push([ix0, y], [ix1, y]); }
+    }
+    dots.forEach(p => bar('main', [p[0], p[1], z0], [p[0], p[1], z1], d / 2));
+    const loops = (R.loops && R.loops.length) ? R.loops.map(l => { const pts = []; for (let i = 0; i + 1 < l.length; i += 2) pts.push([x0 + l[i] * dx, y0 + l[i + 1] * dy]); return pts; })
+      : [[[x0 + cv, y0 + cv], [x1 - cv, y0 + cv], [x1 - cv, y1 - cv], [x0 + cv, y1 - cv]]];
+    const lines = (R.lines || []).map(l => [[x0 + l[0] * dx, y0 + l[1] * dy], [x0 + l[2] * dx, y0 + l[3] * dy]]);
+    const H = z1 - z0, endLen = Math.max(Math.max(dx, dy), H / 6, 50);
+    zones(z0, z1, endLen, tie.s, mid.s).forEach(z => {
+      loops.forEach(pts => loop(pts.map(p => [p[0], p[1], z]), tie.d / 2));
+      lines.forEach(([a, b]) => bar('tie', [a[0], a[1], z], [b[0], b[1], z], tie.d / 2));
+    });
+  } else if (R.t === '梁') {
+    const alongX = dx >= dy, L0 = alongX ? x0 : y0, L1 = alongX ? x1 : y1, W0 = alongX ? y0 : x0, W1 = alongX ? y1 : x1, L = L1 - L0;
+    const P3 = (l, w, z) => alongX ? [l, w, z] : [w, l, z];
+    const sAll = (R.stir || []).map(stirParse), sMid = sAll[1] || sAll[0] || sAll[2] || { d: 1.27, s: 15, n: 0 };
+    const ds = sMid.d;
+    const row = (sizeText, counts, lens, top) => {
+      const d = barDia(sizeText), n = counts.map(num), N = Math.max(...n, 0); if (!N) return;
+      const cont = Math.min(...n.map(v => v || 0));
+      const perLayer = Math.max(2, Math.floor((W1 - W0 - 2 * cv - 2 * ds - d) / (2.5 * d)) + 1);
+      const slot = i => { const layer = Math.floor(i / perLayer), k = i % perLayer, cnt = Math.min(perLayer, N - layer * perLayer); const w0 = W0 + cv + ds + d / 2, w1 = W1 - cv - ds - d / 2; const w = cnt === 1 ? (w0 + w1) / 2 : w0 + (w1 - w0) * k / (cnt - 1); const zz = top ? z1 - cv - ds - d / 2 - layer * 2.5 * d : z0 + cv + ds + d / 2 + layer * 2.5 * d; return [w, zz]; };
+      const order = spread(N), contSlots = order.slice(0, cont), rest = order.slice(cont);
+      contSlots.forEach(i => { const [w, z] = slot(i); bar('main', P3(L0, w, z), P3(L1, w, z), d / 2); });
+      const lenL = num(lens[0]) || L / (top ? 4 : 5), lenR = num(lens[1]) || L / (top ? 4 : 5);
+      rest.slice(0, Math.max(0, n[0] - cont)).forEach(i => { const [w, z] = slot(i); bar('main', P3(L0, w, z), P3(L0 + Math.min(lenL, L / 2), w, z), d / 2); });
+      rest.slice(0, Math.max(0, n[2] - cont)).forEach(i => { const [w, z] = slot(i); bar('main', P3(L1 - Math.min(lenR, L / 2), w, z), P3(L1, w, z), d / 2); });
+      rest.slice(0, Math.max(0, n[1] - cont)).forEach(i => { const [w, z] = slot(i); bar('main', P3(L0 + L / 5, w, z), P3(L1 - L / 5, w, z), d / 2); });
+    };
+    row(R.topSize, R.top || [], R.topLen || [], true);
+    row(R.botSize, R.bot || [], R.botLen || [], false);
+    const side = /(\d+)\s*-\s*#\s*(\d+)/.exec(R.side || '');
+    if (side) {
+      const n = +side[1], d = (BAR_MM[+side[2]] || 12.7) / 10, za = z0 + cv + 6, zb = z1 - cv - 6;
+      for (let i = 1; i <= n; i++) { const z = za + (zb - za) * i / (n + 1); [W0 + cv + ds + d / 2, W1 - cv - ds - d / 2].forEach(w => bar('main', P3(L0, w, z), P3(L1, w, z), d / 2)); }
+    }
+    const left = sAll[0] && sAll[0].n ? sAll[0].n * sAll[0].s : 0, right = sAll[2] && sAll[2].n ? sAll[2].n * sAll[2].s : 0;
+    const a0 = W0 + cv + ds / 2, a1 = W1 - cv - ds / 2, b0 = z0 + cv + ds / 2, b1 = z1 - cv - ds / 2;
+    for (let l = L0 + 5; l < L1 - 3;) {
+      loop([P3(l, a0, b0), P3(l, a1, b0), P3(l, a1, b1), P3(l, a0, b1)], ds / 2);
+      l += (left && l - L0 < left) ? sAll[0].s : (right && L1 - l < right) ? sAll[2].s : sMid.s;
+    }
+  }
+}
+function spread(N) { // 先排兩邊、再平均插進中間：連續的那幾支分散開來
+  const order = [], used = new Set();
+  const add = i => { if (i >= 0 && i < N && !used.has(i)) { used.add(i); order.push(i); } };
+  add(0); add(N - 1);
+  for (let parts = 2; order.length < N; parts *= 2) for (let k = 1; k < parts; k += 2) add(Math.round((N - 1) * k / parts));
+  return order;
+}
+
+// ---------- 畫面：上面的分類、旁邊的灌漿區／構件 ----------
+function chip(text, on, cls, fn, color) {
+  const b = document.createElement('span'); b.className = 'chip ' + (on ? 'on' : cls || '');
+  b.innerHTML = (color ? '<i style="background:' + color + '"></i>' : '') + esc(text); b.onclick = fn; return b;
+}
+/** 隱藏元件（使用者 2026-11-15「有時候會擋住」）：點了就隱藏、顯示上一個、全部顯示 */
+function hideChips(K) {
+  // 「🙈 隱藏」按鈕在右上角（量尺寸旁邊）；藏了東西才在這裡出現拿回來的按鈕
+  if (st.skOff.size && !st.hideBar) K.appendChild(chip('🙈 藏了 ' + hideStack.length + ' 個（按這裡取消隱藏）', false, '', () => openHideBar(true)));
+}
+// ---------- 樓層：「🏢 整棟 ▾」點開選一層、再點收起（使用者 2026-11-16「整棟移下來然後每個樓層做成可以在整棟裡面展開跟收起」）----------
+// 以前上面一排「整棟 1F 2F…」＋右上「整棟」：都收進模型左上角這一顆；選「整棟」＝以前右上的「整棟」（全部拿回來、看整棟）
+var floorOpen = false;   // var：載入時 layout() 可能比這裡早跑
+function floorItems() {
+  if (!M) return null;
+  if (st.view === 'sk') return SKF.length ? [{ v: '', t: '整棟' }].concat(SKF.map(f => ({ v: f.n, t: f.n }))) : null;
+  const fl = floorsList(); return fl.length ? [{ v: '全部', t: '整棟' }].concat(fl.map(f => ({ v: f, t: f }))) : null;
+}
+function renderFloorBtn() {
+  const b = document.getElementById('floorBtn'), p = document.getElementById('floorPanel'), items = floorItems();
+  if (!items) { b.style.display = 'none'; p.style.display = 'none'; floorOpen = false; return; }
+  const cur = st.view === 'sk' ? (st.skFloor || '') : (st.pour ? null : st.floor), hit = items.find(i => i.v === cur);
+  b.style.display = 'block'; b.textContent = '🏢 ' + (hit ? hit.t : '整棟') + (floorOpen ? ' ▴' : ' ▾');
+  p.innerHTML = '';
+  items.forEach(i => { const x = document.createElement('button'); x.textContent = i.t; if (hit && i.v === cur) x.className = 'on'; x.onclick = () => pickFloor(i.v); p.appendChild(x); });
+  p.style.display = floorOpen ? 'flex' : 'none';
+}
+function pickFloor(v) {
+  floorOpen = false;
+  if (v === '' || v === '全部') { doReset(); }
+  else if (st.view === 'sk') { st.skFloor = v; st.skSel = null; apply(); fitTo(skSliceBox(), true); }
+  else { st.floor = v; st.sel = null; st.pour = null; st.rebar = null; apply(); fitTo(visibleObjs(), true); }
+  renderChips();
+}
+document.getElementById('floorBtn').onclick = () => { floorOpen = !floorOpen; renderFloorBtn(); layout(); };
+// 點別的地方就收起來
+document.addEventListener('pointerdown', e => {
+  if (floorOpen && !(e.target.closest && e.target.closest('#floorPanel,#floorBtn'))) { floorOpen = false; renderFloorBtn(); }
+}, true);
+// 功能（隱藏、量尺寸、圈起來）整排可以收起來，這台記住（使用者 2026-11-16「整個功能也可以做展開收起」）
+var toolsOpen;   // undefined＝還沒讀這台記的
+function toolsIsOpen() {
+  if (toolsOpen === undefined) { toolsOpen = true; try { toolsOpen = localStorage.getItem('bojie.3dtools') !== '0'; } catch (e) { } }
+  return toolsOpen;
+}
+function renderToolsBtn() {
+  const t = document.getElementById('toolsBtn');
+  const any = ['markBtn', 'measBtn', 'hideBtn'].some(id => document.getElementById(id).style.display === 'block');
+  t.style.display = any ? 'block' : 'none';
+  // 窄的手機：打開的時候只放「▸」，四顆才排得下
+  t.textContent = toolsIsOpen() ? (innerWidth < 430 ? '▸' : '🛠 收起 ▸') : '🛠 功能 ◂';
+  t.title = toolsIsOpen() ? '收起功能' : '打開功能（隱藏、量尺寸、圈起來）';
+  document.body.classList.toggle('tools-off', !toolsIsOpen());
+}
+document.getElementById('toolsBtn').onclick = () => {
+  toolsOpen = !toolsIsOpen(); try { localStorage.setItem('bojie.3dtools', toolsOpen ? '1' : '0'); } catch (e) { }
+  renderToolsBtn(); layout();
+};
+// ---------- 方案一、方案二…（收件服務第 47 版）：上面那排；確定的打 ✓，鎖住的反灰打不開 ----------
+function planGo(id) {
+  const u = new URL(location.href); u.searchParams.set('plan', id);
+  location.replace(u.toString());
+}
+function renderPlans() {
+  const R = document.getElementById('plans'); if (!R) return;
+  R.innerHTML = '';
+  if (st.view !== 'sk' || !(PLANS.length > 1 || (CANUP && PLANS.length) || NOW)) { R.style.display = 'none'; return; }
+  // 第 72 版：現況（空拍）放最前面，跟方案分開
+  if (NOW) { const n = chip('🛩 現況', PLAN === 'now', '', () => { if (PLAN !== 'now') planGo('now'); }); n.style.fontWeight = '700'; R.appendChild(n); }
+  PLANS.forEach(p => {
+    const label = (p.locked ? '🔒 ' : '') + p.name + (p.confirmed ? ' ✓ 確定' : '');
+    const c = chip(label, p.id === PLAN && PLAN !== 'now', p.locked ? 'off' : '', () => {
+      if (p.locked) { alert('已經確定用「' + ((PLANS.find(x => x.confirmed) || {}).name || '') + '」，其他方案鎖起來了。\n要換：開發者或老闆在「🗂 方案」按「取消確定」。'); return; }
+      if (p.id !== PLAN) planGo(p.id);
+    });
+    if (p.locked) c.style.opacity = '.45';
+    R.appendChild(c);
+  });
+  if (CANUP) { const g = chip('⚙ 方案', false, '', () => verShow()); g.style.fontWeight = '700'; R.appendChild(g); }
+  R.style.display = '';
+}
+function renderChips() {
+  const F = document.getElementById('floors'), K = document.getElementById('kinds');
+  renderPlans();
+  renderChipsIn(F, K);
+  // 空的那排不佔位置（樓層搬到模型左上角以後，上面通常只剩標籤那排）
+  F.style.display = F.children.length ? '' : 'none'; K.style.display = K.children.length ? '' : 'none';
+  renderFloorBtn(); layout();
+}
+function renderChipsIn(F, K) {
+  F.innerHTML = ''; K.innerHTML = '';
+  if (st.view === 'sk' && SKF.length) {   // SketchUp 模型分樓層：樓層在模型左上角「🏢 整棟 ▾」；其他標籤在第二排開關
+    skTags().filter(t => floorRank(t) >= 1000 && t !== '未加標籤').forEach(t => K.appendChild(chip(t, false, st.skHide.has(t) ? 'off' : '', () => {
+      st.skHide.has(t) ? st.skHide.delete(t) : st.skHide.add(t); st.skSel = null; apply();
+    })));
+    hideChips(K);
+    layout(); return;
+  }
+  if (st.view === 'sk') {   // SketchUp 模型（沒有樓層）：標籤一個一個開關，跟 SketchUp 的「標籤」一樣
+    const tags = skTags();
+    // 有樓層的時候，沒分到樓層的（外面、屋頂、圍牆…）寫「其他」比「未加標籤」好懂
+    const label = t => t === '未加標籤' && tags.some(x => floorRank(x) < 1000) ? '其他' : t;
+    if (tags.length > 1) tags.forEach(t => F.appendChild(chip(label(t), false, st.skHide.has(t) ? 'off' : '', () => {
+      st.skHide.has(t) ? st.skHide.delete(t) : st.skHide.add(t);
+      if (st.skHide.size >= tags.length) st.skHide.clear();   // 全部關掉＝全部打開
+      st.skSel = null; apply();
+    })));
+    hideChips(K);
+    layout(); return;
+  }
+  // 3D 結構的樓層也在模型左上角「🏢 整棟 ▾」（2026-11-16）
+  const present = KIND_ORDER.filter(k => (M.m || []).some(m => m.k === k));
+  // 整層鋼筋（使用者 2026-11-10「加整層鋼筋」）：整棟時先跳到第一個有配筋的樓層，比較轉得動
+  if (REBAR_ON && ((M.rb && Object.keys(M.rb).length) || (M.rj || []).length)) {
+    const b = chip('🔩 鋼筋', st.bars, '', () => {
+      // 有分批發布：打開就看整棟發布過的（選的那幾批原本的顏色）
+      if (!st.bars && relMode()) { showReleases(st.rels.size ? st.rels : new Set([relList()[relList().length - 1].n])); return; }
+      st.bars = !st.bars; st.rebar = null; st.sel = null;
+      if (st.bars) { st.pour = null; if (st.floor === '全部') st.floor = floorsList().find(f => (M.m || []).some(m => m.f === f && hasBars(m))) || '全部'; }
+      apply(); fitTo(visibleObjs(), true);
+    });
+    b.style.fontWeight = '700'; K.appendChild(b);
+  }
+  present.forEach(k => K.appendChild(chip(k, false, st.kinds.has(k) ? '' : 'off', () => { st.kinds.has(k) ? st.kinds.delete(k) : st.kinds.add(k); if (!st.kinds.size) present.forEach(x => st.kinds.add(x)); apply(); }, KIND_COLOR[k])));
+  layout();
+}
+function rebarOf(m) { return m && m.r && M.rb ? M.rb[m.r] : null; }
+// ---------- 梁配筋圖（外掛 11/10 晚上起匯出 rd：線 [顏色, x,y…]、字 [顏色, x, y, 字高, 角度, 對齊, 字]，座標從圖的左下角算） ----------
+const ACI_HEX = { 1: '#FF4D4D', 2: '#FFE14D', 3: '#4DDB4D', 4: '#4DE0E6', 5: '#5B7BFF', 6: '#FF5CFF', 7: '#F2F2F2', 8: '#8A8A8A', 9: '#C8C8C8' };
+function aciHex(i) {
+  if (ACI_HEX[i]) return ACI_HEX[i];
+  if (i >= 10 && i <= 249) {   // 色環：每 10 號一個色相，奇數淡一點、越後面越暗
+    const h = Math.floor((i - 10) / 10) * 15, s = i % 10, v = [1, 1, .8, .8, .6, .6, .5, .5, .3, .3][s], sat = s % 2 ? 50 : 100;
+    return 'hsl(' + h + ',' + sat + '%,' + Math.round(Math.max(30, v * 60)) + '%)';
+  }
+  return '#D0D0D0';
+}
+/** 那一張配筋圖的 SVG：crop＝只看這一跨（左右多留一點），不然整張；這一跨框橘色 */
+function drawingSvg(R, crop, widthCss) {
+  const D = R && R.dw && M.rd ? M.rd[R.dw] : null; if (!D) return '';
+  const H = D.h, sb = R.sb;
+  let x0 = -6, y0 = -6, w = D.w + 12, h = D.h + 12;
+  if (crop && sb) { const m = Math.max(40, (sb[2] - sb[0]) * 0.18); x0 = Math.max(-6, sb[0] - m); w = Math.min(D.w + 6, sb[2] + m) - x0; }
+  const f = v => Math.round(v * 10) / 10;
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + f(x0) + ' ' + f(H - (y0 + h)) + ' ' + f(w) + ' ' + f(h) + '"' + (widthCss ? ' style="width:' + widthCss + '"' : '') + '>';
+  (D.l || []).forEach(l => {
+    const pts = []; for (let i = 1; i + 1 < l.length; i += 2) pts.push(l[i] + ',' + f(H - l[i + 1]));
+    if (pts.length > 1) s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + aciHex(l[0]) + '" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+  });
+  (D.t || []).forEach(([c, x, y, th, r, a, txt]) => {
+    const yy = f(H - y), anc = ['start', 'middle', 'end'][a % 3], base = ['alphabetic', 'central', 'hanging'][Math.floor(a / 3)] || 'alphabetic';
+    s += '<text x="' + x + '" y="' + yy + '" font-size="' + f(th * 1.3) + '" fill="' + aciHex(c) + '" text-anchor="' + anc + '" dominant-baseline="' + base + '"' +
+      (r ? ' transform="rotate(' + f(-r) + ' ' + x + ' ' + yy + ')"' : '') + ' font-family="Microsoft JhengHei,PingFang TC,Noto Sans TC,sans-serif">' + esc(txt) + '</text>';
+  });
+  // 系統讀到的那幾格（外掛「配筋圖 → 梁配筋」放輸入框的地方，使用者 2026-11-12「我要像圖二」）：淡橘底、黑字蓋在原本的字上面
+  // 字寬照字算（@、中文比較寬），框比字寬一點，字才不會跑出框
+  const textW = t => [...String(t)].reduce((a, ch) => a + (ch === '@' ? 0.95 : /[⺀-￿]/.test(ch) ? 1 : /[A-Z#]/.test(ch) ? 0.68 : 0.58), 0);
+  (R.sl || []).forEach(([a, b, c, d, txt]) => {
+    const th = Math.max(4, d - b), fs = th * 1.05, w = Math.max(c - a + th * 0.5, textW(txt) * fs + th * 0.7), x = a - th * 0.25, y = H - d - th * 0.2;
+    s += '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(th * 1.4) + '" fill="#FFF4E2" stroke="#C97A1E" stroke-width="1" vector-effect="non-scaling-stroke" rx="1"/>'
+      + '<text x="' + f(x + th * 0.3) + '" y="' + f(y + th * 0.7) + '" font-size="' + f(fs) + '" fill="#111" dominant-baseline="central" font-family="Segoe UI,Roboto,Microsoft JhengHei,PingFang TC,sans-serif">' + esc(txt) + '</text>';
+  });
+  if (sb) s += '<rect x="' + f(sb[0]) + '" y="' + f(H - sb[3]) + '" width="' + f(sb[2] - sb[0]) + '" height="' + f(sb[3] - sb[1]) + '" fill="rgba(249,115,22,.10)" stroke="#F97316" stroke-width="2.5" vector-effect="non-scaling-stroke" rx="4"/>';
+  return s + '</svg>';
+}
+let DWG_ZOOM = 2.2;
+/** 全螢幕看配筋圖：m＝構件（rb 的那張，橘框）；R、title＝直接給（施工單那幾張：{dw: 識別}） */
+function openDrawing(m, R, title) {
+  R = R || rebarOf(m); if (!R || !R.dw) return;
+  // 先捲到這一跨
+  const D = M.rd[R.dw];
+  openView(title || ('📐 ' + (m.f || '') + ' ' + (m.c || m.n || '') + ' 的配筋圖（橘框＝' + thisOne(m) + '）'), w => drawingSvg(R, false, w),
+    R.sb && D ? b => { b.scrollLeft = Math.max(0, (R.sb[0] + R.sb[2]) / 2 / D.w * b.scrollWidth - b.clientWidth / 2); } : null);
+}
+/** 全螢幕看一張圖：make(寬度)＝那張 SVG；zoom0＝一開始放大幾倍（斷面、基礎配筋圖 1 倍；配筋圖照上次的） */
+function openView(title, make, scrollTo, zoom0) {
+  const v = document.getElementById('dwgView'), b = document.getElementById('dwgBody');
+  let zoom = zoom0 || DWG_ZOOM;
+  const setZoom = z => { zoom = z; if (!zoom0) DWG_ZOOM = z; draw(); };
+  document.getElementById('dwgTitle').textContent = title;
+  const draw = () => { b.innerHTML = make(Math.round(zoom * 100) + '%'); };
+  draw(); v.style.display = 'flex';
+  if (scrollTo) setTimeout(() => scrollTo(b), 30);
+  document.getElementById('dwgIn').onclick = () => setZoom(Math.min(8, zoom * 1.4));
+  document.getElementById('dwgOut').onclick = () => setZoom(Math.max(zoom0 ? 0.5 : 1, zoom / 1.4));
+  document.getElementById('dwgClose').onclick = () => { v.style.display = 'none'; b.innerHTML = ''; };
+}
+/** 這個構件的鋼筋出自哪幾張施工單（rj 的 dws，外掛 11/12 起匯出；有圖的才算，不重複） */
+function sheetDws(m) {
+  const out = [];
+  jobsOf(m).forEach(j => (j.dws || []).forEach(id => { if (M.rd && M.rd[id] && !out.includes(id)) out.push(id); }));
+  return out;
+}
+/** 橘框框的是什麼：梁一跨、柱一支、牆一道、版／基礎一塊、樓梯一座 */
+function thisOne(m) { return ({ '梁': '這一跨', '地梁': '這一跨', '柱': '這一支', '牆': '這一道', '版': '這一塊', '基礎': '這一塊', '樓梯': '這一座' })[m && m.k] || '這一個'; }
+
+// ---------- 「專案 → 配筋圖」那幾頁（使用者 2026-11-12「我要像圖二抓裡面對應的配筋」「柱樑牆板基礎都是」） ----------
+// 外掛 11/12 起匯出 pg：col 柱配筋表、sec 斷面、wall 牆配筋表、slab 版配筋、ftg 基礎配筋、img 基礎配筋圖的底圖。舊的 3D 檔沒有 pg：柱照 rb 那一層畫
+let OPENERS = [];
+/** 點了放大的東西：卡片上的元素加 data-open，renderSide 最後接上 */
+function opener(fn) { OPENERS.push(fn); return ' data-open="' + (OPENERS.length - 1) + '"'; }
+function ci(obj, key) {
+  if (!obj || key == null) return null;
+  if (obj[key] != null) return obj[key];
+  const k = Object.keys(obj).find(x => x.toLowerCase() === String(key).toLowerCase());
+  return k != null ? obj[k] : null;
+}
+const sameF = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+function pgTable(head, rows, onIdx) {
+  return '<div class="pgt"><table>' + (head ? '<tr>' + head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' : '')
+    + rows.map((r, i) => '<tr' + (i === onIdx ? ' class="on"' : '') + '>' + r.map(x => '<td>' + (x === '' || x == null ? '<span class="muted">—</span>' : esc(x)) + '</td>').join('') + '</tr>').join('') + '</table></div>';
+}
+function pageHtml(m) {
+  if (!m) return '';
+  if (m.k === '柱') return colPage(m);
+  if (m.k === '梁' || m.k === '地梁') return beamPage(m);
+  if (m.k === '牆') return wallPage(m);
+  if (m.k === '版') return slabPage(m);
+  if (m.k === '基礎') return ftgPage(m.c, '基礎配筋', '基礎配筋');
+  return '';
+}
+/** 柱：柱配筋表這個編號的各樓層（這一層標橘色）＋這一層的斷面（跟外掛「配筋圖 → 柱配筋」一樣） */
+function colPage(m) {
+  const R = rebarOf(m), PG = M.pg;
+  const no = (R && R.no) || m.c || '', rf = (R && R.rf) || m.f;
+  let rows = PG && PG.col ? ci(PG.col, no) : null;
+  if (!rows || !rows.length) {
+    if (!R || R.t !== '柱') return '';
+    rows = [[m.f, R.size || '', R.main || '', R.tieJoint || '', R.tieEnd || '', R.tieMid || '', R.cx || '', R.cy || '', -1]];
+  }
+  const on = rows.findIndex(r => sameF(r[0], rf));
+  const row = rows[on >= 0 ? on : 0];
+  let h = '<div class="pg"><div class="h">📋 ' + esc(no) + ' 柱配筋 <span class="muted" style="font-weight:400">（專案 → 配筋圖 → 柱配筋；橘色＝這一層）</span></div>'
+    + pgTable(['樓層', '柱尺寸', '主筋', '梁柱接頭箍筋', '柱端部區箍筋', '柱中央區箍筋', '繫筋（橫）', '繫筋（直）'], rows.map(r => r.slice(0, 8)), on);
+  // 斷面：外掛匯出的（照柱配筋表那一格畫）；舊的 3D 檔照 rb（3D 用的，跟這支柱的方向一樣）
+  let S = PG && PG.sec && row[8] >= 0 ? PG.sec[row[8]] : null;
+  if (!S && R && R.t === '柱' && (R.dots || R.loops) && m.b) {
+    const dx = m.b[3] - m.b[0], dy = m.b[4] - m.b[1], r0 = Math.max(dx, dy) * 0.02;
+    S = { w: dx, h: dy, d: (R.dots || []).flatMap(p => [p[0] * dx, p[1] * dy, r0]), lp: (R.loops || []).map(l => l.map((v, i) => v * (i % 2 ? dy : dx))),
+      ln: (R.lines || []).flatMap(l => [l[0] * dx, l[1] * dy, l[2] * dx, l[3] * dy]), wl: String(Math.round(dx)), hl: String(Math.round(dy)) };
+  }
+  const or = v => v || '—';
+  h += '<div class="secBox"><div class="st2">' + esc(no) + '　' + esc(row[0]) + ' 斷面</div>'
+    + (S ? '<div' + opener(() => openView('📐 ' + no + ' ' + row[0] + ' 斷面', w => sectionSvg(S, w), null, 1)) + '>' + sectionSvg(S) + '</div>' : '<div class="muted">柱配筋表這一層沒有讀到斷面圖</div>')
+    + '<div class="secInfo">柱尺寸：' + esc(or(row[1])) + '　主筋：' + esc(or(row[2])) + '<br>箍筋：樑柱接頭 ' + esc(or(row[3])) + '、端部區 ' + esc(or(row[4])) + '、中央區 ' + esc(or(row[5]))
+    + '<br>繫筋：橫 ' + esc(or(row[6])) + ' 根、直 ' + esc(or(row[7])) + ' 根'
+    + (S && S.sc ? '<br><span' + (S.sw ? ' class="warn"' : '') + '>' + esc(S.sc) + '</span>' : '') + '</div></div>';
+  return h + '</div>';
+}
+/** 柱斷面（跟外掛一樣：外框白、箍筋繫筋紅、主筋黃點，下面寫寬、左邊寫深） */
+function sectionSvg(S, widthCss) {
+  const size = Math.max(S.w, S.h), pad = size * 0.22, sw = Math.max(0.5, size * 0.012), fs = size * 0.08;
+  const f = v => Math.round(v * 100) / 100, X = x => f(pad + x), Y = y => f(pad + S.h - y);
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f(S.w + 2 * pad) + ' ' + f(S.h + 2 * pad) + '" style="background:#18191C' + (widthCss ? ';width:' + widthCss + ';max-width:none' : '') + '">';
+  s += '<rect x="' + f(pad) + '" y="' + f(pad) + '" width="' + f(S.w) + '" height="' + f(S.h) + '" fill="none" stroke="#fff" stroke-width="' + f(sw) + '"/>';
+  (S.lp || []).forEach(l => { const pts = []; for (let i = 0; i + 1 < l.length; i += 2) pts.push(X(l[i]) + ',' + Y(l[i + 1])); s += '<polygon points="' + pts.join(' ') + '" fill="none" stroke="#FF5555" stroke-width="' + f(sw) + '"/>'; });
+  const ln = S.ln || [];
+  for (let i = 0; i + 3 < ln.length; i += 4) s += '<line x1="' + X(ln[i]) + '" y1="' + Y(ln[i + 1]) + '" x2="' + X(ln[i + 2]) + '" y2="' + Y(ln[i + 3]) + '" stroke="#FF5555" stroke-width="' + f(sw) + '"/>';
+  const d = S.d || [];
+  for (let i = 0; i + 2 < d.length; i += 3) s += '<circle cx="' + X(d[i]) + '" cy="' + Y(d[i + 1]) + '" r="' + f(Math.max(d[i + 2], size * 0.012)) + '" fill="#FFD740"/>';
+  const font = ' font-size="' + f(fs) + '" fill="#A8B0B8" text-anchor="middle" font-family="Segoe UI,Roboto,sans-serif"';
+  s += '<text x="' + f(pad + S.w / 2) + '" y="' + f(pad + S.h + fs * 1.15) + '"' + font + '>' + esc(S.wl || '') + '</text>';
+  const hx = f(pad - fs * 0.55), hy = f(pad + S.h / 2);
+  s += '<text x="' + hx + '" y="' + hy + '" transform="rotate(-90 ' + hx + ' ' + hy + ')"' + font + '>' + esc(S.hl || '') + '</text>';
+  return s + '</svg>';
+}
+/** 梁：專案裡的梁配筋圖，系統讀到的那幾格標淡橘色（跟外掛「配筋圖 → 梁配筋」一樣），這一跨框橘色 */
+function beamPage(m) {
+  const R = rebarOf(m);
+  if (!R || !R.dw || !M.rd || !M.rd[R.dw]) return '';
+  return '<div class="pg"><div class="h">📋 梁配筋 <span class="muted" style="font-weight:400">（專案 → 配筋圖 → 梁配筋；' + (R.sl ? '淡橘格＝系統讀到的，' : '') + '橘框＝這一跨，點圖放大）</span></div>'
+    + '<div class="dwg"' + opener(() => openDrawing(m)) + '>' + drawingSvg(R, true) + '</div></div>';
+}
+/** 牆：牆配筋表（照牆厚），這道牆用的那一列標橘色；電梯間的牆用電梯牆那一組 */
+function wallPage(m) {
+  const W = M.pg && M.pg.wall;
+  if (!W || /^撐牆/.test(m.n || '')) return '';
+  const elev = jobsOf(m).some(j => j.k === '牆' && /電梯/.test(j.n || ''));
+  const tm = /t=(\d+(?:\.\d+)?)/.exec(m.n || '');
+  const t = tm ? +tm[1] : m.b ? Math.min(m.b[3] - m.b[0], m.b[4] - m.b[1]) : 0;
+  const list = W.t || [];
+  // 跟外掛 WallSpec.For 一樣：小於 12 照 12；在範圍裡的那一列，不然下一個比較厚的，再不然最後一列
+  const r = Math.max(12, Math.round(t));
+  let on = list.findIndex(x => r >= x[0] - 0.01 && r <= x[1] + 0.01);
+  if (on < 0) on = list.findIndex(x => x[0] >= r);
+  if (on < 0) on = list.length - 1;
+  const n = v => String(Math.round(v * 10) / 10);
+  const rows = list.map(x => [x[1] >= 999 ? n(x[0]) + ' 以上' : n(x[0]) + '～' + n(x[1]), x[2] ? '雙排' : '單排', x[3], x[4]]);
+  if (W.e) rows.push(['電梯牆', W.e[0] ? '雙排' : '單排', W.e[1], W.e[2]]);
+  const pick = elev && W.e ? rows.length - 1 : on;
+  return '<div class="pg"><div class="h">📋 牆配筋 <span class="muted" style="font-weight:400">（專案 → 配筋圖 → 牆配筋；橘色＝這道牆用的）</span></div>'
+    + pgTable(['牆厚 (cm)', '排數', '垂直筋', '水平筋'], rows, pick)
+    + '<div class="muted" style="margin-top:4px">' + (elev && W.e ? '電梯間的牆用「電梯牆」那一組' : '這道牆 t=' + n(t) + (pick >= 0 && rows[pick] ? ' → 用「' + rows[pick][0] + '」那一列' : '')) + '</div></div>';
+}
+/** 版：版配筋（一般版表格／一樓板／水池頂板），這一塊用的那一列標橘色 */
+function slabPage(m) {
+  const S = M.pg && M.pg.slab;
+  if (!S) return '';
+  const sr = m.sr || '';
+  if (sr.startsWith('w:')) return ftgPage(sr.slice(2), '版配筋 → 消防／滯洪池／水箱頂板', '水池頂板');
+  const head = '<div class="pg"><div class="h">📋 版配筋 <span class="muted" style="font-weight:400">（專案 → 配筋圖 → 版配筋 → ';
+  if (sr[0] === 'f') {
+    const on = +sr.slice(1);
+    return head + '一樓板；橘色＝這一塊用的）</span></div>'
+      + pgTable(['編號', '版厚', '層數', '短向（上層）', '長向（上層）', '下層短向', '下層長向', '位置'],
+        (S.f || []).map(x => [x[0], x[1], x[2] ? '雙層' : '單層', x[3], x[4], x[2] ? x[5] : '', x[2] ? x[6] : '', x[7] ? '放在地梁上' : '跟地梁同高']), on) + '</div>';
+  }
+  const on = sr[0] === 'g' ? +sr.slice(1) : -1;
+  return head + '一般版；橘色＝這一塊用的）</span></div>'
+    + pgTable(['樓層', '編號', '版厚', '上層短向', '上層長向', '下層短向', '下層長向', '備註'], (S.g || []).map(x => x.slice(0, 8)), on)
+    + (on < 0 ? '<div class="muted" style="margin-top:4px">版配筋表找不到 ' + esc(m.c || '') + '（' + esc(m.f) + '）</div>' : '') + '</div>';
+}
+/** 基礎（水池頂板也是同一份）：配筋資料欄位＋配筋圖（外掛的底圖、填的值疊上去，跟「配筋圖 → 基礎配筋」右邊那張一樣） */
+function ftgPage(code, path, what) {
+  const F = M.pg && ci(M.pg.ftg, code);
+  if (!F) return '';
+  let g = null, rows = '';
+  (F.f || []).forEach(([grp, lab, val]) => {
+    if (grp !== g) { g = grp; rows += '<tr class="g"><th colspan="2">' + esc(grp) + '</th></tr>'; }
+    rows += '<tr><td>' + esc(lab) + '</td><td>' + (val ? esc(val) : '<span class="muted">—</span>') + '</td></tr>';
+  });
+  const I = M.pg.img && M.pg.img[F.im];
+  return '<div class="pg"><div class="h">📋 ' + esc(code) + ' ' + esc(what) + ' <span class="muted" style="font-weight:400">（專案 → 配筋圖 → ' + esc(path) + '；' + esc(F.k) + '）</span></div>'
+    + (rows ? '<div class="pgt"><table>' + rows + '</table></div>' : '<div class="muted">' + esc(F.k) + '的配筋圖還沒有提供</div>')
+    + (I ? '<div class="muted" style="margin-top:8px">' + esc(F.t || '配筋圖') + '（點圖放大）</div><div class="dwg"' + opener(() => openView('📐 ' + code + ' ' + (F.t || '配筋圖'), w => ftgSvg(F, w), null, 1)) + '>' + ftgSvg(F) + '</div>' : '') + '</div>';
+}
+function ftgSvg(F, widthCss) {
+  const I = M.pg.img && M.pg.img[F.im]; if (!I) return '';
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + I.w + ' ' + I.h + '" style="background:#18191C' + (widthCss ? ';width:' + widthCss + ';max-width:none' : '') + '">'
+    + '<image href="' + I.u + '" xlink:href="' + I.u + '" x="0" y="0" width="' + I.w + '" height="' + I.h + '"/>';
+  (F.s || []).forEach(([x, y, fs, a, c, t, e]) => {
+    s += '<text x="' + x + '" y="' + y + '" font-size="' + fs + '" fill="' + (e ? '#80868C' : c) + '" text-anchor="' + ['start', 'middle', 'end'][a] + '" dominant-baseline="central" font-family="Times New Roman,serif">' + esc(t) + '</text>';
+  });
+  return s + '</svg>';
+}
+function lmr(a, size) { const t = (a || []).map(v => v ? v + (size ? '-' + size : '') : '—'); return '左 ' + t[0] + '・中 ' + t[1] + '・右 ' + t[2]; }
+function rebarRows(m) {
+  const R = rebarOf(m), rows = [];
+  // 牆、版（照牆出圖、版出圖）：這一道牆／這一塊版有哪幾組、一共幾支
+  if (!R && m && (m.k === '牆' || m.k === '版' || m.k === '樓梯')) {
+    const js = jobsOf(m).filter(j => j.k === m.k);
+    if (!js.length) return rows;
+    const names = [...new Set(js.map(j => j.n))];
+    const n = js.reduce((a, j) => a + (j.bars || []).reduce((b, o) => b + (o.o ? o.o.length : 1), 0), 0);
+    rows.push([m.k === '牆' ? '照牆出圖' : m.k === '版' ? '照版出圖' : '照樓梯配筋圖', names.slice(0, 8).join('、') + (names.length > 8 ? ' 等 ' + names.length + ' 組' : '')]);
+    rows.push(['鋼筋', n + ' 支（雙排的兩面各算一支）']);
+    return rows;
+  }
+  if (!R) return rows;
+  if (R.t === '柱') {
+    if (R.size) rows.push(['柱尺寸', R.size]);
+    if (R.main) rows.push(['主筋', R.main]);
+    const ties = [['端部', R.tieEnd], ['中央', R.tieMid], ['接頭', R.tieJoint]].filter(x => x[1]);
+    if (ties.length) rows.push(['箍筋', ties.map(x => x[0] + ' ' + x[1]).join('・')]);
+    if (R.cx || R.cy) rows.push(['繫筋', (R.cx ? '橫 ' + R.cx + ' 支' : '') + (R.cx && R.cy ? '・' : '') + (R.cy ? '直 ' + R.cy + ' 支' : '')]);
+  } else {
+    if (R.size) rows.push(['梁尺寸', R.size + (R.kind ? '（' + R.kind + '）' : '')]);
+    if ((R.top || []).some(Boolean)) rows.push(['上層筋', lmr(R.top, R.topSize)]);
+    if ((R.bot || []).some(Boolean)) rows.push(['下層筋', lmr(R.bot, R.botSize)]);
+    if ((R.stir || []).some(Boolean)) rows.push(['箍筋', R.stir[0] || R.stir[2] ? lmr(R.stir) : R.stir[1]]);
+    if (R.side) rows.push(['腰筋', R.side]);
+  }
+  return rows;
+}
+/** 鋼筋顏色說明；有工作單的寫「照工作單畫的」 */
+function legend() {
+  const sheet = st.rebar ? jobsOf(st.rebar).length > 0 : (M.rj || []).length > 0;
+  const laps = hasLapData();
+  const has = k => (M.rj || []).some(j => j.k === k), only = st.rebar && ['牆', '版', '樓梯'].includes(st.rebar.k) ? st.rebar.k : '';
+  const stairPart = '樓梯：<span style="color:#7A3FB0">■</span> 上層筋　<span style="color:#B0412E">■</span> 斜面下層筋　<span style="color:#E07B1F">■</span> 平台下層筋　<span style="color:#2F6FB2">■</span> 副筋';
+  const beamPart = '<span style="color:#B0412E">■</span> 主筋　<span style="color:#E07B1F">■</span> 加鐵　<span style="color:#8A5A2B">■</span> 腰筋　<span style="color:#2F6FB2">■</span> 箍筋、繫筋' +
+    (has('基礎') ? '　<span style="color:#7A3FB0">■</span> 基礎上層' : '');
+  const wallPart = '牆：<span style="color:#B0412E">■</span> 垂直筋、預留筋　<span style="color:#E07B1F">■</span> 水平筋　<span style="color:#8A5A2B">■</span> 工作筋';
+  const slabPart = '版：<span style="color:#B0412E">■</span> 下層　<span style="color:#7A3FB0">■</span> 上層';
+  return (only === '牆' ? wallPart : only === '版' ? slabPart : only === '樓梯' ? stairPart
+    : beamPart + (has('牆') ? '<br>' + wallPart : '') + (has('版') ? '<br>' + slabPart : '') + (has('樓梯') ? '<br>' + stairPart : '')) +
+    (laps ? '<br><span style="color:#22C55E">■</span> 下層搭接（字寫「下搭接57」）　<span style="color:#3B82F6">■</span> 上層搭接（「上搭接35」）' +
+      (only ? '' : '　<span style="color:#D6336C">■</span> 柱續接器') + '<br><span style="color:#22C55E">■</span> 牆、腰筋、樓梯不分上下的搭接也是綠色（字只寫「搭接35」）' : '') + '<br>' +
+    (sheet ? '照工作單畫的（梁＝第A台、柱＝升位圖、基礎版＝配筋圖' + (has('牆') ? '、牆＝牆出圖' : '') + (has('版') ? '、版＝版出圖' : '') + (has('樓梯') ? '、樓梯＝樓梯配筋圖' : '') + '），伸進柱子、彎鉤、搭接、續接都照工作單。' : '照配筋表畫的示意；彎鉤、搭接位置以施工圖為準。') +
+    (sheet && !laps ? '<br><span style="color:#C2410C">這份 3D 還沒有標搭接段：在 BricsCAD「混凝土」再按一次「上傳 3D 到工地App」就會有。</span>' : '') +
+    (relMode() ? '<br><b>分批發布</b>：' + (st.rels.size ? '選的那幾批照上面的顏色，<span style="color:#9AA6B0">■ 淡灰色＝以前發布的</span>；' : '發布過的都照上面的顏色；') + '還沒發布的料單群組不畫鋼筋（只有混凝土）。' : '');
+}
+function table(rows) { return '<table>' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table>'; }
+function renderSide() {
+  const T = document.getElementById('sideTitle'), B = document.getElementById('sideBody'), side = document.getElementById('side');
+  side.classList.toggle('min', st.sideMin);
+  document.getElementById('tog').textContent = st.sideMin ? '打開' : '收起';
+  OPENERS = [];
+  let h = '';
+  const mk = st.markSel ? marks.find(x => x.id === st.markSel) : null;
+  if (st.draft) {
+    T.textContent = st.editMark ? '✏️ 修改圈的地方' : '✏️ 圈起來';
+    h += '<div class="card">' + (st.draft.member ? '<div class="muted">圈的地方：' + esc(st.draft.member) + '</div>' : '')
+      + (st.editMark ? '<div>在畫面<b>最上面的框</b>改字，按「送出」；要換位置按「⭕ 重圈」；不改了按「取消圈」。</div>'
+        : '<div>在畫面<b>最上面的框</b>寫要改進什麼，按「送出」；不要了按「取消圈」。可以先轉動看清楚，圈會黏在模型上。</div>')
+      + '<div class="muted" style="margin-top:6px">送出後老闆、主任、公司、開發者都看得到、會收到通知（施工人員看不到）；改好了開發者或老闆按「已改好」。</div></div>';
+  } else if (mk) {
+    const dev = me && me.role === '管理者', mine = me && me.name === mk.by, away = markAway(mk);
+    const canDone = dev || (me && me.role === '老闆');   // 老闆也可以按「已改好」（使用者 2026-11-25「以修改的權限授權給老闆」；收件服務第 87 版起）
+    const awayFl = away && mk.cam && mk.cam.v && mk.cam.v.f && mk.cam.v.f !== '全部' ? mk.cam.v.f : '';
+    T.textContent = '📍 要改進的地方 ' + markNo(mk);
+    h += '<div class="card"><div class="t" style="font-size:16px">' + esc(mk.text) + '</div>'
+      + '<div class="muted" style="margin-top:4px">' + esc(mk.by) + '・' + when(mk.at) + (mk.member ? '・' + esc(mk.member) : '') + '</div>'
+      + '<div style="margin-top:6px">' + (mk.done ? '<span class="st d">已改好</span> <span class="muted">' + esc(mk.doneBy || '') + ' ' + when(mk.doneAt) + '</span>' : '<span class="st o">待處理</span>') + '</div>'
+      + (away ? '<div class="tip" style="margin-top:8px">📌 這個是在換成 SketchUp 模型以前圈的' + (awayFl ? '（圈的時候看 ' + esc(awayFl) + '）' : '') + '，SketchUp 模型上不會出現這個圈；照上面寫的字和位置處理就好。</div>' : '')
+      + '<div class="row">' + (away ? '' : '<button class="btn" id="markGo">轉到這裡</button>')
+      + (canDone ? '<button class="btn solid" id="markDone">' + (mk.done ? '改回待處理' : '✅ 已改好') + '</button>' : '')
+      + (dev || mine ? (away ? '' : '<button class="btn" id="markEdit">✏️ 修改</button>') + '<button class="btn ghost" id="markDel">刪除</button>' : '')
+      + '<button class="btn ghost" id="markClose">關閉</button><span class="muted" id="markErr2"></span></div></div>';
+    h += markSection();
+  } else if (st.view === 'sk' && st.skSel) {
+    const it = st.skSel;
+    T.textContent = SKNAME;
+    h += '<div class="card"><div class="t">' + esc(it.name || '（沒有名稱的面）') + '</div>'
+      + table([['標籤', it.tag || '未加標籤']])
+      + '<div class="row"><button class="btn ghost" id="skUnsel">取消</button></div></div>' + markSection();
+  } else if (st.view === 'sk') {
+    T.textContent = (SK_AERIAL ? '🛩 ' : '🏠 ') + SKNAME;
+    h += (hasStruct() && ST_ON ? '<div class="tip">🚚 <b>' + (SKF.length ? '灌漿區' : '灌漿區、切樓層') + '</b>：按上面「🏗 3D 結構」</div>' : '')
+      + markSection()
+      + (SK_AERIAL ? '<div class="muted" style="margin:4px 0 8px">' + (PLAN === 'now' ? '現況＝空拍建模（DJI）的工地現在的樣子，不是方案' : '空拍建模（DJI）') + '：可以轉、拉近、量尺寸、圈要改進的地方。</div>' :'<div class="muted" style="margin:4px 0 8px">' + (SKF.length ?'模型左上角「🏢 整棟 ▾」點開選一層只看那一層、再點一次收起（照樓層高度切；有標「1F」「2F」的群組、元件、標籤就照名字）' + (SKF.some(f => f.other) ? '；建物外面的（圍牆、院子、樹…）在「其他」' : '') + '；'
+        : skTags().length > 1 ? '上面的標籤可以一個一個關掉、打開（跟 SketchUp 的「標籤」一樣）；' : '') + '點模型看它是哪個群組、元件。</div>');
+  } else if (st.rebar) {
+    const m = st.rebar;
+    const job = jobsOf(m).find(j => j.k === m.k || (j.k === '梁' && m.k === '地梁'));
+    T.textContent = '🔩 ' + (m.k === '版' ? m.f + ' 版 ' + (m.c || m.n || '') : job && job.k !== '柱' ? job.n : m.f + ' ' + m.k + ' ' + (m.c || '')) + ' 的配筋';
+    const lapH = lapSummary(), cpN = CPLS.filter(c => c.j.k === '柱').length;
+    // 外掛「配筋圖」那一頁的配筋（梁＝梁配筋圖這一跨框橘色，點一下放大）；施工單（基礎配筋圖、牆／版出圖）放下面按鈕，點了全螢幕看
+    const pg = pageHtml(m), shs = sheetDws(m);
+    h += '<div class="card">' + (pg && m.k === '柱' ? '' : table(rebarRows(m))) + pg
+      + (shs.length ? '<div style="margin-top:8px;font-weight:700">📄 施工單 <span class="muted" style="font-weight:400">（這' + thisOne(m).slice(1) + '的鋼筋出自這幾張）</span></div><div class="shBtns">'
+        + shs.map(id => '<button class="btn ghost"' + opener(() => openDrawing(m, { dw: id }, '📄 ' + (M.rd[id].n || '施工單'))) + '>' + esc(M.rd[id].n || '施工單') + '</button>').join('') + '</div>' : '')
+      + (lapH ? '<div style="margin-top:8px;font-weight:700">搭接段（下層綠、上層藍）</div><ul class="lapList">' + lapH + '</ul>' : '')
+      + (cpN ? '<div style="margin-top:6px">柱主筋接頭：<b style="color:#D6336C">續接器 ' + cpN + ' 個</b><span class="muted">（桃紅色，照升位圖；續接器沒有搭接長度）</span></div>' : '')
+      + '<div class="muted" style="margin-top:8px">' + legend() + '</div>'
+      + '<div class="row"><button class="btn solid" id="exitRebar">‹ 回到整棟</button></div></div>';
+  } else if (st.sel) {
+    const m = st.sel, canRebar = hasBars(m) && ['柱', '梁', '地梁', '基礎', '牆', '版', '樓梯'].includes(m.k);
+    T.textContent = '構件';
+    // 點了就出現外掛「專案 → 配筋圖」那一頁裡這個構件的配筋（使用者 2026-11-12「我要像圖二抓裡面對應的配筋」「柱樑牆板基礎都是」）：
+    // 柱＝柱配筋表各樓層＋斷面、梁＝梁配筋圖（讀到的格子）、牆／版＝配筋表用的那一列、基礎＝配筋資料＋配筋圖
+    // 配筋先藏起來（REBAR_ON＝false）：只留樓層、灌漿區、混凝土
+    const pg = REBAR_ON ? pageHtml(m) : '', rows = !REBAR_ON || (pg && m.k === '柱') ? [] : rebarRows(m);
+    h += '<div class="card"><div class="t"><span class="k" style="background:' + (KIND_COLOR[m.k] || '#999') + '">' + esc(m.k) + '</span>' + esc(m.n || m.c || '') + '</div>'
+      + pg
+      + table([['樓層', m.f], ['灌漿區', m.gp]].concat(m.v ? [['混凝土', m.v.toFixed(2) + ' m³']] : []).concat(rows))
+      + '<div class="row">' + (canRebar ? '<button class="btn solid" id="showRebar">🔩 看配筋</button>' : REBAR_ON && (m.k === '柱' || m.k === '梁' || m.k === '地梁') && !m.dc ? '<span class="muted">這支在配筋表找不到</span>' : '')
+      + '<button class="btn ghost" id="unsel">取消</button></div></div>';
+    h += pourList();
+  } else if (st.bars) {
+    const vis = items.filter(it => it.mesh.visible && (['柱', '梁', '地梁', '基礎'].includes(it.m.k) && !it.m.dc || (['牆', '版', '樓梯'].includes(it.m.k) && hasBars(it.m))));
+    // 一支柱在 FL 上下分成兩段（基礎、上一層灌漿區）：照平面位置算一支
+    const one = list => new Set(list.map(it => it.m.k === '柱' ? '柱' + it.m.b[0] + ',' + it.m.b[1] : 'm' + it.m.i)).size;
+    const has = vis.filter(it => hasBars(it.m)), cols = one(has.filter(it => it.m.k === '柱')), beams = one(has.filter(it => it.m.k === '梁' || it.m.k === '地梁')),
+      fts = one(has.filter(it => it.m.k === '基礎')), none = one(vis.filter(it => !hasBars(it.m) && it.m.k !== '基礎')),
+      walls = one(has.filter(it => it.m.k === '牆')), slabs = one(has.filter(it => it.m.k === '版')),
+      stairN = new Set(has.filter(it => it.m.k === '樓梯').flatMap(it => jobsOf(it.m).filter(j => j.k === '樓梯').map(j => j.n))).size;
+    T.textContent = '🔩 ' + (st.floor === '全部' ? '整棟' : st.floor) + ' 的鋼筋';
+    h += '<div class="card"><table><tr><td>畫出來的</td><td>柱 ' + cols + ' 支、梁 ' + beams + ' 支' + (fts ? '、基礎 ' + fts + ' 塊' : '') + (walls ? '、牆 ' + walls + ' 道' : '') + (slabs ? '、版 ' + slabs + ' 塊' : '') + (stairN ? '、樓梯 ' + stairN + ' 座' : '') + '</td></tr>'
+      + (none ? '<tr><td>沒畫的</td><td>' + none + (relMode() ? ' 支還沒發布（只畫混凝土）' : ' 支在配筋表找不到') + '</td></tr>' : '')
+      + (LAPS.length ? '<tr><td>搭接段</td><td><b style="color:#15803D">' + LAPS.length + ' 處</b>（下層綠、上層藍；放大看得到搭接長度）</td></tr>' : '')
+      + (CPLS.length ? '<tr><td>續接器</td><td><b style="color:#D6336C">' + CPLS.length + ' 個</b>（柱主筋接頭）</td></tr>' : '') + '</table>'
+      + '<div class="muted" style="margin-top:8px">' + legend() + '<br>上面換樓層、點「柱」「梁」「基礎」「牆」「版」「樓梯」只看一種；點一支（一道、一塊）看它的配筋。</div>'
+      + '<div class="row"><button class="btn solid" id="barsOff">關掉鋼筋</button></div></div>';
+    h += relSection();
+  } else {
+    T.textContent = '📍 要改進的地方・🚚 灌漿區';
+    h += markSection() + relSection() + pourList(true);
+  }
+  B.innerHTML = h;
+  // 換了點的東西（構件、配筋、標記）就捲回最上面（使用者 2026-11-10「外屏沒有像內屏點一個部位跳出他的配筋」）
+  const viewKey = [st.draft ? 'd' : '', st.markSel || '', st.rebar ? 'r' + st.rebar.i : '', st.sel ? 's' + st.sel.i : '', st.bars ? 'b' + st.floor : ''].join('|');
+  if (viewKey !== renderSide.lastKey) { B.scrollTop = 0; renderSide.lastKey = viewKey; }
+  const on = (id, fn) => { const x = document.getElementById(id); if (x) x.onclick = fn; };
+  const err = t => { const x = document.getElementById('markErr2'); if (x) x.textContent = t; };
+  on('markGo', () => selectMark(st.markSel, true));
+  on('markClose', () => { st.markSel = null; renderSide(); layout(); needs = true; });
+  on('markDone', async () => {
+    const m = marks.find(x => x.id === st.markSel); if (!m) return; err('…');
+    try { const r = await markApi({ op: 'done', id: m.id, done: !m.done }); if (r.local) Object.assign(m, { done: !m.done, doneBy: me.name, doneAt: Date.now() }); else await reloadMarks(); renderSide(); needs = true; }
+    catch (e) { err(errText(e)); }
+  });
+  // 修改（使用者 2026-11-10「圈起來的可以編輯刪除」）：打開上面寫字的框、放原本的字；要換位置按「⭕ 重圈」
+  on('markEdit', () => {
+    const mk = marks.find(x => x.id === st.markSel); if (!mk) return;
+    st.editMark = mk.id; st.keepText = mk.text || '';
+    if (mk.cam && mk.cam.v) applyView(mk.cam.v);
+    st.draft = { pos: mk.pos, cam: mk.cam, member: mk.member || '' }; st.markSel = null;
+    if (mk.cam && mk.cam.t) { cam.target = CAD2T(mk.cam.t); cam.dist = mk.cam.d || cam.dist; cam.theta = mk.cam.th; cam.phi = mk.cam.ph; placeCamera(); }
+    st.sideWas = st.sideMin; if (!WIDE()) st.sideMin = true;
+    showDraft(true); renderSide(); layout(); needs = true;
+  });
+  on('markDel', async () => {
+    if (!confirm('刪除這個標記？')) return;
+    try { const r = await markApi({ op: 'del', id: st.markSel }); if (r.local) marks = marks.filter(x => x.id !== st.markSel); else await reloadMarks(); st.markSel = null; renderSide(); layout(); needs = true; }
+    catch (e) { err(errText(e)); }
+  });
+  B.querySelectorAll('.mk').forEach(x => x.onclick = () => selectMark(x.dataset.mk, true));
+  on('exitRebar', () => { st.rebar = null; apply(); fitTo(visibleObjs(), false); });
+  // 點了放大（配筋圖、斷面、基礎配筋圖、施工單）
+  B.querySelectorAll('[data-open]').forEach(el => { const fn = OPENERS[+el.dataset.open]; if (!fn) return; if (el.tagName !== 'BUTTON') el.style.cursor = 'zoom-in'; el.onclick = fn; });
+  on('showRebar', () => { st.rebar = st.sel; st.focus = focusOf(st.rebar); st.sel = null; apply(); cam.theta = -0.75; cam.phi = 1.2; fitTo([...rebarGroup.children], true); });
+  on('unsel', () => { st.sel = null; apply(); });
+  on('skUnsel', () => { st.skSel = null; apply(); });
+  on('skHideOne', () => { if (st.skSel) hideItems(skGroupOf(st.skSel)); });
+  on('skHideSame', () => { if (st.skSel) hideItems(skSameOf(st.skSel)); });
+  on('barsOff', () => { st.bars = false; apply(); });
+  // 灌漿區可以點好幾區一起亮（使用者 2026-11-11「我可以點選多個群組讓他們亮起來，剛剛看是只能點一個」）：再點一次取消那一區
+  B.querySelectorAll('.pour:not(.relc)').forEach(p => p.onclick = () => {
+    const ids = new Set(st.pour ? st.pour.ids : []);
+    ids.has(p.dataset.id) ? ids.delete(p.dataset.id) : ids.add(p.dataset.id);
+    setPours(ids); st.sel = null; st.rebar = null; st.bars = false;
+    if (st.pour) st.floor = '全部';
+    apply();
+    const hot = items.filter(it => inPour(it.m)).map(it => it.mesh);
+    fitTo(st.pour && hot.length ? hot : visibleObjs(), true);
+  });
+  on('pourClear', () => { st.pour = null; apply(); fitTo(visibleObjs(), true); });
+  // 鋼筋發布（第 14 版起，外掛「發布」的料單群組）：點一批亮那一批，可以點好幾批；再點一次取消
+  B.querySelectorAll('.relc').forEach(p => p.onclick = () => {
+    const n = +p.dataset.n, s = new Set(st.rels);
+    s.has(n) ? s.delete(n) : s.add(n);
+    showReleases(s);
+  });
+  on('relAll', () => showReleases(new Set()));
+}
+/**
+ * 灌漿區（使用者 2026-11-10「也沒有根據混凝土灌漿位置」）：照 BricsCAD 算的分組（基礎、1F、2F…RF女兒牆）一區一列，
+ * 不用先上傳灌漿數量；有上傳的標灌漿日。一次灌好幾區（2F+3F）的另外列。
+ */
+let ZONES = null;
+function zoneList() {
+  if (ZONES) return ZONES;
+  const order = (M.groups || []).slice();
+  (M.m || []).forEach(m => { if (m.gp && !order.includes(m.gp)) order.push(m.gp); });
+  return ZONES = order.map(g => {
+    const its = items.filter(it => it.m.gp === g);
+    return { id: 'g:' + g, g, groups: [g], n: its.length, v: its.reduce((a, it) => a + (it.m.v || 0), 0), up: pours.filter(p => pourGroups(p).includes(g)) };
+  }).filter(z => z.n > 0);
+}
+function pourList(tip) {
+  let h = tip && REBAR_ON ? '<div class="tip">🔩 <b>看鋼筋</b>：按上面「🔩 鋼筋」看整層；或點一支柱或梁，再按「看配筋」</div>' : '';
+  // 加標題（使用者 2026-11-12「你有做好幾區的功能嗎？還是我誤會你了」：接在構件卡片下面沒有標題，看起來像在講那支梁）
+  h += '<div style="font-weight:700;margin:12px 0 2px">🚚 灌漿區</div>'
+    + '<div class="muted" style="margin:2px 0 8px">點下面一區，3D 會把那一區亮起來（橘色）；<b>可以點好幾區一起亮</b>，再點一次取消。分區跟 BricsCAD 灌漿數量一樣</div>';
+  if (st.pour && st.pour.ids.size > 1) h += '<div class="row" style="margin:-2px 0 8px"><span class="muted">選了 ' + st.pour.ids.size + ' 區</span><button class="btn ghost" id="pourClear">全部取消</button></div>';
+  h += zoneList().map(z => {
+    const days = z.up.map(p => roc(p.date)).filter(Boolean);
+    return '<div class="pour' + (st.pour && st.pour.ids.has(z.id) ? ' on' : '') + '" data-id="' + esc(z.id) + '"><b>' + esc(z.g) + '</b><div class="m">'
+      + z.n + ' 件' + (z.v ? '・' + z.v.toFixed(1) + ' m³' : '') + '・' + (days.length ? '<span class="day">灌漿日 ' + esc(days.join('、')) + '</span>' : '還沒上傳灌漿數量') + '</div></div>';
+  }).join('');
+  const multi = pours.filter(p => pourGroups(p).length > 1);
+  if (multi.length) h += '<div class="muted" style="margin:10px 0 8px">一起灌的</div>' + multi.map(p =>
+    '<div class="pour' + (st.pour && st.pour.ids.has(p.id) ? ' on' : '') + '" data-id="' + esc(p.id) + '"><b>' + esc(p.part) + '</b><div class="m">'
+    + [roc(p.date) ? '<span class="day">灌漿日 ' + esc(roc(p.date)) + '</span>' : '', p.m3 ? p.m3 + ' m³' : '', p.trucks ? '約 ' + p.trucks + ' 車' : ''].filter(Boolean).join('・') + '</div></div>').join('');
+  return h;
+}
+document.getElementById('tog').onclick = () => { st.sideMin = !st.sideMin; renderSide(); layout(); };
+document.getElementById('reset').onclick = () => doReset();
+/** 看整棟：全部拿回來（以前右上角的「整棟」，2026-11-16 起在「🏢 整棟 ▾」裡面選「整棟」） */
+function doReset() {
+  if (!M) return;
+  if (st.view === 'sk') {
+    st.skHide.clear(); st.skSel = null; st.skFloor = null; st.skOff.clear(); hideStack.length = 0;   // 「整棟」也把藏起來的拿回來
+    st.hideBar = false; st.hideMode = ''; hideUi();   // 隱藏那條也關掉
+    apply(); fitTo(visibleObjs(), false); return;
+  }
+  st.floor = '全部'; st.sel = null; st.pour = null; st.rebar = null; st.bars = false; KIND_ORDER.forEach(k => st.kinds.add(k)); apply(); fitTo(visibleObjs(), false);
+};
+
+function layout() {
+  if (!renderer) return;
+  const top = document.getElementById('top').offsetHeight, side = document.getElementById('side'), view = document.getElementById('view');
+  document.documentElement.style.setProperty('--topH', top + 'px');
+  // 下面那塊的高度用程式量的畫面高度，不用 CSS 的 46vh（使用者 2026-11-12 直版機 App 點梁、點紅圈，下面那塊整個不見；
+  // 摺疊機打開是右邊一欄才看得到）：App 裡的網頁 vh 可能算成 0，面板就變 0 高、內容掉到螢幕外面
+  const scrH = Math.max(innerHeight || 0, document.documentElement.clientHeight || 0, (window.visualViewport && visualViewport.height) || 0);
+  // 截圖用 &sideh=0.7：下面那塊高一點，卡片整張拍得到
+  side.style.maxHeight = WIDE() ? '' : Math.max(200, Math.round(scrH * (+P.get('sideh') || 0.46))) + 'px';
+  const sw = WIDE() ? side.offsetWidth : 0;
+  view.style.top = top + 'px'; view.style.right = sw + 'px';
+  view.style.bottom = WIDE() ? '0' : side.offsetHeight + 'px';
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h);
+  if (cam.target) placeCamera();
+  const hint = document.getElementById('hint');
+  hint.style.bottom = (WIDE() ? 18 : side.offsetHeight + 12) + 'px'; hint.style.left = (w / 2) + 'px';
+  // 圈起來：標記、畫圈的那一層跟 3D 畫面一樣大；按鈕在畫面右上角
+  const vr = view.getBoundingClientRect();
+  ['pins', 'draw', 'laps', 'meas'].forEach(id => { const e = document.getElementById(id); e.style.left = vr.left + 'px'; e.style.top = vr.top + 'px'; e.style.width = vr.width + 'px'; e.style.height = vr.height + 'px'; });
+  const dr = document.getElementById('draw'); dr.setAttribute('width', vr.width); dr.setAttribute('height', vr.height);
+  // 最右邊「🛠 收起／功能」（2026-11-16），收起來的時候隱藏、量尺寸、圈起來都不顯示（body.tools-off）
+  renderToolsBtn();
+  const tb = document.getElementById('toolsBtn'); tb.style.top = (vr.top + 10) + 'px'; tb.style.right = (innerWidth - vr.right + 12) + 'px';
+  const base = innerWidth - vr.right + 12 + (tb.offsetWidth ? tb.offsetWidth + 8 : 0);
+  const mb = document.getElementById('markBtn'); mb.style.top = (vr.top + 10) + 'px'; mb.style.right = base + 'px';
+  // 圈的時候那條放在畫面上方中間、按鈕下面（窄的手機放在按鈕下面一點，不會擋到按鈕）
+  // 量尺寸：按鈕在「圈起來」左邊；那條跟圈的那條同一個位置（一次只會有一個）
+  // 施工人員沒有「圈起來」：量尺寸就靠右邊（mb.offsetWidth＝0）
+  const me = document.getElementById('measBtn'); me.style.top = mb.style.top; me.style.right = (base + (mb.offsetWidth ? mb.offsetWidth + 8 : 0)) + 'px';
+  // 隱藏：在量尺寸左邊
+  const hb = document.getElementById('hideBtn'); hb.style.top = mb.style.top; hb.style.right = (parseFloat(me.style.right) + (me.offsetWidth ? me.offsetWidth + 8 : 0)) + 'px';
+  // 右上角的按鈕佔掉的寬度要讓開（使用者 2026-11-14 截圖：量的那條蓋住「結束量」）；左邊放不下 330 px 就放到按鈕下面
+  const btnW = 12 + (tb.offsetWidth ? tb.offsetWidth + 8 : 0) + (mb.offsetWidth ? mb.offsetWidth + 8 : 0) + (me.offsetWidth ? me.offsetWidth + 8 : 0) + (hb.offsetWidth ? hb.offsetWidth + 8 : 0);
+  // 左上角「🏢 整棟 ▾」：跟右邊的按鈕擠在一起就放到下一排
+  const fb = document.getElementById('floorBtn'), fw = fb.offsetWidth ? fb.offsetWidth + 18 : 0, wrap = fw && fw + btnW > vr.width;
+  fb.style.left = (vr.left + 10) + 'px'; fb.style.top = (vr.top + (wrap ? 50 : 10)) + 'px';
+  const fp = document.getElementById('floorPanel'), fpTop = parseFloat(fb.style.top) + (fb.offsetHeight || 34) + 6;
+  fp.style.left = fb.style.left; fp.style.top = fpTop + 'px'; fp.style.maxHeight = Math.max(120, vr.bottom - fpTop - 10) + 'px';
+  const leftUsed = wrap ? 0 : fw, room = vr.width - btnW - 8 - leftUsed;
+  const mt = document.getElementById('markBar'), narrow = room < 330;
+  mt.style.top = (vr.top + (narrow ? (wrap ? 90 : 50) : 10)) + 'px';
+  mt.style.left = (vr.left + (narrow ? vr.width / 2 : leftUsed + 8 + room / 2)) + 'px';
+  mt.style.width = Math.min(narrow ? vr.width - 16 : room, 520) + 'px';
+  const mz = document.getElementById('measBar'); mz.style.top = mt.style.top; mz.style.left = mt.style.left; mz.style.width = mt.style.width;
+  const hz = document.getElementById('hideBar'); hz.style.top = mt.style.top; hz.style.left = mt.style.left; hz.style.width = mt.style.width;
+  needs = true;
+}
+function frame() { if (needs) { needs = false; renderer.render(scene, camera); updatePins(); updateLapLabels(); measDraw(); } requestAnimationFrame(frame); }
+
+// ---------- 截圖、範例 ----------
+function shots() {
+  const s = P.get('shot'); if (!s) return;
+  hideHint(); document.getElementById('hint').style.display = 'none';
+  // 截圖用（SketchUp 模型）：&skhide=RF,2F 關掉標籤、&sksel=坡道 點一個、&skmark=1 兩個圈（一個在 SketchUp、一個在 3D 結構）、&view=st 換到 3D 結構
+  if (SK && P.get('skmark')) {
+    marks.push({ id: 'k1', at: Date.now() - 1800e3, by: '測試主任', text: '坡道扶手高度再確認', pos: [1800, 260, 60, 220], cam: { v: { sk: 1, hide: [] } }, member: 'SketchUp 無障礙坡道', done: false });
+    marks.push({ id: 'k2', at: Date.now() - 86400e3, by: '測試老闆', text: '2F 這支梁再確認', pos: [650, 300, 700, 90], member: '2F 梁 G1', done: false });
+    if (P.get('skmark') === 'sel') st.markSel = 'k1';
+    if (P.get('skmark') === 'st') selectMark('k2', true);   // 圈在 3D 結構上的（3D 結構藏起來時只看字）
+  }
+  if (SK && st.view === 'sk' && P.get('skhide')) { st.skHide = new Set(P.get('skhide').split(',')); fitTo(skItems.filter(it => !st.skHide.has(it.tag || '未加標籤')).map(it => it.mesh), true); }
+  if (SK && st.view === 'sk' && P.get('sksel')) st.skSel = skItems.find(it => it.name.includes(P.get('sksel'))) || null;
+  if (SK && st.view === 'sk' && P.get('skfl')) { st.skFloor = P.get('skfl'); apply(); fitTo(skSliceBox(), true); }
+  if (P.get('view') === 'st') { setView('st'); apply(); fitTo(visibleObjs(), false); }
+  apply();
+  if (P.get('marks') === 'demo') {   // 截圖用：兩個標記（一個待處理、一個已改好）
+    const pick2 = k => (M.m || []).filter(m => m.k === k && m.b)[3] || (M.m || []).find(m => m.k === k && m.b);
+    const at = m => [(m.b[0] + m.b[3]) / 2, (m.b[1] + m.b[4]) / 2, (m.b[2] + m.b[5]) / 2, 90];
+    const b = pick2('梁'), c = pick2('柱');
+    if (b) marks.push({ id: 'd1', at: Date.now() - 3600e3, by: '測試老闆', text: '2F 這支梁的上層筋看起來不夠長，請確認', pos: at(b), member: b.f + ' 梁 ' + (b.c || ''), done: false });
+    if (c) marks.push({ id: 'd2', at: Date.now() - 86400e3, by: '測試主任', text: 'C3 箍筋間距再確認', pos: at(c), member: c.f + ' 柱 ' + (c.c || ''), done: true, doneBy: '開發者', doneAt: Date.now() - 7200e3 });
+    if (P.get('asrole')) me = { name: '測試', role: P.get('asrole') };   // 截圖用：用哪個身分看（老闆、主任…）
+    if (P.get('sel') === '1') st.markSel = 'd1';
+    if (P.get('draft') === '1' && b) { st.draft = { pos: at(b), member: b.f + ' 梁 ' + (b.c || '') }; showDraft(true); }
+    if (P.get('marking') || P.get('draft') === '1') { if (!WIDE()) st.sideMin = true; if (P.get('marking')) setMarking(P.get('marking')); renderSide(); }
+    apply();
+  }
+  const find = (k, f) => (M.m || []).find(m => m.k === k && (!f || m.f === f) && (!REBAR_ON || hasBars(m)));
+  if (s === 'pour') {   // zone=基礎,2F：一次亮好幾區
+    const want = (P.get('zone') || '').split(',').filter(Boolean);
+    const zs = want.length ? zoneList().filter(x => want.includes(x.g)) : [zoneList()[Math.min(2, zoneList().length - 1)]].filter(Boolean);
+    if (zs.length) { setPours(new Set(zs.map(z => z.id))); apply(); fitTo(items.filter(it => inPour(it.m)).map(it => it.mesh), true); }
+  }
+  if (s === 'floor') { st.floor = floorsList()[1] || floorsList()[0]; apply(); fitTo(visibleObjs(), true); }
+  if (s === 'bars') {
+    st.bars = true; st.floor = P.get('f') || '全部'; if (P.get('only')) KIND_ORDER.forEach(k => { if (k !== P.get('only')) st.kinds.delete(k); });
+    const t0 = performance.now(); apply(); window.__barsMs = Math.round(performance.now() - t0);
+    window.__barsN = rebarGroup.children.reduce((a, c) => a + (c.count || 0), 0);
+    fitTo(visibleObjs(), true);
+  }
+  if (s === 'sel' || s === 'rebar' || s === 'beam' || s === 'foot' || s === 'wall' || s === 'slab' || s === 'stair') {
+    const byCode = k => P.get('c') && (M.m || []).find(m => m.k === k && m.c === P.get('c') && (!P.get('f') || m.f === P.get('f')) && hasBars(m));
+    const withLap = k => P.get('haslap') && (M.m || []).find(m => m.k === k && (!P.get('f') || m.f === P.get('f')) && jobsOf(m).some(j => j.k === k && j.lp && j.lp.length));
+    const byI = P.get('mi') && (M.m || []).find(m => m.i === +P.get('mi'));
+    const m = byI ? byI : s === 'stair' ? find('樓梯', P.get('f')) : s === 'wall' ? (withLap('牆') || find('牆', P.get('f'))) : s === 'slab' ? (withLap('版') || find('版', P.get('f'))) : s === 'foot' ? (withLap('基礎') || byCode('基礎') || find('基礎')) : s === 'beam' ? (byCode('梁') || byCode('地梁') || find('梁', P.get('f')) || find('地梁')) : (byCode('柱') || find('柱', P.get('f')));
+    if (!m) return;
+    st.sel = m; apply();
+    if (s !== 'sel') { st.rebar = m; st.focus = focusOf(m); st.sel = null; apply(); cam.theta = -0.75; cam.phi = 1.2; fitTo([...rebarGroup.children], true); }
+    // 截圖用：&lap=第幾個搭接段（0 起）＝鏡頭靠近那一段
+    const li = P.get('lap'), ci = P.get('cpl');
+    const at = (P.get('at') || '').split(',').map(Number);
+    const L = at.length === 3 && at.every(isFinite) ? { p: at.concat(at) } : li != null && LAPS[+li] ? LAPS[+li].l : ci != null && CPLS[+ci] ? { p: CPLS[+ci].p.concat(CPLS[+ci].p) } : null;
+    if (L) { cam.target = CAD2T([(L.p[0] + L.p[3]) / 2, (L.p[1] + L.p[4]) / 2, (L.p[2] + L.p[5]) / 2]); cam.dist = +(P.get('dist') || 260); cam.theta = +(P.get('th') || -0.5); cam.phi = +(P.get('ph') || 1.15); st.sideMin = !WIDE(); renderSide(); layout(); placeCamera(); }
+  }
+}
+function demoModel() {
+  const m = [], floors = [{ n: '1F', z: 0, h: 380 }, { n: '2F', z: 380, h: 360 }, { n: '3F', z: 740, h: 360 }, { n: 'RF', z: 1100, h: 0 }];
+  const xs = [0, 650, 1300, 1950], ys = [0, 600, 1200]; let n = 0;
+  const add = (k, f, gp, c, nm, b, r, v) => m.push({ i: ++n, k, f, gp, c, n: nm, b, r, v });
+  xs.forEach(x => ys.forEach(y => add('基礎', '1F', '基礎', 'F1', 'F1(t=100)', [x - 110, y - 110, -250, x + 110, y + 110, -150])));
+  ys.forEach(y => add('地梁', '1F', '基礎', 'FG1', 'FG1(60x150)', [xs[0] + 30, y - 30, -165, xs[3] - 30, y + 30, -15], '梁|1F|FG1'));
+  add('版', '1F', '1F', 'S0', 'S0(t=15)', [xs[0] - 30, ys[0] - 30, -15, xs[3] + 30, ys[2] + 30, 0]);
+  for (let fi = 0; fi < 3; fi++) {
+    const f = floors[fi], z0 = f.z, z1 = floors[fi + 1].z, up = floors[fi + 1].n;
+    xs.forEach(x => ys.forEach(y => add('柱', f.n, up, 'C1', 'C1(70x70)', [x - 35, y - 35, z0, x + 35, y + 35, z1], '柱|1F|C1', 0.7 * 0.7 * (z1 - z0) / 100)));
+    ys.forEach(y => add('梁', up, up, 'G1', 'G1(50x70)', [xs[0] + 35, y - 25, z1 - 70, xs[3] - 35, y + 25, z1], '梁|2F|G1'));
+    add('版', up, up, 'S1', 'S1(t=15)', [xs[0] - 35, ys[0] - 35, z1 - 15, xs[3] + 35, ys[2] + 35, z1]);
+  }
+  pours = [{ id: 'p1', date: '2026-11-12', part: '2F', m3: '96.0', trucks: '11' }, { id: 'p2', date: '2026-10-28', part: '基礎', m3: '120.0', trucks: '14' }];
+  return { v: 1, site: '範例工地', made: '2026-11-10 10:30', floors, m,
+    rb: { '柱|1F|C1': { t: '柱', size: '70x70', main: '16-#8', tieEnd: '#4@10', tieMid: '#4@15', cx: '3', cy: '3' },
+      '梁|2F|G1': { t: '梁', size: '50x70', kind: '大梁', topSize: '#8', botSize: '#8', top: ['6', '3', '6'], bot: ['3', '5', '3'], topLen: ['', ''], botLen: ['', ''], stir: ['16-#4@10', '#4@15', '16-#4@10'], side: '2-#4' },
+      '梁|1F|FG1': { t: '梁', size: '60x150', kind: '地梁', topSize: '#8', botSize: '#8', top: ['5', '5', '5'], bot: ['5', '5', '5'], topLen: ['', ''], botLen: ['', ''], stir: ['', '#4@15', ''], side: '4-#4' } } };
+}
+
+// ---------- 3D 方案（收件服務第 47 版，使用者 2026-11-16／17）：開發者、老闆的「🗂 方案」 ----------
+// 上傳時選「取代某個方案」或「＋ 新方案」（取代＝舊的丟雲端垃圾桶、不留舊版：「舊的就取代掉不要留下來」）；
+// .glb 傳完馬上換；.skp 第 48 版起雲端轉（GitHub，大約 3 分鐘），叫不到就等電腦（有 SketchUp 轉檔工具的那台）轉，大約 5 分鐘。可以改名、確定、取消確定（先問一次，怕誤按）、刪除方案。
+// 確定一個以後：其他方案反灰鎖起來，大家都只能看確定的那個，施工人員這時才看得到（「只能看確定的，怕現場會弄錯」）。
+// 一段 2 MB 傳給收件服務（App 裡也一樣經過 App 代傳），收件服務直接接到雲端硬碟。
+const VP = document.getElementById('verPanel'), VB = document.getElementById('verBody'), VF = document.getElementById('verFile');
+let CANUP = false, VPEND = [], vBusy = false, VTARGET = '', VLAST = null;
+const PLAN_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+function verInit(can, pend) {
+  CANUP = can; VPEND = pend;
+  const b = document.getElementById('verBtn');
+  b.style.display = can ? '' : 'none';
+  b.textContent = '🗂 方案' + (pend.some(p => !p.err) ? ' ⏳' : '');
+}
+function vTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return (d.getFullYear() - 1911) + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function vMB(n) { return n < 104858 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+function vMsg(t, pct) {
+  const m = document.getElementById('vpMsg'), b = document.getElementById('vpBar');
+  if (m) m.innerHTML = t || '';
+  if (b) { b.style.display = pct == null ? 'none' : 'block'; b.firstChild.style.width = (pct || 0) + '%'; }
+}
+// 面板高度用程式量（跟下面那塊一樣）：App 裡的網頁 100vh 會算錯，面板只剩一條白邊、看不到上傳和刪除（使用者 2026-11-14 手機截圖）
+function vpFit() {
+  const scrH = Math.max(innerHeight || 0, document.documentElement.clientHeight || 0, (window.visualViewport && visualViewport.height) || 0);
+  VP.querySelector('.vp').style.maxHeight = Math.max(240, scrH - 60) + 'px';
+}
+addEventListener('resize', () => { if (VP.style.display === 'flex') vpFit(); });
+async function verShow() {
+  VP.style.display = 'flex'; vpFit();
+  VB.innerHTML = '<div class="muted">讀取中…</div>';
+  try { verRender(await api('model3d', { site: SITE, op: 'plans' })); }
+  catch (e) { VB.innerHTML = '<div class="muted">讀不到：' + esc(errText(e)) + '</div>'; }
+}
+function verRender(r) {
+  VLAST = r; VPEND = r.pending || VPEND || [];
+  const plans = r.plans || [], conf = r.confirmed || '', dis = vBusy ? ' disabled' : '';
+  PLANS = plans; CONFIRMED = conf; if ('now' in r) NOW = r.now || null; renderPlans();
+  const open = plans.filter(p => !p.locked);
+  if (!VTARGET || (VTARGET !== 'new' && VTARGET !== 'now' && !open.some(p => p.id === VTARGET))) VTARGET = PLAN === 'now' ? 'now' : open.some(p => p.id === PLAN) ? PLAN : (open[0] ? open[0].id : 'new');
+  const nextName = '方案' + (PLAN_NUMS[plans.length + 1] || (plans.length + 1));
+  let h = '<div class="card" style="margin-top:0"><div class="t">⬆ 上傳 3D <span class="muted">（SketchUp 檔 .skp 或 .glb）</span></div>' +
+    '<div class="chips" style="padding:6px 0 2px;flex-wrap:wrap">' + open.map(p => '<span class="chip' + (VTARGET === p.id ? ' on' : '') + '" data-tgt="' + esc(p.id) + '">取代「' + esc(p.name) + '」</span>').join('') +
+    '<span class="chip' + (VTARGET === 'new' ? ' on' : '') + '" data-tgt="new">＋ 新方案</span>' +
+    // 第 72 版：現況（空拍建模轉好的 .glb；不算方案）
+    '<span class="chip' + (VTARGET === 'now' ? ' on' : '') + '" data-tgt="now">🛩 ' + (NOW ? '換「現況」' : '＋ 現況（空拍）') + '</span></div>' +
+    '<div class="row" style="margin-top:4px"><button class="btn solid" id="vpUp"' + dis + '>選檔案上傳</button><span class="muted">' +
+    (VTARGET === 'now' ? '空拍建模轉好的 .glb；不算方案、不會被鎖' + (NOW ? '，舊的現況丟雲端垃圾桶' : '') : VTARGET === 'new' ? '會變成「' + esc(nextName) + '」' : '取代以後舊的那個不留（丟雲端垃圾桶）') + '</span></div>' +
+    (conf ? '<div class="muted" style="margin-top:4px">已經確定方案了：鎖住的方案不能換；新方案上傳後也是鎖住的，要「取消確定」才看得到。</div>' : '') +
+    '<div class="muted" id="vpMsg" style="margin-top:6px"></div><div class="bar2" id="vpBar"><i></i></div></div>';
+  VPEND.forEach(p => {
+    h += '<div class="tip" style="margin-top:8px">' + (p.err ? '⚠️ ' : '⏳ ') + esc(p.name || 'SketchUp 檔') + '：' +
+      (p.err ? '轉檔失敗（' + esc(p.err) + '）' : p.cloud ? '雲端轉檔中（大約 3 分鐘，轉好會自動換上）' : '等電腦轉好（有轉檔工具的那台電腦開著，大約 5 分鐘）') +
+      '<div class="muted">' + esc(p.by || '') + '・' + vTime(p.at) + '</div>' +
+      '<div style="margin-top:6px"><button class="btn ghost red" data-del="' + esc(p.id) + '"' + dis + '>' + (p.err ? '移除' : '取消（傳錯了）') + '</button>' +
+      // 第 48 版：雲端沒叫到、或轉失敗 → 再叫一次雲端
+      (p.err || !p.cloud ? ' <button class="btn ghost" data-kick="' + esc(p.id) + '"' + dis + '>☁ 雲端再轉一次</button>' : '') + '</div></div>';
+  });
+  // 第 72 版：現況（空拍）一列
+  if (NOW) h += '<div class="card"><div class="vrow" style="border-top:0;padding:2px 0"><div class="g"><b>🛩 現況（空拍）</b><div class="muted">' + esc(NOW.by || '電腦上傳') + '・' + vTime(NOW.at) + '・' + vMB(NOW.size) +
+    '</div></div><div class="vb"><button class="btn ghost red" id="vpNowDel"' + dis + '>拿掉</button></div></div></div>';
+  h += '<div class="card"><div class="t">方案 <span class="muted">（確定一個以後，其他方案鎖起來，施工人員才看得到確定的那個）</span></div>';
+  if (!plans.length) h += '<div class="muted" style="padding:6px 0">還沒有方案：上面選「＋ 新方案」上傳</div>';
+  plans.forEach(p => {
+    const sk = p.sk;
+    h += '<div class="vrow"><div class="g"><b>' + (p.locked ? '🔒 ' : '') + esc(p.name) + (p.confirmed ? ' <span style="color:#15803D">✓ 確定</span>' : '') + '</b>' +
+      '<div class="muted">' + (sk ? esc(sk.by || '電腦上傳') + '・' + vTime(sk.at) + '・' + vMB(sk.size) : '還沒有模型（等轉檔）') + '</div></div><div class="vb">' +
+      '<button class="btn ghost" data-ren="' + esc(p.id) + '"' + dis + '>改名</button>' +
+      (p.confirmed ? '<button class="btn ghost red" data-unconf="' + esc(p.id) + '"' + dis + '>取消確定</button>'
+        : !conf && sk ? '<button class="btn solid" data-conf="' + esc(p.id) + '"' + dis + '>確定用這個</button>' : '') +
+      (!conf ? '<button class="btn ghost red" data-pdel="' + esc(p.id) + '"' + dis + '>刪除</button>' : '') + '</div></div>';
+  });
+  h += '</div>';
+  VB.innerHTML = h;
+  const P2 = id => plans.find(p => p.id === id);
+  VB.querySelectorAll('[data-tgt]').forEach(b => b.onclick = () => { if (vBusy) return; VTARGET = b.dataset.tgt; verRender(r); });
+  document.getElementById('vpUp').onclick = () => { if (vBusy) return; VF.value = ''; VF.click(); };
+  VB.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => planRename(P2(b.dataset.ren)));
+  VB.querySelectorAll('[data-conf]').forEach(b => b.onclick = () => planConfirm(P2(b.dataset.conf)));
+  VB.querySelectorAll('[data-unconf]').forEach(b => b.onclick = () => planUnconfirm(P2(b.dataset.unconf)));
+  VB.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => planDelete(P2(b.dataset.pdel)));
+  VB.querySelectorAll('[data-del]').forEach(b => b.onclick = () => verDelete(b.dataset.del));
+  VB.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => verKick(b.dataset.kick));
+  const nd = document.getElementById('vpNowDel');
+  if (nd) nd.onclick = async () => {
+    if (vBusy || !confirm('拿掉「現況」（空拍）？\n\n模型丟進雲端硬碟的垃圾桶（30 天內救得回來）。')) return;
+    vBusy = true; vMsg('處理中…');
+    try {
+      await api('model3d', { site: SITE, op: 'nowdel' }); vBusy = false; NOW = null;
+      if (PLAN === 'now') { vMsg('✅ 拿掉了，重新打開 3D…'); setTimeout(() => planGo(''), 700); return; }
+      const v = await api('model3d', { site: SITE, op: 'plans' }); verRender(v); vMsg('✅ 拿掉了');
+    } catch (e) { vBusy = false; vMsg('沒有成功：' + esc(errText(e))); }
+  };
+}
+/** 第 48 版：再叫一次雲端轉（雲端沒叫到、或轉失敗） */
+async function verKick(id) {
+  if (vBusy) return;
+  vBusy = true; vMsg('叫雲端轉…');
+  try {
+    const k = await api('model3d', { site: SITE, op: 'cloudkick', id: id }); vBusy = false;
+    const r = await api('model3d', { site: SITE, op: 'plans' }); VPEND = r.pending || []; verRender(r); verInit(CANUP, VPEND);
+    vMsg(k.cloud && k.cloud.ok ? '✅ 叫雲端轉了，大約 3 分鐘轉好會自動換上' : '雲端叫不到（還沒設定或 GitHub 鑰匙過期），等電腦轉');
+  } catch (e) { vBusy = false; vMsg('沒有成功：' + esc(errText(e))); }
+}
+async function planAct(op, p, extra) {
+  vBusy = true; vMsg('處理中…');
+  try {
+    const res = await api('model3d', Object.assign({ site: SITE, op: op, plan: p.id }, extra || {}));
+    vBusy = false; verRender(Object.assign({ pending: VPEND }, res)); return true;
+  } catch (e) { vBusy = false; vMsg('沒有成功：' + esc(errText(e))); return false; }
+}
+async function planRename(p) {
+  if (!p || vBusy) return;
+  const n = prompt('方案名稱（例如：方案二：玻璃欄杆）', p.name);
+  if (n == null || !n.trim() || n.trim() === p.name) return;
+  if (await planAct('rename', p, { name: n.trim().slice(0, 20) })) vMsg('✅ 改好名字了');
+}
+async function planConfirm(p) {
+  if (!p || vBusy) return;
+  if (!confirm('確定用「' + p.name + '」？\n\n確定以後：其他方案反灰鎖起來，大家都只能看「' + p.name + '」；施工人員也看得到了（會通知大家）。\n要換：再按「取消確定」。')) return;
+  if (await planAct('confirm', p)) { vMsg('✅ 確定用「' + esc(p.name) + '」，重新打開 3D…'); setTimeout(() => planGo(p.id), 700); }
+}
+async function planUnconfirm(p) {
+  if (!p || vBusy) return;
+  if (!confirm('取消確定「' + p.name + '」？\n\n取消以後：每個方案都打得開；施工人員就看不到 3D 了，直到再確定一個。\n（不是要換方案的話請按「取消」）')) return;
+  if (await planAct('unconfirm', p)) { vMsg('✅ 取消確定了，重新打開 3D…'); setTimeout(() => planGo(PLAN || p.id), 700); }
+}
+async function planDelete(p) {
+  if (!p || vBusy) return;
+  if (!confirm('刪除「' + p.name + '」？\n\n模型丟進雲端硬碟的垃圾桶（30 天內救得回來），這個方案圈的地方也看不到了。')) return;
+  if (await planAct('plandel', p)) {
+    if (p.id === PLAN) { vMsg('✅ 刪好了，重新打開 3D…'); setTimeout(() => planGo(''), 700); } else vMsg('✅ 刪好了（30 天內雲端垃圾桶救得回來）');
+  }
+}
+/** 取消等轉檔的 .skp（傳錯了、轉不了） */
+async function verDelete(id) {
+  if (vBusy) return;
+  const x = VPEND.find(y => y.id === id) || {};
+  if (!confirm((x.err ? '移除這個轉不了的檔？\n' : '取消這個 SketchUp 檔？\n') + '「' + (x.name || 'SketchUp 檔') + '」' + (x.err ? '' : '\n\n還沒轉好，取消就不會換上。'))) return;
+  vBusy = true; vMsg('處理中…');
+  try {
+    await api('model3d', { site: SITE, op: 'del', id: id }); vBusy = false;
+    VPEND = VPEND.filter(y => y.id !== id);
+    const r = await api('model3d', { site: SITE, op: 'plans' }); r.pending = (r.pending || []).filter(y => y.id !== id);
+    verRender(r); verInit(CANUP, VPEND); vMsg('✅ 取消了');
+  } catch (e) { vBusy = false; vMsg('沒有成功：' + esc(errText(e))); }
+}
+function vB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+VF.onchange = async () => {
+  const f = VF.files && VF.files[0]; if (!f || vBusy) return;
+  const ext = ((/\.(skp|glb)$/i.exec(f.name) || [])[1] || '').toLowerCase();
+  if (!ext) { vMsg('只能傳 SketchUp 檔（.skp）或 .glb'); return; }
+  if (f.size > 300 * 1048576) { vMsg('檔案太大（超過 300 MB）'); return; }
+  const tgt = VTARGET || 'new', tname = tgt === 'new' ? '新方案' : tgt === 'now' ? '「現況」' : '「' + ((PLANS.find(p => p.id === tgt) || {}).name || '') + '」';
+  if (tgt === 'now' && ext !== 'glb') { vMsg('現況要傳空拍建模轉好的 .glb'); return; }
+  if (tgt !== 'new' && (tgt !== 'now' || NOW) && !confirm('用「' + f.name + '」取代' + tname + '？\n舊的那個不留（丟雲端垃圾桶）。')) return;
+  vBusy = true; document.getElementById('vpUp').disabled = true;
+  try {
+    vMsg('讀檔案…', 0);
+    // 一次只讀 2 MB（手機傳很大的 .skp 也不會記憶體不夠）
+    let src = f;
+    // .glb 先壓縮（跟電腦上傳的一樣用 gzip，打開時會解開）
+    const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+    if (ext === 'glb' && !(head[0] === 0x1f && head[1] === 0x8b) && typeof CompressionStream === 'function') {
+      vMsg('壓縮中…', 0);
+      src = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    }
+    const CH = 2 * 1024 * 1024, size = src.size, parts = Math.ceil(size / CH), up = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    let r = null;
+    for (let i = 0; i < parts; i++) {
+      vMsg('上傳中 ' + (i + 1) + '／' + parts + '（' + vMB(size) + '）…', Math.round(i / parts * 100));
+      const seg = new Uint8Array(await src.slice(i * CH, (i + 1) * CH).arrayBuffer());
+      r = await api('model3d', { site: SITE, op: 'up', up: up, part: i, parts: parts, size: size, name: f.name, data: vB64(seg), plan: tgt });
+    }
+    if (r && r.installed) { vMsg('✅ 換好了，重新打開 3D…', 100); setTimeout(() => planGo(r.plan || tgt), 700); return; }
+    vBusy = false;
+    const v = await api('model3d', { site: SITE, op: 'plans' }); verRender(v); verInit(CANUP, VPEND);
+    vMsg('✅ 傳上去了：' + esc(f.name) + '。' + (r && r.cloud ? '雲端轉好（大約 3 分鐘）' : '等電腦轉好（大約 5 分鐘）') + '就會' + (tgt === 'new' ? '變成新方案' : '取代' + esc(tname)) + '。');
+  } catch (e) { vBusy = false; vMsg('沒有傳完：' + esc(errText(e)) + '。再傳一次。'); const b = document.getElementById('vpUp'); if (b) b.disabled = false; }
+};
+document.getElementById('verBtn').onclick = verShow;
+document.getElementById('verClose').onclick = () => { if (!vBusy) VP.style.display = 'none'; };
+
+// ---------- 開始（放最後：上面的 const、let 都準備好了才跑） ----------
+try {
+  say('載入中…');
+  const [three, model] = await Promise.all([import(THREE_URL), loadModel()]);
+  THREE = three; M = model || { m: [], floors: [], groups: [], site: SITE };   // 只有 SketchUp 模型、還沒有 3D 結構
+  if (SKMETA) {
+    try { SK = await loadSk(); }
+    catch (e) { skErr = errText(e); console.error(e); if (!hasStruct() || !ST_ON) throw e; }   // 有 3D 結構（而且沒藏起來）就先看 3D 結構
+  }
+  if (!SK && !ST_ON) throw { error: 'NONE' };   // 3D 結構先藏起來：只有 3D 結構的工地也當作還沒有
+  start();
+} catch (e) {
+  const t = e && e.error === 'WAIT' ? '3D 方案還沒確定。<br><span class="muted">開發者或老闆確定用哪個方案以後，這裡就看得到（會通知你）。</span>'
+    : e && e.error === 'NONE' ? '這個工地還沒有 SketchUp 模型。<br><span class="muted">' + (CANUP ? '按右上「🗂 方案」→ 選「＋ 新方案」上傳，或電腦上把 .skp 拖到「SketchUp 傳到工地App」'
+    : '開發者、老闆上傳以後就有了') + (ST_ON ? '；3D 結構：BricsCAD「混凝土」按「全部樓層」，再按「上傳 3D 到工地App」。' : '。') + '</span>' : esc(errText(e));
+  say('<div>' + t + '</div>' + (CANUP && e && e.error === 'NONE' ? '<button class="btn solid" style="margin-right:8px" onclick="document.getElementById(\'verBtn\').click()">⬆ 上傳 3D</button>' : '') +
+    '<button class="btn ghost" onclick="location.reload()">再試一次</button>');
+  console.error(e);
+}
+</script>
+</body>
+</html>
