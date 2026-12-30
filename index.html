@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-uVf4oS4vdra58kAS2YcqURk2g7dKDJOGPXLTYpJvhmY=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-+crtaq+l+8MSr9CteAoT7ltE8bAyiRuLfJldUplY2nE=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -867,6 +867,58 @@ input.bad { border-color:var(--red) !important; }
 .pfd { display:grid; grid-template-columns:repeat(3,1fr); border-radius:10px; background:#F4F7FB; padding:7px 0; margin:0 2px 9px; text-align:center; }
 .pfd small { display:block; font-size:12px; color:#6B7C8C; }
 .pfd b { font-size:14.5px; }
+/* 🤝 發包彙整（12/30g）：跟 App 同一個排法——格子一樣大、三欄對齊 */
+.cssh { border:1.5px solid var(--teal); }
+.cs2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:9px; }
+.cs2 button { display:flex; align-items:center; text-align:left; border:0; border-radius:12px; background:#F1F5F7; color:#1F2933; min-height:62px; padding:8px 8px 8px 12px; min-width:0; }
+.cs2 span { flex:1; min-width:0; }
+.cs2 b { display:block; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cs2 em { display:block; font-style:normal; font-size:12.5px; line-height:17px; color:#6B7C8C; }
+.cs2 i { font-style:normal; font-size:19px; font-weight:bold; color:var(--teal); margin-left:4px; }
+.cscells { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.cscells.w5 { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+.cscells button { height:58px; border:1.5px solid transparent; border-radius:12px; background:#F1F5F7; color:#1F2933; padding:0 4px; min-width:0; overflow:hidden; text-align:center; }
+.cscells b { display:block; font-size:16px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cscells span { display:block; font-size:12.5px; color:#6B7C8C; white-space:nowrap; }
+.cscells button.on { background:var(--teal); color:#fff; }
+.cscells button.on span { color:#fff; }
+.cscells button.more { background:#fff; border-color:#183B56; color:#183B56; font-size:14.5px; font-weight:bold; line-height:18px; }
+.csbox { border-radius:10px; background:#F4F7FA; padding:8px 10px; margin-top:10px; }
+.csbox b { font-size:14px; }
+.cs3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:6px; }
+.cs3 button { border:1.5px solid #183B56; border-radius:8px; background:#fff; color:#183B56; font-size:14.5px; font-weight:bold; padding:7px 0; white-space:nowrap; }
+.cs3 button.on { background:#183B56; color:#fff; }
+.cst { font-size:14px; font-weight:bold; color:#183B56; margin:12px 0 0; }
+.csst { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:6px; }
+.csst div { height:60px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.csst small { font-size:12.5px; font-weight:bold; }
+.csst b { font-size:20px; font-weight:800; line-height:1.25; white-space:nowrap; }
+.csr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(64px, 22%) minmax(80px, 27%); align-items:center; padding:0 8px; }
+.csr > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.csr > * + * { text-align:right; }
+.csr.h { border-radius:8px; background:#EEF3FA; padding:6px 8px; margin-top:8px; font-size:13px; font-weight:bold; color:#6B7C8C; }
+.csr .s { font-size:16px; font-weight:bold; }
+.csr .p { font-size:17px; font-weight:800; }
+.csr .a { font-size:15px; }
+.csr.d { font-size:13px; color:#6B7C8C; padding-bottom:8px; }
+.csr.d b { font-size:12.5px; }
+.csv { display:flex; align-items:center; border-radius:6px; background:#F4F7FA; padding:5px 8px; margin-top:6px; }
+.csv b { flex:1; min-width:0; font-size:15px; font-weight:800; color:#183B56; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.csv span { font-size:12.5px; color:#6B7C8C; white-space:nowrap; }
+.csrow { border-top:1px solid #E6ECF1; padding-top:8px; }
+.csrow.first { border-top:0; }
+.cspk { margin:0 0 6px 20px; border:1.5px solid #183B56; border-radius:8px; background:#fff; color:#183B56; font-size:13.5px; font-weight:bold; padding:6px 10px; }
+.cspt { font-size:12.5px; font-weight:bold; color:#6B7C8C; padding:0 0 2px 20px; }
+.csp { display:grid; width:100%; grid-template-columns:minmax(0, 1fr) minmax(64px, 22%) minmax(80px, 27%); align-items:center; padding:5px 8px; border:0; background:none; text-align:left; color:#1F2933; }
+.csp > span { border-top:1px solid #EEF2F5; padding-top:5px; align-self:stretch; min-width:0; }
+.csp > span:first-child { margin-left:12px; font-size:14px; line-height:19px; display:flex; align-items:center; }
+.csp > span:first-child i { font-style:normal; font-size:20px; line-height:1; margin-right:6px; color:#8A97A3; }
+.csp > span:first-child i.on { color:var(--teal); }
+.csp > span + span { text-align:right; white-space:nowrap; }
+.csp b { display:block; font-size:15px; color:#183B56; }
+.csp u { display:block; text-decoration:none; font-size:13.5px; }
+.csp small { display:block; font-size:11.5px; color:#6B7C8C; }
+.cstodo { border-radius:8px; background:#F7F8FA; padding:6px 10px; margin-top:10px; font-size:13.5px; line-height:19px; color:#6B7C8C; }
 .pfmore { display:block; width:100%; border:0; border-top:1px solid #D5DEE6; background:none; color:#1C5D99; font-size:14.5px; font-weight:800; padding:11px 0 3px; }
 .pftot { position:sticky; bottom:10px; display:flex; align-items:center; border-radius:14px; background:#183B56; color:#fff; padding:9px 14px; margin-top:12px; box-shadow:0 3px 10px rgba(0,0,0,.22); }
 .pftot .l { flex:1; min-width:0; }
@@ -1161,7 +1213,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30f';
+var WEB_VERSION = '12/30g';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1888,7 +1940,7 @@ function render() {
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
-    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, buy: renderBuy, added: renderAdded, addedman: renderAddedMan, logfiles: renderLogFiles }[S.route] || renderHub)();
+    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, buy: renderBuy, csum: renderCsum, added: renderAdded, addedman: renderAddedMan, logfiles: renderLogFiles }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
   nsApply();   // 外觀（經典／新版、顏色、背景；12/01i）
   $('app').innerHTML = h;
@@ -2226,12 +2278,12 @@ function renderWlnk() {
 }
 /** 用連結第一次登入進來：首頁最上面放剩下的兩步（放到主畫面、開啟通知）；都好了、按「知道了」就收起來 */
 function wlWelcome() {
-  if (!LS.get('wlwel') || S.asCode || S.gMode) return '';
+  if (!LS.get('wlwel') || S.asCode || (S.gMode && gAllowed())) return '';
   var a = a2hsCard(), n = wpOn() ? '' : wpCard();
   if ((!a || PWA.done) && !n) return '';
   return '<div class="card" style="border:2px solid var(--green);background:#F1FAF5"><b style="font-size:19px">✅ 登入好了，以後打開直接進來</b>' +
     '<div style="font-size:16px;margin:4px 0 2px">' + (AWEB ? '再按這兩個，就跟 App 一樣：' : '再按這個，有新消息才會跳：') + '</div>' + (n || '<div style="font-size:16px;color:var(--green);font-weight:bold;margin-top:8px">✅ 通知開好了</div>') + (a ? '<div style="margin-top:8px">' + a + '</div>' : '') +
-    (AWEB ? '<div class="note" style="padding:0 2px">手機上舊的「柏捷工地App」可以刪掉了（以前傳的都還在）。</div>' : '') +
+    (AWEB ? '<div class="note" style="padding:0 2px">' + (S.gMode ? 'App 先留著也可以（桌面小工具只有 App 有）；兩個都開通知的話，同一件事會跳兩次。' : '手機上舊的「柏捷工地App」可以刪掉了（以前傳的都還在）。') + '</div>' : '') +
     '<button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="wlwelx">知道了，收起來</button></div>';
 }
 /** 首頁最下面、「我的」：自己登出（使用者 2026-12-30「除非他們自己登出或者被開發者移除」）；開發者用 Google 登入的有自己那一顆 */
@@ -2299,7 +2351,7 @@ function renderLogin() {
       '<button class="link red" data-act="gout">這台登出 Google（改用代碼）</button></div>';
   } else if (gAllowed()) {
     h += '<div class="card"><h2 style="margin:4px 0 6px;font-size:20px">開發者：用 Google 登入</h2>' +
-      '<div class="note" style="font-size:14px">只有開發者本人的 Google 帳號可以。登入後跟摺疊機一樣有最終權限（人員名單、代碼），一次可以用 30 天。</div>' +
+      '<div class="note" style="font-size:14px">只有開發者本人的 Google 帳號可以。登入後跟 App 一樣有最終權限（人員名單、代碼）；登入過就記得，以後直接進來（30 天都沒打開才要再登入）。</div>' +
       '<div id="gbtn" style="margin:12px 0 4px;min-height:44px"></div>' +
       (S.gBusy ? '<div class="sub">Google 確認中…</div>' : '') + (S.gErr ? '<div class="err" style="margin-top:8px">' + esc(S.gErr) + '</div>' : '') + '</div>';
   }
@@ -2319,7 +2371,10 @@ function renderLogin() {
   if (PCAPP) h +='<div class="box pc-only" style="border-color:var(--teal);background:#E9F7F6"><b>柏捷工地 電腦版</b><div>第一次輸入自己的代碼（找管理者拿），之後會記在這台電腦的「柏捷工地」程式裡。</div></div>';
   else h += '<div class="box pc-only" style="border-color:var(--teal);background:#E9F7F6"><b>電腦也可以用</b><div>直接用這個網址打開就好；代碼會記在這台電腦的這個瀏覽器（換瀏覽器、清除瀏覽紀錄要重打）。可以把這頁加到書籤。</div></div>';
   }
-  return h + '<div class="sub" style="text-align:center">網頁版 ' + WEB_VERSION + '</div></div>';
+  // 手機上的開發者（12/30g；使用者 2026-12-30「開發者要如何移過去」「因為之後會不支援apk」）：手機也能用 Google 登入。
+  // 平常不顯眼、放最下面，免得施工人員看到去按（按了也進不去：只認開發者本人的 Google 帳號）。在 LINE 裡面 Google 不給登入，不放。
+  return h + '<div class="sub" style="text-align:center">網頁版 ' + WEB_VERSION + '</div>' +
+    (!S.gs && !gAllowed() && gCan() ? '<button class="link" style="display:block;margin:2px auto 0;padding:10px 16px;font-size:14px;font-weight:normal;color:#7A8792" data-act="gverify">開發者登入</button>' : '') + '</div>';
 }
 
 // ===================== 首頁 =====================
@@ -2341,8 +2396,8 @@ function renderHub() {
   // 👷 工作狀況（所有工地；開發者、老闆、主任，收件服務第 46 版）：放在天氣那欄
   // 讀不到的時候不要每畫一次首頁就再讀一次（2026-11-21 本機測試發現：讀不到 → 重畫 → 又讀，幾分鐘打了一千多次）：一分鐘最多自己再試一次
   // 💰 專案盈餘（11/30s，使用者 2026-11-30「老闆也要看得到專案盈餘」）：老闆、開發者；跟工作狀況放同一格（上面）
-  if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } cWx = '<div class="a-staff">' + (profitSees() ? profitCard() : '') + (bpSees() ? bpCard() : '') + staffCard() + '</div>' + cWx; }
-  else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + (bpSees() ? bpCard() : '') + '</div>' + cWx;
+  if (staffSees()) { if (!S.staff && !S.staffBusy && Date.now() - (S.staffTry || 0) > 60000) { S.staffTry = Date.now(); setTimeout(function () { staffLoad(false); }, 0); } cWx = '<div class="a-staff">' + (profitSees() ? profitCard() : '') + (csSees() ? csCard() : '') + staffCard() + '</div>' + cWx; }
+  else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + (csSees() ? csCard() : '') + '</div>' + cWx;
   var h = renderHero() + '<div class="wrap hub' + (week ? ' has-week' : '') + '">';
   // 管理者（第 13 版）：人員管理、施工人員待處理（等你同意、未分組）
   h += wlWelcome();
@@ -4030,7 +4085,7 @@ function renderContracts() {
   var o = S.office, site = S.site;
   // 開發者（Google 驗證過）可以改，跟摺疊機一樣：右上「＋ 新增工項」、點工項改、「標成已發包」（使用者 2026-11-14）
   var ed = isOwner() && !!o;
-  var h = topBar('發包', 'site', ed ? '＋ 新增工項' : '', ed ? 'cadd' : '') + '<div class="wrap"><div class="label">' + esc(site) + '</div>';
+  var h = topBar('發包', S.cBack || 'site', ed ? '＋ 新增工項' : '', ed ? 'cadd' : '') + '<div class="wrap"><div class="label">' + esc(site) + '</div>';
   if (!o) return h + '<div class="sub">' + esc(S.officeErr || '讀取中…') + '</div></div>';
   if (S.contractFindSite !== site) { S.contractFind = ''; S.contractFindSite = site; }
   if (S.contractMsg) h += '<div class="box" style="font-size:14.5px">' + esc(S.contractMsg) + '</div>';
@@ -4325,7 +4380,7 @@ ACT.mcsave = function () {
     else if (m.unitMode) item.amount = null;
   }
   if (item.done && !c.done && !m.isNew) S.contractTab = 1;
-  cCommit(item, '✅ 已存到雲端：' + name + (item.done ? '（已發包）' : '') + '。摺疊機同步後就看得到。');
+  cCommit(item, '✅ 已存到雲端：' + name + (item.done ? '（已發包）' : '') + '。App 同步後就看得到。');
 };
 ACT.mcdel = function () {
   var m = S.modal; if (!m || m.busy) return;
@@ -4970,7 +5025,7 @@ function qdActs() {
     S.qdBusy = true; S.contractMsg = '存到雲端…'; render();
     var fin = function (msg) { S.qdBusy = false; if (msg) { S.contractMsg = msg; render(); } };
     dLogin(function () {
-      qdSaveItem(site, qdApply(c, fl), '✅ 「' + c.name + '」照報價明細改成：' + qdFillText(fl) + '。摺疊機同步後就看得到。').then(function () { fin(''); }, function (e) { fin(dlErrText(e) + '。再按一次。'); });
+      qdSaveItem(site, qdApply(c, fl), '✅ 「' + c.name + '」照報價明細改成：' + qdFillText(fl) + '。App 同步後就看得到。').then(function () { fin(''); }, function (e) { fin(dlErrText(e) + '。再按一次。'); });
     }, fin);
   };
   // 點一列＝設成比價用的單價（再點一次取消）：記在那個明細檔上
@@ -8939,6 +8994,7 @@ var ACT = {
     if (v === 'sheetsroot') { S.sheetFolder = ''; go('sheets'); return; }   // 從資料夾回施工單清單
     if (v === 'matsroot') { if (S.mat) { S.mat.folder = ''; S.mat.sub = ''; S.mat.err = ''; } go('mats'); return; }   // 現場材料數量：從資料夾回五個資料夾
     if (v === 'matssub') { if (S.mat) { S.mat.sub = ''; S.mat.err = ''; } go('mats'); return; }   // 施工架：從「施工架／壁拉桿」那一夾回兩個資料夾
+    if (v === 'csum') csLeave();   // 從「填寫雜項」回發包彙整：原本在看的工地放回去
     if (v === 'site') S.sheetFolder = '';
     if (v === 'shub') { S.sheetFolder = ''; S.sheetMsg = ''; }
     if (v === 'work' || v === 'site' || v === 'hub' || v === 'pours' || v === 'sheets' || v === 'shub' || v === 'scat') { if (S.busy) return; go(v); if (v === 'work') refresh(); }
@@ -9002,7 +9058,7 @@ var ACT = {
       case 'notice': openNotice(n); return;
       case 'pour': setSite(n.site); openOffice('pours'); return;
       case 'sheet': setSite(n.site); if (n.cat) { S.catFolder = n.folder || '結算圖'; openOffice('scat'); } else openOffice('sheets'); return;   // 第 73 版：施工單資料夾的新檔
-      case 'contract': setSite(n.site); openOffice('contracts'); return;
+      case 'contract': csLeave(); setSite(n.site); openOffice('contracts'); return;
       case 'todo': setSite(n.site); openTodo('hub'); return;
       case 'smat': if (n.site && hasMats()) { setSite(n.site); openMats('hub'); } return;   // 現場材料數量有人新增：打開那個工地的（返回回首頁）
       case 'mark': if (isOffice()) { setSite(n.site); open3d(); } return;   // 3D 上圈要改進的地方
@@ -9207,7 +9263,7 @@ var ACT = {
   },
   // 工地頁
   tile: function (v) {
-    S.sheetMsg = ''; S.contractMsg = '';
+    S.sheetMsg = ''; S.contractMsg = ''; S.csPrev = ''; S.cBack = '';
     if (v === 'logs') openLogs('site');
     else if (v === 'todo') openTodo('site');
     else if (v === 'mats') openMats('site');
@@ -9673,6 +9729,179 @@ function staffLoad(fresh) {
     renderSoft(); },
     function (e) { S.staffBusy = false; if (!S.staff) S.staffErr = '讀不到：' + (failMsg(e) || errText(e)); renderSoft(); });
 }
+// ---------- 🤝 發包彙整（12/30g；使用者 2026-12-30「因為之後會不支援apk」＝開發者也要能整個改用網頁版，App 有的這裡也要有） ----------
+// 跟 App 的 ContractSummary.kt、ContractSummaryScreen.kt 同一套（使用者 2026-11-30「舉例所有的工地模板單價放在一起」→ 選 A：照工項看）：
+//  - 不另外存：每個工地「發包」裡已經發包的，工項名字一樣（空白、最後面的「工程」不算）的排在一起；同一個單位的才比最低、平均、最高。
+//  - 工項自己沒填單價、報價明細裡有設「比價用單價」的，拿那一列來比；報價有好幾項的可以選「全部列出｜只列勾的｜不列」（記在這支手機）。
+//  - 照廠商、年次排（2026-11-30「模板要照廠商跟年次排」）。最上面「共用」：共用採購＋填寫雜項（2026-12-28 圈那一格）。
+function csSees() { return isOwner() && Number(S.s.version) >= 89; }
+function csSt() { return S.cs || (S.cs = { pick: '', all: false, find: '', picking: {}, rows: [] }); }
+function csKey(n) { var s = String(n || ''); return s.replace(/\s+/g, '').replace(/工程$/, '') || s.trim(); }
+function csCard() {
+  return '<div class="card"><div class="row"><span class="ttl grow">🤝 發包彙整</span><button class="pill" data-act="csopen">看 ›</button></div>' +
+    '<div class="sub" style="font-size:12.5px">所有工地的發包單價放在一起比；共用採購也在裡面</div></div>';
+}
+/** 工地「…（共用）」：填寫雜項開的是它的發包（沒有就空的） */
+function csShared() { return siteNames().filter(function (n) { return n !== '共用' && /[（(]\s*共用\s*[)）]\s*$/.test(n); })[0] || ''; }
+/** 「幾個工地」：共用（不分工地）不算工地——2 個工地／共用／2 個工地＋共用 */
+function csPlaces(list) {
+  var s = uniq(list), n = s.filter(function (x) { return x !== '共用'; }).length, sh = s.indexOf('共用') >= 0;
+  return n && sh ? n + ' 個工地＋共用' : sh ? '共用' : n + ' 個工地';
+}
+/** 同一家排在一起，裡面照發包日期由早到晚；做比較多的在前，一樣多就比較早發包的；沒寫廠商的最後 */
+function csOrder(rows) {
+  var cnt = Object.create(null), first = Object.create(null), dt = function (r) { return r.date || '9999'; };
+  rows.forEach(function (r) { cnt[r.vendor] = (cnt[r.vendor] || 0) + 1; if (!(r.vendor in first) || cmp(dt(r), first[r.vendor]) < 0) first[r.vendor] = dt(r); });
+  return rows.slice().sort(function (a, b) {
+    return ((a.vendor ? 0 : 1) - (b.vendor ? 0 : 1)) || (cnt[b.vendor] - cnt[a.vendor]) || cmp(first[a.vendor], first[b.vendor]) || cmp(a.vendor, b.vendor) || cmp(dt(a), dt(b)) || cmp(a.site, b.site);
+  });
+}
+/** 只留至少有一個工地已經發包的工項，已發包工地多的排前面 */
+function csBuild(o) {
+  var books = (o && o.books) || {}, det = (o && o.cdetails) || {}, by = Object.create(null), num = function (v) { return v == null || v === '' || !isFinite(Number(v)) ? null : Number(v); };
+  Object.keys(books).forEach(function (site) {
+    (books[site] || []).forEach(function (c) { if (c.deleted) return; var k = csKey(c.name); (by[k] = by[k] || []).push({ site: site, c: c }); });
+  });
+  var items = [];
+  Object.keys(by).forEach(function (key) {
+    var hits = by[key], done = hits.filter(function (h) { return h.c.done; }); if (!done.length) return;
+    // 畫面上的名字：最多工地用的那個寫法（一樣多就短的）
+    var nm = Object.create(null), names = [];
+    hits.forEach(function (h) { var n = String(h.c.name || '').trim(); if (!nm[n]) { nm[n] = 0; names.push(n); } nm[n]++; });
+    names.sort(function (a, b) { return (nm[b] - nm[a]) || (a.length - b.length); });
+    var rows = done.map(function (h) {
+      var c = h.c, pk = null, last = null, pkAt = null;
+      (det[h.site] || []).forEach(function (d0) {
+        if (d0.cid !== c.id) return;
+        var d = qdMake(d0, { id: d0.id, name: (d0.pdf || '') + '.json', modifiedTime: d0.modified, cid: d0.cid, forId: d0['for'], pick: d0.pick }), r = qdPicked(d);
+        if (r && (!pkAt || cmp(d.modified, pkAt) > 0)) { pk = r; pkAt = d.modified; }          // 設成單價的那一列（兩份都設了＝比較新的那份）
+        if (d.count > 0 && (!last || cmp(d.modified, last.modified) > 0)) last = d;            // 每一項的單價＝最新那份
+      });
+      var own = num(c.unitPrice), row = { site: h.site, vendor: String(c.vendor || '').trim(), date: String(c.date || ''), price: own, unit: String(c.unit || '').trim(), qty: num(c.qty), amount: num(c.amount), from: '', parts: [] };
+      if (own != null) pk = null;
+      if (pk) { row.price = pk.price; row.unit = qdNormUnit(pk.unit); row.qty = pk.qty; row.from = pk.name.trim(); }
+      var ps = last ? last.rows.filter(function (r) { return !r.head && !r.sum && !r.freight && r.price != null && String(r.name).trim(); }).map(function (r) {
+        return { name: String(r.name).trim(), unit: qdNormUnit(r.unit), price: r.price, qty: r.qty, amount: r.amount }; }) : [];
+      // 兩項以上才列；只有一項的，工項自己沒有單價（也沒設比價單價）時才列
+      if (ps.length >= 2 || (ps.length === 1 && own == null && !pk)) row.parts = ps;
+      return row;
+    });
+    var gs = Object.create(null), units = [];
+    rows.forEach(function (r) { if (r.price == null) return; if (!gs[r.unit]) { gs[r.unit] = { unit: r.unit, rows: [] }; units.push(gs[r.unit]); } gs[r.unit].rows.push(r); });
+    units.forEach(function (g) { var v = g.rows.map(function (r) { return r.price; }); g.min = Math.min.apply(null, v); g.max = Math.max.apply(null, v); g.avg = v.reduce(function (a, b) { return a + b; }, 0) / v.length; g.rows = csOrder(g.rows); });
+    units.sort(function (a, b) { return (b.rows.length - a.rows.length) || cmp(a.unit, b.unit); });
+    var on = {}; done.forEach(function (h) { on[h.site] = 1; });
+    items.push({ name: names[0], key: key, units: units, lump: csOrder(rows.filter(function (r) { return r.price == null; })), sites: uniq(done.map(function (h) { return h.site; })),
+      todo: uniq(hits.filter(function (h) { return !h.c.done && !on[h.site]; }).map(function (h) { return h.site; })) });
+  });
+  return items.sort(function (a, b) { return (b.sites.length - a.sites.length) || cmp(a.name, b.name); });
+}
+/** 每個工項「每一項的單價」要怎麼列、勾了哪幾項：記在這支手機。{ m: {工項: all｜pick｜none}, c: {工項|工地: [品名]} } */
+function csSaved() { var o = LS.getJSON('csum') || {}; o.m = o.m || {}; o.c = o.c || {}; return o; }
+function csRowsOf(it) { return it.units.reduce(function (a, g) { return a.concat(g.rows); }, []).concat(it.lump); }
+/** 還沒選過的：項數少的（6 項以內，例：油漆）先列出，多的（門窗十幾樘）先不列 */
+function csMode(it, sv) { var n = Math.max.apply(null, [0].concat(csRowsOf(it).map(function (r) { return r.parts.length; }))), m = sv.m[it.key]; return { n: n, m: m === 'all' || m === 'pick' || m === 'none' ? m : n >= 1 && n <= 6 ? 'all' : 'none' }; }
+/** 工項的格子：平常最多兩排＋「全部 N 項 ▾」；打字找的時候只換這一塊（游標才不會跑掉） */
+function csCells(items, cur) {
+  var st = csSt(), w5 = Math.min(820, window.innerWidth || 0) >= 560, room = (w5 ? 5 : 3) * 2, many = items.length > room, key = many ? st.find.replace(/\s+/g, '').toLowerCase() : '';
+  var list = !many ? items : key ? items.filter(function (i) { return i.name.toLowerCase().indexOf(key) >= 0; }) : items, more = many && !key;
+  if (more && !st.all) { list = items.slice(0, room - 1); if (cur && list.indexOf(cur) < 0) list[list.length - 1] = cur; }
+  if (many && key && !list.length) return '<div class="sub" style="font-size:14px">沒有叫「' + esc(st.find.trim()) + '」的工項（只列已經發包的）</div>';
+  return '<div class="cscells' + (w5 ? ' w5' : '') + '">' + list.map(function (i) {
+    return '<button' + (i === cur ? ' class="on"' : '') + ' data-act="cspick" data-v="' + esc(i.key) + '"><b>' + esc(i.name) + '</b><span>' + csPlaces(i.sites) + '</span></button>'; }).join('') +
+    (more ? '<button class="more" data-act="csall">' + (st.all ? '收起來 ▴' : '全部 ' + items.length + ' 項 ▾') + '</button>' : '') + '</div>';
+}
+function csCur(items) { var st = csSt(); return items.filter(function (i) { return i.key === st.pick; })[0] || items[0] || null; }
+document.addEventListener('input', function (ev) {
+  if (!ev.target || ev.target.id !== 'csfind') return;
+  csSt().find = ev.target.value; var el = $('cscells'), items = csBuild(S.office); if (el) el.innerHTML = csCells(items, csCur(items));
+});
+function renderCsum() {
+  var o = S.office, st = csSt();
+  if (!csSees()) return topBar('發包彙整', 'hub') + '<div class="wrap"><div class="card sub">只有開發者看得到。</div></div>';
+  var h = topBar('發包彙整', 'hub', S.officeBusy ? '更新中…' : '⟳ 更新', 'csreload') + '<div class="wrap narrow">', sh = csShared();
+  if (S.officeErr) h += '<div class="err">' + esc(S.officeErr) + '</div>';
+  // 共用：共用採購｜填寫雜項（兩顆一樣大）
+  var bk = o && sh ? contractBook((o.books || {})[sh]) : null, bn = S.bp && S.bp.book ? S.bp.book.items.length : 0;
+  h += '<div class="card cssh"><b style="font-size:17px">📂 共用（不分工地）</b><div class="cs2">' +
+    '<button data-act="bpopen"><span><b>📈 共用採購</b><em>' + (bn ? bn + ' 樣的價格趨勢' : '看價格趨勢') + '</em></span><i>›</i></button>' +
+    (sh ? '<button data-act="csfill"><span><b>✏️ 填寫雜項</b><em>' + esc(sh.replace(/\s*[（(]\s*共用\s*[)）]\s*$/, '')) + '<br>' + (bk ? (bk.done.length ? '已發包 ' + bk.done.length + ' 項' : '還沒有已發包的') : '讀取中…') + '</em></span><i>›</i></button>' : '') + '</div></div>';
+  if (!o) return h + (S.officeErr ? '' : '<div class="card sub" style="font-size:15px">讀取中…</div>') + '</div>';
+  var items = csBuild(o), cur = csCur(items);
+  if (!items.length) return h + '<div class="card sub" style="font-size:15px;line-height:22px">還沒有已發包的工項。<br>到每個工地的「發包」把工項標成已發包、填廠商和單價，這裡就會排在一起。</div></div>';
+  h += '<div class="card"><div class="sub" style="font-weight:bold;margin-bottom:8px">工項</div>' +
+    (items.length > (Math.min(820, window.innerWidth || 0) >= 560 ? 10 : 6) ? '<input type="text" id="csfind" maxlength="20" placeholder="找工項（例：模板）" autocomplete="off" value="' + esc(st.find) + '" style="margin-bottom:8px">' : '') +
+    '<div id="cscells">' + csCells(items, cur) + '</div></div>' + csItem(cur);
+  return h + '<div class="note" style="padding:0 4px">只列已經發包的。報價有好幾項的，每一項的單價可以選「全部列出／只列勾的／不列」（每個工項自己記在這支手機）。有填單價才比得出最低、最高；工項名字一樣（「模板」「模板工程」算一樣）才會排在一起。' +
+    (sh ? '不分工地的雜項在最上面「填寫雜項」填，放在「' + esc(sh) + '」。' : '') + '</div></div>';
+}
+var CS_G = '#15804F', CS_R = '#D33333';
+function csItem(it) {
+  var st = csSt(), sv = csSaved(), md = csMode(it, sv); st.rows = [];
+  var h = '<div class="card"><div class="row"><b class="grow" style="font-size:20px">' + esc(it.name) + '</b><span class="sub">' + csPlaces(it.sites) + '已發包</span></div>';
+  if (md.n > 0) h += '<div class="csbox"><b>報價裡每一項的單價</b><div class="sub" style="font-size:12.5px;line-height:18px">' +
+    (md.m === 'all' ? '每一項都列在那個工地下面' : md.m === 'pick' ? '只列你勾的；在每個工地下面按「挑選」勾要列哪幾項' : '現在不列（一份報價最多 ' + md.n + ' 項）；想看其中幾項，選「只列勾的」') + '</div>' +
+    '<div class="cs3">' + [['全部列出', 'all'], ['只列勾的', 'pick'], ['不列', 'none']].map(function (x) { return '<button' + (md.m === x[1] ? ' class="on"' : '') + ' data-act="csmode" data-v="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div></div>';
+  it.units.forEach(function (g) {
+    h += '<div class="cst">單價' + (g.unit ? '（元/' + esc(g.unit) + '）' : '（沒寫單位）') + '</div>';
+    if (g.rows.length >= 2) h += '<div class="csst"><div style="background:#E3F6EC;color:' + CS_G + '"><small>最低</small><b>' + cNum(g.min) + '</b></div><div style="background:#EAF2FB;color:#183B56"><small>平均</small><b>' + cNum(g.avg) +
+      '</b></div><div style="background:#FFF1F1;color:' + CS_R + '"><small>最高</small><b>' + cNum(g.max) + '</b></div></div>';
+    var many = g.rows.length >= 2 && g.max !== g.min;
+    h += csTable(it, g.rows, md.m, sv, function (r) { return [cNum(r.price), many && r.price === g.min ? '最低' : many && r.price === g.max ? '最高' : '']; });
+  });
+  if (it.lump.length) h += '<div class="cst">只有總價（沒填單價）</div>' + csTable(it, it.lump, md.m, sv, function (r) { return [r.parts.length ? r.parts.length + ' 項' : '─', '']; });
+  if (it.todo.length) h += '<div class="cstodo">還沒發包：' + esc(it.todo.join('、')) + '</div>';
+  return h + '</div>';
+}
+/** 表頭＋同一家一小段：上面一條寫廠商（做幾個工地），下面一個工地兩行（工地｜單價｜金額；年月｜最低最高｜數量） */
+function csTable(it, rows, mode, sv, cell) {
+  var st = csSt(), h = '<div class="csr h"><span>廠商／工地</span><span>單價</span><span>金額／數量</span></div>', at = Object.create(null);
+  rows.forEach(function (r) { (at[r.vendor] = at[r.vendor] || []).push(r.site); });
+  rows.forEach(function (r, i) {
+    var top = !i || rows[i - 1].vendor !== r.vendor, x = cell(r), col = x[1] === '最低' ? CS_G : x[1] === '最高' ? CS_R : '#1F2933', d = /^(\d{4})-(\d\d)/.exec(r.date);
+    if (top) h += '<div class="csv"><b>' + esc(r.vendor || '（沒寫廠商）') + '</b><span>' + csPlaces(at[r.vendor]) + '</span></div>';
+    var qty = r.qty != null ? cNum(r.qty) + (r.unit ? ' ' + r.unit : '') : r.price != null ? '還沒填數量' : '';
+    h += '<div class="csrow' + (top ? ' first' : '') + '"><div class="csr"><span class="s">' + esc(r.site) + '</span><span class="p" style="color:' + col + '">' + x[0] + '</span><span class="a">' + (r.amount != null ? money(r.amount) : '─') + '</span></div>' +
+      '<div class="csr d"><span>' + (d ? (d[1] - 1911) + ' 年 ' + (+d[2]) + ' 月' : '（沒寫日期）') + (r.from ? '・報價單：' + esc(r.from) : '') + '</span><b style="color:' + col + '">' + x[1] + '</b><span>' + esc(qty) + '</span></div>' + csParts(it, r, mode, sv) + '</div>';
+  });
+  return h;
+}
+/** 報價明細裡每一項的單價；「只列勾的」按「挑選」把每一項攤開來勾（還沒勾過的先攤開） */
+function csParts(it, r, mode, sv) {
+  if (mode === 'none' || !r.parts.length) return '';
+  var st = csSt(), ri = st.rows.push(r) - 1, chk = sv.c[it.key + '|' + r.site] || [], n = r.parts.filter(function (p) { return chk.indexOf(p.name) >= 0; }).length, pick = mode === 'pick', k = it.key + '|' + r.site + '|' + r.vendor;
+  var open = pick && (st.picking[k] == null ? !n : st.picking[k]), h = '';
+  if (pick) h += '<button class="cspk" data-act="csopenpk" data-v="' + ri + '">' + (open ? '▲ 挑好了' : '✎ 挑選要列哪幾項') + '（勾了 ' + n + '／' + r.parts.length + ' 項）</button>';
+  var list = r.parts.map(function (p, i) { return { p: p, i: i, on: chk.indexOf(p.name) >= 0 }; }).filter(function (x) { return !pick || open || x.on; });
+  if (!list.length) return h;
+  h += '<div class="cspt">' + (open ? '點一項打勾／取消' : '這份報價每一項的單價') + '</div>';
+  return h + list.map(function (x) {
+    var p = x.p, u = p.unit ? ' ' + esc(p.unit) : '';
+    return '<' + (open ? 'button data-act="cschk" data-v="' + ri + '|' + x.i + '"' : 'div') + ' class="csp"><span>' + (open ? '<i' + (x.on ? ' class="on">☑' : '>☐') + '</i>' : '') + (r.from && r.from === p.name ? '★ ' : '') + esc(p.name) + '</span>' +
+      '<span><b>' + cNum(p.price) + '</b><small>' + (p.unit ? '元/' + esc(p.unit) : '') + '</small></span><span><u>' + (p.amount != null ? cNum(p.amount) : '') + '</u><small>' + (p.qty != null ? cNum(p.qty) + u : '') + '</small></span></' + (open ? 'button' : 'div') + '>';
+  }).join('') + '<div style="height:6px"></div>';
+}
+function csActs() {
+  ACT.csopen = function () { S.cs = null; S.contractMsg = ''; go('csum'); loadOffice(); };   // 每次進去都重新讀一次（跟專案盈餘一樣）
+  ACT.csreload = function () { loadOffice(); };
+  ACT.cspick = function (v) { csSt().pick = String(v || ''); render(); };
+  ACT.csall = function () { csSt().all = !csSt().all; render(); };
+  ACT.csmode = function (v) { var it = csCur(csBuild(S.office)), sv = csSaved(); if (!it) return; sv.m[it.key] = v; LS.setJSON('csum', sv); render(); };
+  ACT.csopenpk = function (v) {
+    var it = csCur(csBuild(S.office)), r = csSt().rows[+v]; if (!it || !r) return;
+    var k = it.key + '|' + r.site + '|' + r.vendor, chk = csSaved().c[it.key + '|' + r.site] || [], was = csSt().picking[k];
+    csSt().picking[k] = was == null ? r.parts.some(function (p) { return chk.indexOf(p.name) >= 0; }) : !was; render();
+  };
+  ACT.cschk = function (v) {
+    var a = String(v).split('|'), it = csCur(csBuild(S.office)), r = csSt().rows[+a[0]], p = r && r.parts[+a[1]]; if (!it || !p) return;
+    var sv = csSaved(), k = it.key + '|' + r.site, l = sv.c[k] || [], i = l.indexOf(p.name); if (i >= 0) l.splice(i, 1); else l.push(p.name);
+    sv.c[k] = l; LS.setJSON('csum', sv); csSt().picking[it.key + '|' + r.site + '|' + r.vendor] = true; render();
+  };
+  // 填寫雜項：開工地「…（共用）」的發包；按返回回到這裡、原本在看的工地不變
+  ACT.csfill = function () { var s = csShared(); if (!s) return; S.csPrev = S.site; S.site = s; S.cBack = 'csum'; S.contractMsg = ''; S.contractTab = 1; go('contracts'); };
+}
+/** 從別的地方進工地的發包：返回照舊回工地 */
+function csLeave() { if (S.csPrev) S.site = S.csPrev; S.csPrev = ''; S.cBack = ''; }
 // ---------- 📈 共用採購（12/28a；使用者 2026-12-28「我想做價格趨勢」→「A 匯出時自動加」＋「開發者app也看的到」） ----------
 // 電腦 Excel「傳到App發包」匯出共用（火龍果園+倉庫）的報價單時，自動加進「共用採購總表.xlsx」，同時傳一份到雲端 工地App/發包共用/採購總表/採購總表.json。
 // 只有開發者（用自己的 Google 雲端讀），只能看。算法、排法、顏色跟 App 的 BuyPrices／BuyPriceScreen、電腦那本 Excel 同一套。
@@ -9745,10 +9974,7 @@ function bpLoad(tried) {
     .then(function (t) { if (t != null) st.book = bpParse(JSON.parse(t.replace(/^\uFEFF/, ''))); else if (!st.book) st.book = { at: '', items: [], count: 0 }; st.busy = false; renderSoft(); })
     .catch(function (e) { st.busy = false; if (e && e.error === 'DLOGIN') st.need = true; else st.err = dlErrText(e); renderSoft(); });
 }
-function bpCard() {
-  return '<div class="card"><div class="row"><span class="ttl grow">📈 共用採購</span><button class="pill" data-act="bpopen">看 ›</button></div>' +
-    '<div class="sub" style="font-size:12.5px">火龍果園+倉庫的報價單：每樣東西的價格趨勢</div></div>';
-}
+
 function bpAt(at) { var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(at || ''); return m ? (m[1] - 1911) + '.' + m[2] + '.' + m[3] + ' ' + m[4] : ''; }
 /** 找東西：打字時只把不合的藏起來（不整頁重畫，游標才不會跑掉） */
 function bpFind(v) {
@@ -9759,10 +9985,10 @@ function bpFind(v) {
 document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'bpfind') bpFind(ev.target.value); });
 function renderBuy() {
   var st = bpSt(), b = st.book, cur = null;
-  if (!bpSees()) return topBar('共用採購', 'hub') + '<div class="wrap"><div class="card sub">只有開發者看得到。</div></div>';
+  if (!bpSees()) return topBar('共用採購', 'csum') + '<div class="wrap"><div class="card sub">只有開發者看得到。</div></div>';
   if (b && st.open) b.items.forEach(function (i) { if (i.key === st.open) cur = i; });
   if (cur) return bpItemPage(cur, st);
-  var h = topBar('📈 共用採購', 'hub', st.busy ? '更新中…' : '⟳ 更新', 'bpreload') + '<div class="wrap narrow">';
+  var h = topBar('📈 共用採購', 'csum', st.busy ? '更新中…' : '⟳ 更新', 'bpreload') + '<div class="wrap narrow">';
   if (st.err) h += '<div class="err">' + (b ? '更新不到，下面是剛剛讀的：' : '讀不到：') + esc(st.err) + '</div>';
   if (st.need) h += '<div class="card"><b style="font-size:16px">要先連上 Google 雲端</b><button class="big" style="margin-top:10px" data-act="bplogin">🔑 連上 Google 雲端</button></div>';
   if (!b) return h + (st.need || st.err ? '' : '<div class="card sub">讀取中…</div>') + '</div>';
@@ -10181,7 +10407,7 @@ function staffWrite(x, n) {
     ['items', 'materials', 'photos'].forEach(function (key) { if (!merged[key]) merged[key] = []; });
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     return dUpdate(day.id, 'application/json', blob).then(function () {
-      delete LOGCACHE[logKey(x.site, x.date)]; delete LOGCACHE[logKey(x.site, null)]; webPing('log', x.site); return { missing: false };
+      delete LOGCACHE[logKey(x.site, x.date)]; delete LOGCACHE[logKey(x.site, null)]; dlStaffMark(x.site, x.date, before, merged); webPing('log', x.site); return { missing: false };
     });
   });
 }
@@ -10202,7 +10428,7 @@ function staffSaveEd(del) {
       var i = (S.staff || []).indexOf(d.x);
       if (i >= 0) { if (n) S.staff[i] = Object.assign({}, d.x, { who: n.who, text: n.text }); else S.staff.splice(i, 1); }
       S.staffEd = null;
-      S.staffMsg = (n ? '✅ 改好了：' : '✅ 刪掉了：') + d.x.site + ' ' + staffMd(d.x.date) + '（施工日誌那天也一樣；摺疊機同步後就看得到）';
+      S.staffMsg = (n ? '✅ 改好了：' : '✅ 刪掉了：') + d.x.site + ' ' + staffMd(d.x.date) + '（施工日誌那天也一樣；App 同步後就看得到）';
       render();
     }, function (e) { if (S.staffEd !== d) return; d.busy = ''; d.err = '沒有存到：' + dlErrText(e); render(); });
   }, function (msg) { if (S.staffEd !== d) return; d.busy = ''; d.err = msg || '沒連上 Google 雲端'; render(); });
@@ -11744,8 +11970,10 @@ S.adminAll = null; S.adminAt = 0; S.editFrom = 'work';
 var ROLE_ORDER = ['管理者', '老闆', '主任', '公司', '施工人員'];
 function isAdmin() { return !!S.s && S.s.role === '管理者'; }
 function isOwner() { return !!S.s && !!S.s.owner && !S.asCode; }
-/** 這台可以用 Google 登入（開發者）：iPad、Mac、電腦（iPhone、Android 手機不顯示，免得施工人員看到） */
+/** 登入頁直接擺出 Google 那一張：iPad、Mac、電腦。手機（iPhone、Android）只在最下面放一行小字，免得施工人員看到（12/30g） */
 function gAllowed() { return IPAD || MAC || PCAPP || (!IOS && !ANDROID); }
+/** 這台能不能用 Google 登入（12/30g 起手機也可以）；在 LINE、FB 裡面打開的 Google 不給登入 */
+function gCan() { return gAllowed() || !INAPP; }
 
 function loadGis(cb) {
   if (window.google && google.accounts && google.accounts.id) { cb(); return; }
@@ -11776,6 +12004,7 @@ function onGoogle(resp) {
   var keep = S.code, keepMode = S.gMode; S.code = ''; S.gMode = false;
   api('gauth', { idToken: resp.credential }).then(function (r) {
     S.gBusy = false; S.gs = r.gs; LS.set('gs', r.gs);
+    if (!gAllowed()) LS.set('wlwel', '1');   // 手機第一次登入：首頁上面放剩下的兩步（放到主畫面、開啟通知）
     if (S.modal && S.modal.type === 'gverify') closeModal();
     gsEnter(false);
   }).catch(function (e) {
@@ -11828,7 +12057,9 @@ ACT.gout = function () {
 };
 ACT.gverify = function () { S.gErr = ''; S.modal = { type: 'gverify' }; renderModal(); };
 function gVerifyModal(m) {
-  return '<h3>🔐 用 Google 登入（開發者）</h3><div class="note" style="font-size:15px">只有開發者本人的 Google 帳號可以。登入後這台跟摺疊機一樣有最終權限（人員名單、代碼），一次可以用 30 天。</div>' +
+  return '<h3>🔐 用 Google 登入（開發者）</h3><div class="note" style="font-size:15px">只有開發者本人的 Google 帳號可以。' +
+    (gAllowed() ? '登入後這台跟 App 一樣有最終權限（人員名單、代碼）。' : '登入後這支手機的網頁版就跟 App 一樣（人員管理、寫日誌、發包…），不用打代碼。') + '登入過就記得，以後打開直接進來（30 天都沒打開才要再登入）。</div>' +
+    (IOS && !IPAD && !standalone() ? '<div class="box" style="font-size:14.5px;margin-top:8px"><b>iPhone 先「加入主畫面」</b><div>按下面的「分享」⬆︎ →「加入主畫面」，再從主畫面的圖示打開、在那裡登入（Safari 登入的，圖示那邊不會記得）。</div></div>' : '') +
     '<div id="gbtn" style="margin:14px 0;min-height:44px"></div>' + (S.gBusy ? '<div class="sub">Google 確認中…</div>' : '') +
     (S.gErr ? '<div class="err">' + esc(S.gErr) + '</div>' : '') + '<button class="ghost" data-act="mclose">取消</button>';
 }
@@ -11861,8 +12092,8 @@ function renderPeople() {
   var P = S.people, own = (P ? !!P.owner : isOwner()) && !S.asCode;   // 還在讀：先照登入時的
   var h = topBar('人員管理', 'hub', S.peopleBusy ? '更新中…' : '⟳ 更新', 'peoplereload') + '<div class="wrap narrow">';
   if (own) h += '<div class="box" style="border-color:var(--green);background:#EAF6EF"><b>⭐ 開發者（Google 已驗證）</b><div>最終權限：新增、剔除、換代碼、看代碼、改角色、解除鎖住的手機、解除代碼綁的裝置。</div></div>';
-  else h += '<div class="box"><b>只看得到名單</b><div>代碼、新增、剔除、換代碼只有開發者本人可以' + (gAllowed() ? '：按下面「用 Google 登入（開發者）」。' : '（摺疊機 App，或 iPad／電腦用 Google 登入）。') + '</div>' +
-    (gAllowed() ? '<button class="ghost" style="margin:8px 0 0" data-act="gverify">🔐 用 Google 登入（開發者）</button>' : '') + '</div>';
+  else h += '<div class="box"><b>只看得到名單</b><div>代碼、新增、剔除、換代碼只有開發者本人可以' + (gCan() ? '：按下面「用 Google 登入（開發者）」。' : '（這裡是 LINE 裡面，Google 不給登入：換到 Chrome 或 Safari 打開）。') + '</div>' +
+    (gCan() ? '<button class="ghost" style="margin:8px 0 0" data-act="gverify">🔐 用 Google 登入（開發者）</button>' : '') + '</div>';
   if (S.peopleErr) h += '<div class="err">' + esc(S.peopleErr) + '</div>';
   if (!P) return h + '<div class="card sub" style="font-size:15px">讀取中…</div></div>';
   if (own) h += '<button class="big" data-act="padd">＋ 新增人員（自動給代碼）</button>';
@@ -11877,7 +12108,7 @@ function renderPeople() {
   }).join('') + '</div>';
   if (own) {
     var g = P.gs || [];
-    h += '<div class="card"><div class="ttl">🔐 用 Google 登入過的 iPad／電腦（' + g.length + '）</div>' +
+    h += '<div class="card"><div class="ttl">🔐 用 Google 登入過的手機／平板／電腦（' + g.length + '）</div>' +
       g.map(function (x) { return '<div class="sub" style="font-size:14px;line-height:21px">' + esc(x.created) + ' 登入・' + esc(x.client) + (x.device ? '・' + esc(x.device) : '') + '・可以用到 ' + esc(String(x.until).slice(0, 10)) + '</div>'; }).join('') +
       (g.length ? '<button class="ghost red" style="margin:8px 0 0" data-act="gsout">全部登出（這台也會登出）</button>' : '') + '</div>';
   }
@@ -12028,7 +12259,7 @@ ACT.punbind = function (v) {
   var body = { op: 'unbind', name: name }; if (which) body.which = which;
   pEdit(body).then(function (r) { if (r) { S.peopleOpen = name; render(); } });
 };
-ACT.gsout = function () { if (!confirm('用 Google 登入過的 iPad／電腦全部登出？（這台也會登出，要再用 Google 登入一次）')) return; pEdit({ op: 'gsout' }); };
+ACT.gsout = function () { if (!confirm('用 Google 登入過的手機／平板／電腦全部登出？（這台也會登出，要再用 Google 登入一次）')) return; pEdit({ op: 'gsout' }); };
 ACT.padd = function () { S.modal = { type: 'padd', name: '', full: '', role: '施工人員', busy: false, err: '' }; renderModal(); };
 ACT.mprole = function (v) { S.modal.role = v; renderModal(); };
 ACT.mpadd = function () {
@@ -12135,7 +12366,7 @@ function adminCard() {
     '<button class="ghost" style="margin:0" data-act="adminq">👷 等我確認' + badgeHtml(n) + '</button></div>' +
     '<button class="ghost" style="margin:8px 0 0" data-act="ilnkopen">📲 給員工的安裝連結（一次性）</button>';
   if (S.adminAll) h += '<div class="sub" style="margin-top:6px">施工人員傳的、等你確認 ' + n + ' 筆' + (c.pending || c.unfiled ? '（等你同意 ' + c.pending + ' ・ 未分組 ' + c.unfiled + '）' : '') + '（最近 62 天）</div>';
-  if (!own && gAllowed()) h += '<button class="link" data-act="gverify">🔐 要改人員名單：用 Google 登入（開發者）</button>';
+  if (!own && gCan()) h += '<button class="link" data-act="gverify">🔐 要改人員名單：用 Google 登入（開發者）</button>';
   // 在裡面就能登出這一台（使用者 2026-11-14「要，加上去」：iPad 借別人用、不見了）
   if (own && S.gMode) h += '<button class="link red" style="display:block;margin-top:4px" data-act="gouthere">🚪 這台登出 Google</button>';
   return h + '</div>';
@@ -12347,7 +12578,7 @@ function adminEditBox(d) {
     h += '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>歸檔到哪個工地</b><div class="sub">他打的：' + esc(d.siteText || '（沒打）') + '</div>' +
       '<div class="chips" style="margin-top:6px">' + sites.map(function (n) { return chip('fsite', n, n, d.fileTo === n, true); }).join('') + '</div>' +
       '<button class="big" style="margin:10px 0 0" data-act="fileit"' + (d.fileTo && !S.busy ? '' : ' disabled') + '>' + (d.fileTo ? '歸檔到「' + esc(d.fileTo) + '」' : '先選工地') + '</button>' +
-      '<div class="note" style="margin-top:4px">新的工地要先在摺疊機「＋ 新增工地」。</div></div>';
+      '<div class="note" style="margin-top:4px">新的工地要先在首頁「＋ 新增工地」加。</div></div>';
   }
   return h;
 }
@@ -12839,6 +13070,8 @@ function dLogin(then, fail) {
       DTOK.fail = null;
       DTOK.token = r.access_token; DTOK.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000;
       try { localStorage.setItem('bojie.dtok', JSON.stringify({ token: DTOK.token, exp: DTOK.exp })); } catch (e) { }
+      // 這一把也交給收件服務（跟 App 同步時做的一樣；12/30g）：開發者的別台（iPad、電腦）一小時內就不用再跳小視窗
+      if (S.gMode && isOwner()) try { api('dtok', { op: 'set', gtoken: r.access_token }).catch(function () { }); } catch (e) { }
       if (f) f();
     },
     error_callback: function (e) { DTOK.pending = null; var em = e && e.type === 'popup_closed' ? '登入視窗關掉了，再按一次' : 'Google 登入視窗打不開' + (e && e.type ? '（' + e.type + '）' : ''); if (S.dl) { S.dl.err = em; render(); } dFail(em); } });
@@ -13414,7 +13647,7 @@ function renderDlog() {
     return h + '<div class="card" style="background:#FFF6EC"><div class="ttl">先連上 Google 雲端</div><div style="font-size:15px;line-height:22px;margin:6px 0 10px">' + esc(dl.site) + ' 的日誌跟摺疊機放在同一個雲端資料夾。用<b>開發者的 Google 帳號</b>連上，這台就可以寫、改（摺疊機、電腦 Excel 都看得到）。</div>' +
       '<button class="big" data-act="dlauth">🔑 連上 Google 雲端</button>' + (dl.err ? '<div class="err">' + esc(dl.err) + '</div>' : '') +
       '<button class="ghost" style="margin:4px 0 8px" data-act="dlreadonly">只看這天（不用連）</button>' +
-      '<div class="note">平常不用按：摺疊機開著、有網路（每 15 分鐘同步一次）就會自動連好。摺疊機超過一小時沒同步才會停在這裡；按上面那顆，第一次會問「要不要讓 柏捷工地App 存取它自己建的檔案」，按「允許」。</div></div></div>';
+      '<div class="note">手機裝著 App、有網路（每 15 分鐘同步一次）就會自動連好，不用按。沒有 App 的話，大約一小時要按一次（Google 一次只給一小時）；第一次會問「要不要讓 柏捷工地App 存取它自己建的檔案」，按「允許」。</div></div></div>';
   }
   if (!dl.loaded) return h + '<div class="card sub" style="font-size:15px">' + esc(dl.busy || '') + '</div>' + (dl.err ? '<div class="err">' + esc(dl.err) + '</div><button class="ghost" data-act="dlreload">再試一次</button>' : '') + '</div>';
   var e = dl.e, cats = dlCats(dl), ps = e.photos || [], cnt = {};
@@ -14870,6 +15103,15 @@ function dlAddFiles(files) {
   chain.then(function () { if (S.dl !== dl) return; dl.busy = ''; dlTouch(); render(); });
 }
 function dlIso(d) { var p = function (n, w) { return ('000' + n).slice(-(w || 2)); }, z = -d.getTimezoneOffset(); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + (z >= 0 ? '+' : '-') + p(Math.floor(Math.abs(z) / 60)) + ':' + p(Math.abs(z) % 60); }
+/**
+ * 這一天記了幾筆工作狀況 → 告訴收件服務（老闆、主任月曆的紅點、首頁「工作狀況」那張卡；12/30g）。
+ * 以前只有 App 同步時才送：用網頁寫的要等 App 同步，沒有 App 就一直沒有紅點。以前、現在都沒有就不用送。
+ */
+function dlStaffMark(site, date, was, log) {
+  var n = ((log && log.staffNotes) || []).length;
+  if (!n && !((was && was.staffNotes) || []).length) return;
+  try { api('staffmark', { site: site, date: date, n: n }).catch(function () { }); } catch (e) { }
+}
 /** 存到雲端：先傳新照片 → 抓雲端最新的那一天 → 一塊一塊合併 → 存回去 → 刪掉的照片丟垃圾桶 */
 ACT.dlsave = function () { var dl = S.dl; if (!dl || dl.busy) return; dlCloseItem(dl); dLogin(dlSave); };
 function dlSave() {
@@ -14902,7 +15144,7 @@ function dlSave() {
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     say('存日誌…');
     return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
-      .then(function (f) { return { merged: merged, id: f.id, fresh: !day.id }; });
+      .then(function (f) { return { merged: merged, id: f.id, fresh: !day.id, was: day.log }; });
   }).then(function (r) {
     // 這台刪掉、合併後也沒留下來的雲端照片 → 丟垃圾桶（電腦傳來的不動）
     var gone = (before.photos || []).filter(function (p) { return p.src !== '電腦' && !r.merged.photos.some(function (q) { return q.file === p.file; }); });
@@ -14913,10 +15155,11 @@ function dlSave() {
   }).then(function (r) {
     if (S.dl !== dl) return;
     dl.e0 = r.merged; dl.e = dlCopy(r.merged); dl.fileId = r.id; dl.dirty = false; dl.busy = '';
-    var d = new Date(); dl.msg = '✅ 已存到雲端 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '（摺疊機同步後就看得到）';
+    var d = new Date(); dl.msg = '✅ 已存到雲端 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '（App 同步後就看得到）';
     dlIdbPut(dlKey(dl), null);
     delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
     dlPendPatch(site, date, r.merged, r.id);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
+    dlStaffMark(site, date, r.was, r.merged);
     webPing('log', site, '', dlNewLog(r.merged, date, r.fresh));   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播）；新增日誌大家跳通知（第 114 版）
     render(); dlThumbs();
   }).catch(function (e) {
@@ -15183,8 +15426,8 @@ function nsHome() {
     (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)', 'nstab', 'todo') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)', 'nstab', 'site')) + '</div>';
   // 專案盈餘（老闆、開發者）
   var extra = profitSees() ? '<div class="nscells one"><button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>每個工地：合約 − 發包廠商（只算已發包的）</em></span></button>' +
-    // 共用採購（12/28a；使用者「開發者app也看的到」）：只有開發者
-    (bpSees() ? '<button class="nscell" data-act="bpopen"><i style="background:#257DE0">📈</i><span><b>共用採購</b><em>火龍果園+倉庫：每樣東西的價格趨勢</em></span></button>' : '') + '</div>' : '';
+    // 發包彙整（12/30g）：只有開發者；共用採購（12/28a）搬進它最上面「共用」那一格，跟 App 一樣（使用者 2026-12-28「首頁的共用應該在第二張圖這里」）
+    (csSees() ? '<button class="nscell" data-act="csopen"><i style="background:#9B51E0">🤝</i><span><b>發包彙整</b><em>所有工地的發包單價放在一起比</em></span></button>' : '') + '</div>' : '';
   // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
   var wide = mq(900);
   var remH = nsSec('今日提醒') + '<div class="nscard fill">' + nsRemRows(wide) + '</div>';
@@ -15534,6 +15777,7 @@ Object.keys(NS_ACTS).forEach(function (k) { ACT[k] = NS_ACTS[k]; });   // 新版
 wpActs();   // 🔔 開啟通知（網頁推播，第 33 版）
 awebActs();   // Android 手機的網頁版（12/30d）
 wlnkActs();   // 一次性登入連結、自己登出（12/30f）
+csActs();   // 發包彙整（12/30g）
 // 記住的代碼：打開就直接進去，跟 App 一樣（12/30f；使用者 2026-12-30「登入過的手機不會再跳到要登入的畫面,而是直接像apk一樣直接進程式」「除非他們自己登出或者被開發者移除」）。
 // 以前要自己按一次「登入」（2026-11-08）
 S.saved = LS.get('code');
