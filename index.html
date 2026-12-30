@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-uxELdxRQbqrDGpf0P7Nu4F1vrQdj9+cCf5SwkQbtwjY=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-n0uQtcuOtnYJHlf4m5Kfk61N5aBIXopc5RkQMaORQ9Q=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -88,6 +88,7 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
+  2026-12-31（12/31a，使用者「為何android版本的網頁版跳通知會比較慢而且會在你開啟的時候才跳」「跳通知時上面的圖案沒有出現」）：接收通知的程式重寫（firebase-messaging-sw.js：一收到就跳、網頁開著也跳、最上面有柏捷的小圖案），Android 手機多「讓通知馬上跳」的設定說明＋測試；手機把通知擱著時首頁會提醒（wpLate）。
   2026-12-30（12/30m，使用者圈「我有代碼，用代碼登入」說「不要留一個這個 這樣這個連結還是有用」）：不能用了的登入連結，那一頁只剩說明，沒有任何可以往下走的按鈕；重新整理也一樣。iPhone 主畫面的圖示沒帶到連結、還是要打代碼的修好（圖示說明寫明連結＋cookie＋「貼上登入連結」；使用者「傳給特定得人他還是要輸入代碼 這里是不是有問題」）。
 2026-12-30（12/30k，使用者「當資料被刪除後 為何在日曆還會看到有藍色的點」）：日誌刪光、存好以後月曆的點和下面「做了什麼」馬上拿掉（dlCalPatch；收件服務第 126 版）。
   2026-12-30（12/30j，使用者「不能再LINE點開然後上傳嗎」「為何要每小時 太短了」「派工的照片…」）：LINE 的檔案可以分享進來（Android 主畫面圖示，
@@ -1344,7 +1345,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30m';
+var WEB_VERSION = '12/31a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2116,7 +2117,7 @@ function renderModal() {
   var m = S.modal;
   if (!m) { $('modal').innerHTML = ''; bkSync(); return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
-    task: taskModal, taskwhy: taskWhyModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
+    task: taskModal, taskwhy: taskWhyModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal, wphelp: wpHelpModal,
     padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, aspick: asPickModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal, swxpick: sgPickModal, sdall: sdAllModal }[m.type](m);
   var keepY = m.type === 'sdall' ? (document.querySelector('.sdgl') || {}).scrollTop || 0 : 0;
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
@@ -2473,9 +2474,10 @@ function renderWlnk() {
 function wlWelcome() {
   if (!LS.get('wlwel') || S.asCode || (S.gMode && gAllowed())) return '';
   var a = a2hsCard(), n = wpOn() ? '' : wpCard();
-  if ((!a || PWA.done) && !n) return '';
+  var b = AWEB && !n && !LS.get('wpbat') ? '<button class="big" style="margin-top:8px;background:var(--teal)" data-act="wphelp">🔋 讓通知馬上跳（手機設定一次）</button>' : '';   // 12/31a
+  if ((!a || PWA.done) && !n && !b) return '';
   return '<div class="card" style="border:2px solid var(--green);background:#F1FAF5"><b style="font-size:19px">✅ 登入好了，以後打開直接進來</b>' +
-    '<div style="font-size:16px;margin:4px 0 2px">' + (AWEB ? '再按這兩個，就跟 App 一樣：' : '再按這個，有新消息才會跳：') + '</div>' + (n || '<div style="font-size:16px;color:var(--green);font-weight:bold;margin-top:8px">✅ 通知開好了</div>') + (a ? '<div style="margin-top:8px">' + a + '</div>' : '') +
+    '<div style="font-size:16px;margin:4px 0 2px">' + (AWEB ? '再按下面的，就跟 App 一樣：' : '再按這個，有新消息才會跳：') + '</div>' + (n || '<div style="font-size:16px;color:var(--green);font-weight:bold;margin-top:8px">✅ 通知開好了</div>') + b + (a ? '<div style="margin-top:8px">' + a + '</div>' : '') +
     (AWEB ? '<div class="note" style="padding:0 2px">' + (S.gMode ? 'App 先留著也可以（桌面小工具只有 App 有）；兩個都開通知的話，同一件事會跳兩次。' : '手機上舊的「柏捷工地App」可以刪掉了（以前傳的都還在）。') + '</div>' : '') +
     '<button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="wlwelx">知道了，收起來</button></div>';
 }
@@ -2599,7 +2601,7 @@ function renderHub() {
   else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + (csSees() ? csCard() : '') + '</div>' + cWx;
   var h = renderHero() + '<div class="wrap hub' + (week ? ' has-week' : '') + '">';
   // 管理者（第 13 版）：人員管理、施工人員待處理（等你同意、未分組）
-  h += wlNoteCard() + wlWelcome();
+  h += wlNoteCard() + wlWelcome() + wpLateCard();
   h += waitHomeCard();   // 等我確認：有才出現；人員管理、切換身分、登出搬到最下面（12/30h，跟 App 一樣）
   // 💻 叫電腦同步日誌（只有開發者；收件服務第 79 版）
   if (pcSyncSees()) h += pcSyncCard();
@@ -4537,8 +4539,52 @@ function wpCard() {
   var p = Notification.permission, msg = WP.msg ? '<div class="sub" style="font-size:13.5px;margin-top:4px">' + esc(WP.msg) + '</div>' : '';
   if (p === 'denied' && AWEB) return '<div class="note" style="padding:6px 4px 0">🔕 這支手機把柏捷工地的通知關掉了。打開的方法：長按主畫面的「柏捷工地」圖示 →「ⓘ 應用程式資訊」→「通知」打開；用 Chrome 看的：網址左邊的小圖示 →「權限」→「通知」→ 允許。再回來這裡。</div>';
   if (p === 'denied') return '<div class="note" style="padding:6px 4px 0">🔕 這台把柏捷工地的通知關掉了：到「設定 → 通知 → 柏捷工地」打開，再回來按一次。</div>';
-  if (wpOn()) return '<div class="row" style="margin-top:8px;font-size:14.5px"><span class="grow">🔔 通知已開：新消息會馬上跳出來</span><button class="link" style="font-size:14px" data-act="wpon">' + (WP.busy ? '設定中…' : '重新登記') + '</button></div>' + msg;
+  if (wpOn()) return '<div class="row" style="margin-top:8px;font-size:14.5px"><span class="grow">🔔 通知已開：新消息會馬上跳出來</span><button class="link" style="font-size:14px" data-act="wpon">' + (WP.busy ? '設定中…' : '重新登記') + '</button></div>' + msg +
+    (AWEB ? (WPL.last > 3 ? '<div class="box" style="border-color:var(--warn);background:#FFF4E5;font-size:15px;margin-top:8px">上一則通知晚了 <b>' + wpMins(WPL.last) + '</b>才跳出來</div>' : '') +
+      '<button class="ghost" style="margin-top:8px" data-act="wphelp">🔋 通知沒有馬上跳？手機設定一次</button>' : '');
   return '<button class="big" style="margin-top:8px;background:var(--teal)" data-act="wpon"' + (WP.busy ? ' disabled' : '') + '>' + (WP.busy ? '設定中…' : '🔔 開啟通知（新消息馬上跳出來）') + '</button>' + msg;
+}
+// 12/31a（使用者 2026-12-31「為何android版本的網頁版跳通知會比較慢而且會在你開啟的時候才跳」）：Android 手機（三星最明顯）省電時會把 Chrome 收起來，
+// 通知送到手機了也擱著，等 Chrome 被打開才一次跳出來。App 可以請手機「不要省電」，網頁不行 → 要使用者自己設定一次（wpHelpModal）。
+// firebase-messaging-sw.js 每收到一則就記「什麼時候送的 t、什麼時候到的 g」：last＝上一則晚幾分鐘、late＝這 7 天有幾則晚超過 3 分鐘。
+var WPL = { last: 0, late: 0 };
+function wpMins(m) { return m < 60 ? m + ' 分鐘' : m < 1440 ? Math.round(m / 6) / 10 + ' 小時' : Math.round(m / 144) / 10 + ' 天'; }
+function wpLateOf(a, now) {
+  var off = Number(LS.get('wpbat')) || 0;   // 設定好以後才算新的
+  a = (a || []).filter(function (x) { return x && x.t && x.g && x.g > off && now - x.g < 7 * 86400000; });
+  var m = a.map(function (x) { return Math.max(0, Math.round((x.g - x.t) / 60000)); });
+  return { last: m.length ? m[m.length - 1] : 0, late: m.filter(function (x) { return x > 3; }).length };
+}
+function wpLateRead() {
+  return new Promise(function (ok) {
+    try {
+      var q = indexedDB.open('bojiePush', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('s'); };
+      q.onerror = function () { ok(WPL); };
+      q.onsuccess = function () {
+        var db = q.result, g = db.transaction('s').objectStore('s').get('got');
+        g.onsuccess = function () { db.close(); WPL = wpLateOf(g.result, Date.now()); ok(WPL); };
+        g.onerror = function () { db.close(); ok(WPL); };
+      };
+    } catch (e) { ok(WPL); }
+  });
+}
+/** 首頁：這 7 天有兩則以上晚到才出現（按了「知道了」7 天內不再出現） */
+function wpLateCard() {
+  if (!AWEB || !wpOn() || WPL.late < 2 || Date.now() - (Number(LS.get('wplx')) || 0) < 7 * 86400000) return '';
+  return '<div class="box" style="border-color:var(--warn);background:#FFF4E5"><b style="font-size:18px">🔋 通知晚了' + (WPL.last > 3 ? ' ' + wpMins(WPL.last) : '') + '才跳</b><div style="font-size:16px;line-height:1.6;margin-top:4px">手機省電把它擱著，等你打開才跳出來。設定一次就好。</div>' +
+    '<button class="big" style="margin-top:10px;background:var(--teal)" data-act="wphelp">怎麼設定</button><button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="wplatex">知道了</button></div>';
+}
+function wpHelpModal() {
+  var sam = /SamsungBrowser/i.test(navigator.userAgent), br = sam ? '三星瀏覽器' : 'Chrome', ic = standalone() ? '「柏捷工地」圖示也一樣做一次' : '主畫面有「柏捷工地」圖示的話，也一樣做一次';
+  return '<h3>🔋 讓通知馬上跳</h3><div class="note" style="font-size:15px;line-height:1.6">手機省電時會把 ' + br + ' 收起來，通知就被擱著，等你打開才一次跳出來。下面設定一次就好。</div>' +
+    ilnkStep('①', '長按主畫面的 <b>' + br + '</b> 圖示 → 按「<b>ⓘ</b>」（應用程式資訊）') +
+    ilnkStep('②', '按「<b>電池</b>」→ 選「<b>不受限制</b>」（有的手機寫「無限制」）') +
+    ilnkStep('③', ic) +
+    ilnkStep('④', '三星手機再加這個：設定 → 電池 → <b>背景使用限制</b> → <b>永不休眠的應用程式</b> → 右上角「＋」→ 加 ' + br + '、柏捷工地') +
+    '<button class="big" style="margin-top:10px;background:var(--teal)" data-act="wptest"' + (WP.test ? ' disabled' : '') + '>📩 測試一下（1 分鐘後跳一則）</button>' +
+    (WP.tmsg ? '<div class="box" style="font-size:16px;margin-top:8px">' + esc(WP.tmsg) + '</div>' : '') +
+    '<button class="ghost" style="margin-top:8px" data-act="wphelpok">設定好了</button>';
 }
 function wpScript(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad({ message: '通知工具載入失敗（網路有問題）' }); }; document.head.appendChild(s); }); }
 function wpLib() {
@@ -4557,8 +4603,8 @@ function wpRegister(quiet) {
     if (!tok) throw { message: '拿不到通知碼' };
     var last = null; try { last = JSON.parse(localStorage.getItem('bojie.wp') || 'null'); } catch (e) { }
     var who = S.gMode ? 'g' : (S.code || '');
-    if (quiet && last && last.t === tok && last.who === who && Date.now() - last.at < 3 * 86400000) return;
-    return api('push', { op: 'set', ptoken: tok, pdev: 'w' + deviceId(), pkind: 'web', quiet: quiet ? 1 : 0 }).then(function () {
+    if (quiet && last && last.t === tok && last.who === who && Date.now() - last.at < (WPL.last > 3 ? 1 : 3) * 86400000) return;
+    return api('push', { op: 'set', ptoken: tok, pdev: 'w' + deviceId(), pkind: 'web', quiet: quiet ? 1 : 0, plate: AWEB && WPL.last > 3 ? WPL.last : '' }).then(function () {
       try { localStorage.setItem('bojie.wp', JSON.stringify({ t: tok, who: who, at: Date.now() })); } catch (e) { }
     });
   });
@@ -4576,6 +4622,20 @@ function wpActs() {
     }).then(function () { WP.busy = false; WP.msg = '✅ 開好了，等一下會收到一則「🔔 通知開好了」'; render(); })
       .catch(function (e) { WP.busy = false; WP.msg = '沒有開成功：' + ((e && (e.message || e.error)) || e); render(); });
   };
+  ACT.wphelp = function () { WP.tmsg = ''; S.modal = { type: 'wphelp' }; renderModal(); };
+  ACT.wphelpok = function () { LS.set('wpbat', String(Date.now())); LS.set('wplx', ''); WPL = { last: 0, late: 0 }; closeModal(); render(); };
+  ACT.wplatex = function () { LS.set('wplx', String(Date.now())); render(); };
+  // 測試：收件服務等 1 分鐘才發，只發給這一台（第 128 版）；按了就可以把螢幕關掉
+  ACT.wptest = function () {
+    if (WP.test) return;
+    var t0 = Date.now(), show = function (s) { WP.tmsg = s; if (S.modal && S.modal.type === 'wphelp') renderModal(); };
+    WP.test = true; show('好，現在把螢幕關掉，1 分鐘後應該會跳出「🔔 測試通知」。');
+    api('push', { op: 'me', pdev: 'w' + deviceId() }).then(function () { WP.test = false; show('剛剛送出去了。沒有跳出來，就再照上面做一次。'); },
+      function (e) { WP.test = false; if (Date.now() - t0 < 45000) show((e && (e.error || e.message)) || '沒有送成功，等一下再按'); else show('網路斷了一下。有跳出來就是好的，沒跳就再按一次。'); });
+  };
+  // 有沒有晚到：打開、切回來的時候看一次
+  var late = function () { if (!AWEB || !wpSupported() || document.hidden) return; var b = JSON.stringify(WPL); wpLateRead().then(function () { if (JSON.stringify(WPL) !== b) renderSoft(); }); };
+  late(); document.addEventListener('visibilitychange', late);
   // 已經開過通知的這台：打開網頁 10 秒後背景補交一次（通知碼換了、換人登入）
   setTimeout(function () {
     if (wpSupported() && Notification.permission === 'granted' && S.s && localStorage.getItem('bojie.wp')) wpRegister(true).catch(function () { });
@@ -16231,7 +16291,7 @@ function nsHome() {
   var avd = S.s ? avImg(S.s.name) : '';   // 自己的頭貼（第 108 版）：有就放在問候前面（點了去「我的」），沒有照舊 👷
   var h = '<div class="nsw"><div class="nshd"><h1>' + (avd ? '<button class="avhd" data-act="nstab" data-v="me">' + avCircle(S.s.name, 40) + '</button>' + hello(now) : hello(now) + ' 👷') + '</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
   if (S.feedErr) h += '<div class="box" style="font-size:14px">' + esc(S.feedErr) + '</div>';
-  h += wlNoteCard() + wlWelcome();   // 用登入連結剛進來：剩下的兩步（12/30f）
+  h += wlNoteCard() + wlWelcome() + wpLateCard();   // 用登入連結剛進來：剩下的兩步（12/30f）
   // 施工人員「派給你的工作」（開發者那一張 12/30h 拿掉：App 的首頁沒有，都在「我的 → 管理」）
   if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
   // 開發者多一格「等我確認」（12/23b）：施工人員傳的、還沒確認的
