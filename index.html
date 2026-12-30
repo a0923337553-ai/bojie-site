@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-/SxsmTKZX6USBa8z11qd6pdu14mwcONHO0Bx5Cvf68Q=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-7RH4ZXia2EKnGPUCapQl5Z7BWcRk5nfi+IptNf7ONuA=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -78,6 +78,7 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
+  2026-12-30（12/30k，使用者「當資料被刪除後 為何在日曆還會看到有藍色的點」）：日誌刪光、存好以後月曆的點和下面「做了什麼」馬上拿掉（dlCalPatch；收件服務第 126 版）。
   2026-12-30（12/30j，使用者「不能再LINE點開然後上傳嗎」「為何要每小時 太短了」「派工的照片…」）：LINE 的檔案可以分享進來（Android 主畫面圖示，
     manifest-dev.json＋share-sw.js）、派工的照片直接顯示、Google 小視窗帶著帳號（dHintLearn），允許過的不用再選。
   2026-12-30（12/30e，使用者「現在要換」）：登入頁、首頁最下面改寫「從 App 換成網頁版」的四步（原本寫已經裝 App 的照舊用 App）。
@@ -1332,7 +1333,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30j';
+var WEB_VERSION = '12/30k';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2463,7 +2464,7 @@ function wlnkActs() {
     WL.go = true; WL.goErr = ''; render();
     api('wl', { wl: WLNK, op: 'use', dn: deviceName() }).then(function (r) {
       ['sess', 'feed', 'here', 'fc', 'swx', 'seen', 'wp'].forEach(function (k) { LS.set(k, ''); });   // 這台以前別人登入過的不要留著
-      LOGCACHE = {}; WL.go = false; S.codeInput = ''; S.saved = r.code; LS.set('code', r.code); LS.set('wlwel', '1'); LS.set('wlseen', WLNK); S.wlNote = null;
+      LOGCACHE = {}; MONTHCACHE = {}; WL.go = false; S.codeInput = ''; S.saved = r.code; LS.set('code', r.code); LS.set('wlwel', '1'); LS.set('wlseen', WLNK); S.wlNote = null;
       wlnkStrip(); S.err = ''; S.route = 'login'; ACT.login();
     }, function (e) {
       WL.go = false;
@@ -7502,7 +7503,7 @@ function monthLoad(site, month, quiet) {
   if (c && (c.loading || (c.days && Date.now() - c.at < 600000))) return;
   MONTHCACHE[k] = { loading: 1, days: c && c.days, at: c && c.at };
   api('logmonth', { site: site, month: month }).then(function (r) {
-    MONTHCACHE[k] = { days: r.days || [], at: Date.now() };
+    MONTHCACHE[k] = { days: logFixMonth(site, month, r.days || []), at: Date.now() };
     if (S.modal && S.modal.type === 'dates' && S.modal.month === month && S.site === site) renderModal();
     // 開發者的日誌總表：「這個月還有幾張照片沒分」那張卡等的就是這個（在填大項、打字的時候不重畫）
     if (S.route === 'dlog' && S.dl && S.dl.site === site && S.dl.loaded && !S.dl.view && !S.modal && (r.days || []).some(function (x) { return x.todo || (x.waits || []).length; })) render();
@@ -8195,7 +8196,7 @@ function codeGone(msg) {
   // 開發者用 Google 登入的：切換成別人測試時那個人的代碼不能用了 → 回到開發者；這台記的代碼不動
   if (S.gMode) { if (S.asCode) ACT.asend(); else gsGone(msg); return; }
   LS.set('code', ''); LS.set('feed', ''); LS.set('here', ''); LS.set('fc', ''); LS.set('swx', ''); LS.set('seen', ''); LS.set('sess', '');
-  LOGCACHE = {};
+  LOGCACHE = {}; MONTHCACHE = {};
   S.saved = ''; S.code = ''; S.s = null; S.entries = []; S.codeInput = ''; S.feed = null; S.office = null; S.wlNote = null; S.route = 'login'; S.modal = null; renderModal();
   if (WLNK) { wlnkStart(msg); return; }   // 這次是點新的登入連結進來的（12/30f）
   S.err = msg || '這支手機記的代碼已經不能用（管理者換了代碼或停用），請輸入新的代碼。'; render();
@@ -9384,7 +9385,7 @@ function pdfSave() {
  * 施工日誌（一次一天）。快一點（使用者 2026-11-10「施工人員再開日誌也很慢」「全部人員都量過時間，優化速度」）：
  * 一進「我的工作」或工地頁就在背景讀最新那天＋前幾張照片；看過的日子記 10 分鐘，1 分鐘內的不再問；看一天時先讀前一天。
  */
-var LOGCACHE = {}, LOGRUN = {};
+var LOGCACHE = {}, LOGRUN = {};   // 清的時候 MONTHCACHE（月曆下面「做了什麼」）一起清
 function logKey(site, date) { return site + '|' + (date || 'latest'); }
 function logCached(site, date, maxAge) { var h = LOGCACHE[logKey(site, date)]; return h && Date.now() - h.at < (maxAge || 600000) ? h.day : null; }
 function logFetch(site, date) {
@@ -9393,6 +9394,7 @@ function logFetch(site, date) {
     var log = null; try { log = r.log ? JSON.parse(r.log) : null; } catch (e) { log = null; }
     var day = { date: r.date, dates: r.dates || [], log: log, workers: r.workers || [] }, h = { day: day, at: Date.now() };
     if (Array.isArray(r.noteDates)) day.noteDates = r.noteDates;   // 月曆紅點（開發者、老闆、主任）
+    logFixDates(site, day);
     if (Array.isArray(r.omat)) { day.omat = r.omat; day.canOmat = !!r.canOmat; }   // 老闆、主任填的材料／機具（收件服務第 36 版）
     LOGCACHE[logKey(site, date)] = h; if (day.date) LOGCACHE[logKey(site, day.date)] = h;
     return day;
@@ -10957,7 +10959,7 @@ function staffWrite(x, n) {
     ['items', 'materials', 'photos'].forEach(function (key) { if (!merged[key]) merged[key] = []; });
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     return dUpdate(day.id, 'application/json', blob).then(function () {
-      delete LOGCACHE[logKey(x.site, x.date)]; delete LOGCACHE[logKey(x.site, null)]; dlStaffMark(x.site, x.date, before, merged); webPing('log', x.site); return { missing: false };
+      delete LOGCACHE[logKey(x.site, x.date)]; delete LOGCACHE[logKey(x.site, null)]; dlStaffMark(x.site, x.date, before, merged); dlCalPatch(x.site, x.date, merged); webPing('log', x.site, '', { day: x.date }); return { missing: false };
     });
   });
 }
@@ -12559,7 +12561,7 @@ function onGoogle(resp) {
 /** 用 Google 通行證進去（開發者本人；fast：先用上次的資料直接進首頁） */
 function gsEnter(fast) {
   if (!S.gs || S.busy) return;
-  S.gMode = true; S.code = ''; S.asCode = ''; S.asName = ''; S.err = ''; S.people = null; S.adminAll = null; S.adminAt = 0; S.office = null; LOGCACHE = {};
+  S.gMode = true; S.code = ''; S.asCode = ''; S.asName = ''; S.err = ''; S.people = null; S.adminAll = null; S.adminAt = 0; S.office = null; LOGCACHE = {}; MONTHCACHE = {};
   loadGis(function () { });   // 先載好 Google：點施工日誌、改發包時才能在按的那一下連上雲端
   var sess = fast ? LS.getJSON('gsess') : null;
   if (sess && sess.today && sess.owner) {
@@ -12578,7 +12580,7 @@ function gsEnter(fast) {
 }
 /** Google 通行證不能用了（過期、被登出）：回登入畫面（這台記的代碼不動） */
 function gsGone(msg) {
-  LS.set('gs', ''); LS.set('gsess', ''); LOGCACHE = {};
+  LS.set('gs', ''); LS.set('gsess', ''); LOGCACHE = {}; MONTHCACHE = {};
   S.gs = ''; S.gMode = false; S.asCode = ''; S.asName = ''; S.code = ''; S.s = null; S.feed = null; S.office = null; S.people = null; S.adminAll = null;
   S.busy = false; S.route = 'login'; S.modal = null; renderModal();
   S.err = msg || 'Google 驗證已經過期，請再用 Google 登入一次'; render();
@@ -12618,7 +12620,7 @@ ACT.asgo = function (name) {
   S.busy = true; S.peopleErr = ''; render();
   S.code = p.code;
   api('login').then(function (s) {
-    S.busy = false; S.asCode = p.code; S.asName = p.name; S.s = s; S.feed = null; S.office = null; S.adminAll = null; S.myTasks = null; LOGCACHE = {};
+    S.busy = false; S.asCode = p.code; S.asName = p.name; S.s = s; S.feed = null; S.office = null; S.adminAll = null; S.myTasks = null; LOGCACHE = {}; MONTHCACHE = {};
     pickSite(s); go('hub'); loadFeed(true);
   }).catch(function (e) { S.busy = false; S.code = ''; S.peopleErr = '切換不了：' + errText(e); render(); });
 };
@@ -13246,10 +13248,13 @@ ACT.wmvsite = function (v) { var m = S.modal; if (!m || m.type !== 'wmove' || m.
 /** 這一筆不在原本那一天了（刪掉、搬走）：畫面上馬上拿掉；同一個大項你幫他補的那筆會不會算跟著重算；「等我確認」看的就是它＝留著位置、編號拿掉（下一筆從這裡往後找） */
 function wLeft(e) {
   function rest(l) { return l.filter(function (x) { return x.id !== e.id; }); }
-  if (S.log && S.log.workers) { S.log.workers = rest(S.log.workers); supMark(S.log.workers); }
+  if (S.log && S.log.workers) {
+    S.log.workers = rest(S.log.workers); supMark(S.log.workers);
+    if (!S.log.workers.length && !(S.log.omat || []).length && !dlDaySome(dlMonthDay(S.log.date, S.log.log)) && S.log.dates) S.log.dates = S.log.dates.filter(function (d) { return d !== S.log.date; });
+  }
   if (S.entries) { S.entries = rest(S.entries); supMark(S.entries); }
   if (S.adminAll) S.adminAll = rest(S.adminAll);
-  LOGCACHE = {}; S.feedStale = true;
+  LOGCACHE = {}; MONTHCACHE = {}; S.feedStale = true;
   if (S.waitCur && S.waitCur.id === e.id) S.waitCur = Object.assign({}, e, { id: '' });
 }
 function wAfter(m) { if (S.modal === m) closeModal(); if (S.route === 'edit' && S.d && S.d.id === m.e.id) editDone(); else render(); }
@@ -13374,7 +13379,7 @@ ACT.pkgo = function () {
     return c;
   });
   chain.then(null, function (x) { err = failMsg(x) || err || '沒有成功'; }).then(function () {
-    m.busy = false; LOGCACHE = {}; S.feedStale = true;
+    m.busy = false; LOGCACHE = {}; MONTHCACHE = {}; S.feedStale = true;
     if (!err) { if (S.modal === m) S.modal = null; }
     else {
       m.err = (done ? '改好 ' + done + ' 張，其他沒有成功：' : '沒有改成功：') + err;
@@ -13387,7 +13392,7 @@ ACT.pkgo = function () {
 function editDone() {
   var f = S.editFrom || 'work';
   if (f === 'adminq') { go('adminq'); loadAdminAll(); return; }
-  if (f === 'logs') { LOGCACHE = {}; S.logFocusTo = S.logFrom === 'adminq'; go('logs'); loadLog(S.log ? S.log.date : null); }
+  if (f === 'logs') { LOGCACHE = {}; MONTHCACHE = {}; S.logFocusTo = S.logFrom === 'adminq'; go('logs'); loadLog(S.log ? S.log.date : null); }
   else { go('work'); refresh(); }
   if (isAdmin()) loadAdminAll();
 }
@@ -14154,6 +14159,59 @@ function dlPendPatch(site, date, e, fileId) {
   if (!x) { x = { date: date, weather: e.weather || '', items: [], mats: [], disc: '', photos: (e.photos || []).length, notes: [], workers: [] }; c.days.push(x); c.days.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
   if (p.todo) x.todo = p.todo; else delete x.todo;
   if (p.waits.length) x.waits = p.waits; else delete x.waits;
+}
+// ---------- 存好日誌以後，月曆馬上跟著換（12/30k；使用者 2026-12-30「當資料被刪除後 為何在日曆還會看到有藍色的點」） ----------
+// 那天刪光了（只剩天氣）→ 點、下面「做了什麼」都拿掉；寫了東西 → 馬上有。跟收件服務 logHas_／logMonth_、App 的 DayLog.hasContent 同一個規則
+var LOGFIX = {};   // 工地|日期 → {has 有沒有資料, note 有沒有工作狀況, day 那天的摘要, at}：剛存的 1 分鐘內，讀回來的可能還是舊的 → 照這個改
+/** 一天的日誌 → 月曆下面那一筆（跟收件服務 logmonth 給開發者的一樣） */
+function dlMonthDay(date, e) {
+  e = e || {};
+  var s = function (v) { return String(v == null ? '' : v).trim(); }, a = function (v) { return (Array.isArray(v) ? v : []).filter(Boolean); };
+  var x = { date: date, weather: s(e.weather), items: [], mats: [], disc: s(e.discussion).replace(/\s+/g, ' ').slice(0, 200), photos: a(e.photos).length, notes: [], workers: [] };
+  a(e.items).forEach(function (i) {
+    var l = a(i.lines).map(function (b) { var w = s(b.text); return w ? w + (a(b.workers).length ? '(' + b.workers.join('+') + ')' : '') + s(b.note) : ''; }).filter(Boolean);
+    var q = [+i.people > 0 ? i.people + '*' + (i.hours || '1') : '', +i.people2 > 0 ? i.people2 + '*' + (i.hours2 || '1') : ''].filter(Boolean).join('+') || s(i.qtyText);
+    if (l.length || q) x.items.push({ c: canonCat(i.category), v: i.vendor == null ? '柏捷' : String(i.vendor), q: q, l: l });
+  });
+  x.mats = a(e.materials).filter(function (m) { return s(m.vendor) || s(m.qty); }).map(function (m) { return s(m.vendor) + '-' + s(m.qty) + s(m.unit); });
+  x.notes = a(e.staffNotes).filter(function (n) { return s(n.text); }).map(function (n) { return (n.who ? n.who + '：' : '') + n.text; });
+  var p = dlPendingOf(e); if (p.todo) x.todo = p.todo; if (p.waits.length) x.waits = p.waits;
+  return x;
+}
+/** 那一天有沒有東西（只有天氣不算） */
+function dlDaySome(x) { return !!(x.items.length || x.mats.length || x.disc || x.photos || x.notes.length || (x.workers || []).length || x.todo || (x.waits || []).length); }
+function dlCalPatch(site, date, e) {
+  var c = MONTHCACHE[site + '|' + date.slice(0, 7)], x = dlMonthDay(date, e), dd = S.dl && S.dl.site === site && S.dl.date === date ? S.dl.day : null;
+  var old = c && c.days ? c.days.filter(function (d) { return d.date === date; })[0] : null;
+  x.workers = old && (old.workers || []).length ? old.workers : ((dd && dd.workers) || []).map(function (w) { return { name: w.name, c: canonCat(w.category), t: String(w.text || '').trim().replace(/\s+/g, ' ').slice(0, 200) }; });
+  if (!x.weather && old) x.weather = old.weather;
+  var has = dlDaySome(x) || !!(dd && (dd.omat || []).length);
+  if (!has && !dd && !(c && c.days)) return;   // 不知道那天施工人員有沒有傳：等收件服務回的
+  LOGFIX[site + '|' + date] = { has: has, note: x.notes.length > 0, day: x, at: Date.now() };
+  if (c && c.days) c.days = logFixMonth(site, date.slice(0, 7), c.days);
+  if (S.dl && S.dl.site === site) logFixDates(site, S.dl.day);
+  if (S.log && S.site === site) logFixDates(site, S.log);
+  Object.keys(LOGCACHE).forEach(function (k) { if (k.slice(0, site.length + 1) === site + '|') logFixDates(site, LOGCACHE[k].day); });
+}
+/** 剛存的那幾天（1 分鐘內）：[日期, {has…}] */
+function logFixOf(site) {
+  return Object.keys(LOGFIX).filter(function (k) { if (Date.now() - LOGFIX[k].at > 60000) { delete LOGFIX[k]; return false; } return k.slice(0, -11) === site; }).map(function (k) { return [k.slice(-10), LOGFIX[k]]; });
+}
+function logFixDates(site, day) {
+  if (!day) return;
+  var put = function (l, d, on) { l = l.filter(function (x) { return x !== d; }); if (on) { l.push(d); l.sort().reverse(); } return l; };
+  logFixOf(site).forEach(function (f) {
+    if (Array.isArray(day.dates)) day.dates = put(day.dates, f[0], f[1].has);
+    if (Array.isArray(day.noteDates)) day.noteDates = put(day.noteDates, f[0], f[1].note);
+  });
+}
+function logFixMonth(site, month, days) {
+  logFixOf(site).forEach(function (f) {
+    if (f[0].slice(0, 7) !== month) return;
+    days = days.filter(function (x) { return x.date !== f[0]; });
+    if (dlDaySome(f[1].day)) days.push(f[1].day);
+  });
+  return days.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 }
 /**
  * 📷 這個月還有幾張照片沒分工項、📌 幾筆在等會計資料（App 的 PendingPhotosCard；使用者 2026-11-30「先上傳照片之後再分工項」）：
@@ -15042,7 +15100,7 @@ function dlAppendLine(site, date, cat, text) {
     ['items', 'materials', 'photos'].forEach(function (k) { if (!merged[k]) merged[k] = []; });
     var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
     return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
-      .then(function () { delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)]; webPing('log', site, '', dlNewLog(merged, date, !day.id)); return { full: false }; });
+      .then(function () { delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)]; dlCalPatch(site, date, merged); webPing('log', site, '', Object.assign({ day: date }, dlNewLog(merged, date, !day.id))); return { full: false }; });
   });
 }
 
@@ -15852,8 +15910,9 @@ function dlSave() {
     dlIdbPut(dlKey(dl), null);
     delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
     dlPendPatch(site, date, r.merged, r.id);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
+    dlCalPatch(site, date, r.merged);   // 月曆的點、下面「做了什麼」
     dlStaffMark(site, date, r.was, r.merged);
-    webPing('log', site, '', dlNewLog(r.merged, date, r.fresh));   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播）；新增日誌大家跳通知（第 114 版）
+    webPing('log', site, '', Object.assign({ day: date }, dlNewLog(r.merged, date, r.fresh)));   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播）；新增日誌大家跳通知（第 114 版）
     render(); dlThumbs();
   }).catch(function (e) {
     if (S.dl !== dl) return;
