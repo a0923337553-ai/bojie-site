@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-+crtaq+l+8MSr9CteAoT7ltE8bAyiRuLfJldUplY2nE=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-dfs5lkQs9yRSceAz6W8+HoBmcyve3225eUmiD8lfxcM=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -550,6 +550,21 @@ img[data-cap] { cursor:zoom-in; }
 .ptag { display:inline-block; font-size:12px; font-weight:bold; border-radius:6px; padding:1px 6px; background:#FFF1C2; color:#8A6200; vertical-align:middle; }
 .ptag.red { background:#FDE3E1; color:var(--red); }
 .ptag.bind { background:#E3F4F3; color:#0E7C77; }
+.ptag.app { background:#E6EEFB; color:#1F56A8; }
+.ptag.none { background:#ECEFF1; color:#5C6B73; }
+/* 經典首頁「等我確認」、切換身分的一列（12/30h，跟 App 一樣） */
+.waithome { display:flex; align-items:center; width:100%; text-align:left; border:1.5px solid var(--green); border-radius:16px; background:#E6F6EE; padding:12px 14px; margin:0 0 12px; font:inherit; color:inherit; }
+.waithome span { flex:1; } .waithome b { display:block; font-size:18px; } .waithome em { display:block; font-style:normal; font-size:14px; color:var(--muted); } .waithome i { font-style:normal; font-size:26px; font-weight:bold; color:var(--green); }
+.asrow { display:flex; align-items:center; width:100%; text-align:left; border:1.5px solid #D6DEE6; border-radius:12px; background:#fff; padding:9px 11px; margin:6px 0 0; font:inherit; color:inherit; }
+.asrow span { flex:1; min-width:0; } .asrow b { display:block; font-size:16.5px; } .asrow em { display:block; font-style:normal; font-size:13.5px; color:var(--green); }
+.asrow i { font-style:normal; font-weight:bold; font-size:15px; color:#fff; background:var(--teal); border-radius:9px; padding:6px 14px; }
+.asrow.no { background:#F4F5F7; border-color:#E4E7EC; color:#7A8492; } .asrow.no em { color:var(--red); } .asrow.no i { background:#D0D5DD; }
+/* 人員管理：誰用網頁版、誰用 App（12/30h） */
+.wayr { display:grid; grid-template-columns:104px minmax(0,1fr) 34px; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.ttl + .wayr { border-top:0; }
+.wayr .ptag { font-size:14.5px; padding:5px 0; text-align:center; border-radius:8px; }
+.wayr div { font-size:16.5px; line-height:1.45; }
+.wayr em { font-style:normal; font-weight:800; font-size:18px; text-align:right; }
 /* 材料／機具那一列的「追加」（12/15g） */
 .awmk { display:flex; align-items:center; gap:8px; margin:6px 0; }
 .awmk .awmkb { flex:none; width:96px; height:36px; margin:0; padding:0; border:1.5px solid #C2185B; border-radius:11px; background:#fff; color:#C2185B; font-weight:700; font-size:14px; }
@@ -1213,7 +1228,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30g';
+var WEB_VERSION = '12/30h';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1402,6 +1417,7 @@ function apiHedge(once, gap, tries) {
 function api(action, body) {
   var req = { action: action, code: S.code, client: 'page', device: deviceId(), dk: deviceKind() };
   if (!PCAPP && isTablet()) req.tab = 1;   // 平板：算電腦那一格（收件服務第 112 版）
+  if (action === 'login' || action === 'gauth') req.dn = deviceName();   // 是什麼手機：人員管理看得到（收件服務第 125 版）
   // 開發者用 Google 登入的（gMode）：帶通行證 gs；沒帶代碼＝開發者本人（gsme），帶別人的代碼＝切換成他測試
   if (S.gMode && S.gs) { req.gs = S.gs; if (!S.code) req.gsme = 1; }
   for (var k in (body || {})) req[k] = body[k];
@@ -1965,7 +1981,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; bkSync(); return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, taskwhy: taskWhyModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
-    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, aspick: asPickModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal }[m.type](m);
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   fillPhotos();
   if ($('gbtn')) mountGis();
@@ -2254,6 +2270,28 @@ var WL = { busy: false, name: '', err: '', dead: false, why: '', go: false, goEr
 function deviceName() { return ANDROID ? (isTablet() ? '平板' : 'Android 手機') : IPAD ? 'iPad' : IOS ? 'iPhone' : MAC ? 'Mac' : '電腦'; }
 /** 用掉了、不用了：從網址拿掉（重新整理、加書籤都不會再帶著） */
 function wlnkStrip() { WLNK = ''; try { history.replaceState(history.state, '', location.pathname); } catch (e) { } }
+/**
+ * 這支早就登入了（打代碼、或以前的連結），又點了登入連結（12/30h，收件服務第 125 版；使用者 2026-12-30「輸入代碼後點連結可以連到網頁 不是要報銷嗎」）：
+ * 照樣直接進去，但是跟收件服務說這個連結不能再用了，首頁上面寫一句。以前只是不理它 → 那個連結還可以轉傳給別人用。
+ */
+function wlnkHere() {
+  if (!WLNK) return;
+  var t = WLNK, code = S.code; wlnkStrip();
+  if (standalone() && LS.get('wlseen') === t) return;   // iPhone 主畫面的圖示一直帶著登入時那個連結：每次打開不用再說
+  api('wl', { wl: t, op: 'here', dn: deviceName() }).then(function (r) {
+    if (S.code !== code) return;
+    LS.set('wlseen', t); S.wlNote = r; renderSoft();
+  }, function () { });   // 沒網路、連結少幾個字：不影響他進來
+}
+function wlNoteCard() {
+  var n = S.wlNote; if (!n) return '';
+  var me = deviceKind() === 'phone' ? '這支手機' : '這一台', dead = n.state !== 'new';
+  var a = n.dev ? ['🔗 這是給「' + esc(n.name) + '」的登入連結', '你' + me + '已經登入開發者，所以直接進來。' + (dead ? '這個連結<b>已經失效</b>，別人點了進不來。' : '這個連結<b>還沒用掉</b>，他本人還可以用。')] :
+    n.mine ? ['✅ ' + me + '已經登入過了，直接進來', '剛剛那個登入連結<b>已經失效</b>：傳給別人，別人也進不來。<br>以後直接打開「柏捷工地」就好，不用再點連結。'] :
+    ['剛剛那個登入連結不是給你的', me + '已經登入你自己的，直接用就好。那個連結請不要再傳給別人。'];
+  return '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b style="font-size:18px">' + a[0] + '</b><div style="font-size:16px;line-height:1.6;margin-top:4px">' + a[1] + '</div>' +
+    '<button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="wlnoteok">知道了</button></div>';
+}
 function wlnkStart(why) {
   WL = { busy: true, name: '', err: '', dead: false, why: why || '', go: false, goErr: '' };
   S.busy = false; S.route = 'wlnk'; S.modal = null; renderModal(); render();
@@ -2264,7 +2302,7 @@ function renderWlnk() {
   var h = topBar('柏捷工地', null) + '<div class="wrap narrow">', foot = '<div class="sub" style="text-align:center">網頁版 ' + WEB_VERSION + '</div></div>';
   if (WL.busy) return h + '<div class="card note" style="font-size:17px;text-align:center;padding:26px 12px">檢查連結中…</div></div>';
   if (WL.err) return h + '<div class="box" style="border-color:var(--red);background:#FDECEC"><b style="font-size:19px">' + (WL.dead ? '🚫 這個連結不能用了' : '讀不到') + '</b><div style="font-size:16.5px;line-height:1.6;margin-top:4px">' +
-    esc(WL.dead && WL.why ? WL.why : WL.err) + '</div></div>' + (WL.dead ? '<button class="ghost" data-act="wlnkcode">我有代碼，用代碼登入</button>' : '<button class="big" data-act="wlnkretry">再試一次</button>') + foot;
+    esc(WL.dead && WL.why ? WL.why : WL.err) + '</div></div>' + (WL.dead && IOS && !standalone() ? '<div class="box" style="font-size:16px"><b>已經登入過的</b><div>回主畫面，點「<b>柏捷工地</b>」圖示就直接進去，不用再點連結。</div></div>' : '') + (WL.dead ? '<button class="ghost" data-act="wlnkcode">我有代碼，用代碼登入</button>' : '<button class="big" data-act="wlnkretry">再試一次</button>') + foot;
   if (INAPP) return h + '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b style="font-size:19px">先換到手機的瀏覽器</b><div style="font-size:16.5px;line-height:1.6;margin-top:4px">你現在是在 LINE（或別的 App）裡面打開的，在這裡登入，關掉就找不回來。（連結還沒用掉）</div>' +
     '<button class="big" style="margin-top:12px;background:var(--teal)" data-act="openchrome">🌐 用' + (IOS ? ' Safari ' : '瀏覽器') + '打開</button><div class="note" style="margin-top:6px">按了沒反應：按' + (IOS ? '右下角' : '右上角「⋮」') + '→「' + (IOS ? '用預設瀏覽器開啟' : '用其他瀏覽器開啟') + '」。</div></div>' + foot;
   var hi = '<div style="text-align:center;padding:10px 0 4px"><div style="font-size:26px;font-weight:800">👋 ' + esc(WL.name) + '</div><div style="font-size:17px;margin-top:4px;color:var(--muted)">這是給你一個人的登入連結</div></div>';
@@ -2295,13 +2333,14 @@ function wlnkActs() {
   ACT.wlnkretry = function () { wlnkStart(WL.why); };
   ACT.wlnkcode = function () { wlnkStrip(); S.route = 'login'; S.err = ''; render(); };
   ACT.wlwelx = function () { LS.set('wlwel', ''); render(); };
+  ACT.wlnoteok = function () { S.wlNote = null; render(); };
   ACT.wlnkgo = function (v) {
     if (WL.go || !WLNK) return;
     if (v === 'safari' && !confirm('直接在 Safari 登入？\n\n這樣主畫面的圖示要另外登入，也不會跳通知。建議照上面三步，在圖示裡登入。')) return;
     WL.go = true; WL.goErr = ''; render();
     api('wl', { wl: WLNK, op: 'use', dn: deviceName() }).then(function (r) {
       ['sess', 'feed', 'here', 'fc', 'swx', 'seen', 'wp'].forEach(function (k) { LS.set(k, ''); });   // 這台以前別人登入過的不要留著
-      LOGCACHE = {}; WL.go = false; S.codeInput = ''; S.saved = r.code; LS.set('code', r.code); LS.set('wlwel', '1');
+      LOGCACHE = {}; WL.go = false; S.codeInput = ''; S.saved = r.code; LS.set('code', r.code); LS.set('wlwel', '1'); LS.set('wlseen', WLNK); S.wlNote = null;
       wlnkStrip(); S.err = ''; S.route = 'login'; ACT.login();
     }, function (e) {
       WL.go = false;
@@ -2400,8 +2439,8 @@ function renderHub() {
   else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + (csSees() ? csCard() : '') + '</div>' + cWx;
   var h = renderHero() + '<div class="wrap hub' + (week ? ' has-week' : '') + '">';
   // 管理者（第 13 版）：人員管理、施工人員待處理（等你同意、未分組）
-  h += wlWelcome();
-  if (isAdmin() && !S.asCode) h += adminCard();
+  h += wlNoteCard() + wlWelcome();
+  h += waitHomeCard();   // 等我確認：有才出現；人員管理、切換身分、登出搬到最下面（12/30h，跟 App 一樣）
   // 💻 叫電腦同步日誌（只有開發者；收件服務第 79 版）
   if (pcSyncSees()) h += pcSyncCard();
   // 派工（第 15 版）：施工人員首頁最上面「派給你的工作」
@@ -2416,6 +2455,7 @@ function renderHub() {
     (sub ? '<div class="sub" style="margin-top:6px">' + esc(sub) + '</div>' : '') + '</div>';
   // 外觀（換皮膚；12/01i）：經典這邊從這裡進去選「新版」和顏色；新版在「我的」裡面
   // 頭貼（第 108 版）：經典這邊在外觀上面一顆；新版在「我的」點最上面那張卡片
+  h += mgBtns();
   h += '<button class="ghost" data-act="avopen" style="display:flex;align-items:center;justify-content:center;gap:10px;padding-top:6px;padding-bottom:6px">' + avCircle(s.name, 36) + '<span>' + (AV.busy ? '傳送中…' : '📷 換頭貼') + '</span></button>' +
     (AV.err ? '<div class="note" style="color:#D33;padding:0 4px">' + esc(AV.err) + '</div>' : '');
   h += '<button class="ghost" data-act="nsskin">🎨 外觀（換皮膚：經典／新版）</button>';
@@ -7651,7 +7691,7 @@ function codeGone(msg) {
   if (S.gMode) { if (S.asCode) ACT.asend(); else gsGone(msg); return; }
   LS.set('code', ''); LS.set('feed', ''); LS.set('here', ''); LS.set('fc', ''); LS.set('swx', ''); LS.set('seen', ''); LS.set('sess', '');
   LOGCACHE = {};
-  S.saved = ''; S.code = ''; S.s = null; S.entries = []; S.codeInput = ''; S.feed = null; S.office = null; S.route = 'login'; S.modal = null; renderModal();
+  S.saved = ''; S.code = ''; S.s = null; S.entries = []; S.codeInput = ''; S.feed = null; S.office = null; S.wlNote = null; S.route = 'login'; S.modal = null; renderModal();
   if (WLNK) { wlnkStart(msg); return; }   // 這次是點新的登入連結進來的（12/30f）
   S.err = msg || '這支手機記的代碼已經不能用（管理者換了代碼或停用），請輸入新的代碼。'; render();
 }
@@ -8957,13 +8997,13 @@ var ACT = {
       S.s = sess; S.site = LS.get('site'); pickSite(sess);
       loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
       go('hub'); loadFeed(false); dfResume();
-      api('login', auto).then(function (s) { if (S.code !== c) return; if (WLNK) wlnkStrip(); S.s = s; LS.setJSON('sess', s); pickSite(s); renderSoft(); loadSwx(false); })
+      api('login', auto).then(function (s) { if (S.code !== c) return; wlnkHere(); S.s = s; LS.setJSON('sess', s); pickSite(s); renderSoft(); loadSwx(false); })
         .catch(function (e) { if (e && e.error === 'CODE') codeGone(); });
       return;
     }
     S.busy = true; render();
     api('login', auto).then(function (s) {
-      if (WLNK) wlnkStrip();
+      wlnkHere();
       try { if (navigator.storage && navigator.storage.persist && (AWEB || IOS)) navigator.storage.persist().catch(function () { }); } catch (x) { }   // 請手機不要自己把登入清掉
       S.busy = false; S.s = s; S.saved = c; LS.set('code', c); LS.setJSON('sess', s); S.site = LS.get('site'); pickSite(s);
       if (hasFeed()) {
@@ -12022,12 +12062,12 @@ function gsEnter(fast) {
     S.s = sess; S.site = LS.get('site'); pickSite(sess);
     loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
     go('hub'); loadFeed(false); dPrefetch(); dfResume();   // 先跟收件服務拿雲端鑰匙（點施工日誌就不用跳 Google 小視窗）
-    api('login').then(function (s) { if (S.asCode || !S.gMode) return; S.s = s; LS.setJSON('gsess', s); pickSite(s); renderSoft(); loadSwx(false); }).catch(function (e) { failMsg(e); });
+    api('login').then(function (s) { if (S.asCode || !S.gMode) return; wlnkHere(); S.s = s; LS.setJSON('gsess', s); pickSite(s); renderSoft(); loadSwx(false); }).catch(function (e) { failMsg(e); });
     return;
   }
   S.busy = true; render();
   api('login').then(function (s) {
-    S.busy = false; S.s = s; LS.setJSON('gsess', s); S.site = LS.get('site'); pickSite(s);
+    wlnkHere(); S.busy = false; S.s = s; LS.setJSON('gsess', s); S.site = LS.get('site'); pickSite(s);
     loadSeen(); S.feed = LS.getJSON('feed'); S.here = LS.getJSON('here'); S.fc = LS.getJSON('fc'); S.swx = LS.getJSON('swx'); S.swxAt = 0;
     go('hub'); loadFeed(true); dPrefetch(); dfResume();
   }).catch(function (e) { S.busy = false; var m = failMsg(e); if (m) { S.err = m; S.gMode = false; S.route = 'login'; render(); } });
@@ -12098,6 +12138,7 @@ function renderPeople() {
   if (!P) return h + '<div class="card sub" style="font-size:15px">讀取中…</div></div>';
   if (own) h += '<button class="big" data-act="padd">＋ 新增人員（自動給代碼）</button>';
   if (!S.asCode) h += '<button class="ghost" data-act="ilnkopen">📲 給員工的安裝連結（一次性，Android）</button>';
+  h += wayCard(P.people || []);
   ROLE_ORDER.forEach(function (role) {
     var list = (P.people || []).filter(function (p) { return (p.role || '施工人員') === role; });
     if (list.length) h += '<div class="card"><div class="ttl">' + esc(role) + '（' + list.length + '）</div>' + list.map(function (p) { return personRow(p, own); }).join('') + '</div>';
@@ -12122,13 +12163,37 @@ function listCard(title, rows, key) {
   return '<div class="card"><div class="ttl">' + title + '（' + rows.length + '）</div>' + shown.map(function (t) { return '<div class="sub" style="font-size:13.5px;line-height:21px">' + esc(t) + '</div>'; }).join('') +
     (rows.length > 8 ? '<button class="link" data-act="pmore" data-v="' + key + '">' + (more ? '收起來' : '看全部') + '</button>' : '') + '</div>';
 }
+/** 這個人用網頁版還是 App（12/30h；使用者 2026-12-30「幫我查詢目前那個裝置是網頁版」）：看他綁的每一個裝置寫的是網頁還是 App */
+function wayOf(p) {
+  var w = { web: 0, app: 0, n: 0 };
+  (p.binds || []).forEach(function (b) { w.n++; if (/網頁/.test(b.at || '')) w.web++; else if (/App/.test(b.at || '')) w.app++; });
+  return w;
+}
+function wayTags(p) {
+  var w = wayOf(p), h = '';
+  if (w.web) h += ' <span class="ptag bind">🌐 網頁版' + (w.web > 1 ? ' ' + w.web + ' 個' : '') + '</span>';
+  if (w.app) h += ' <span class="ptag app">📱 App' + (w.app > 1 ? ' ' + w.app + ' 個' : '') + '</span>';
+  if (w.n > w.web + w.app) h += ' <span class="ptag bind">📱 已綁 ' + (w.n - w.web - w.app) + ' 個裝置</span>';
+  if (!w.n && p.on && p.bindRole) h += ' <span class="ptag none">' + (p.noPhone ? '沒有手機' : p.lastLogin ? '等他重新登入' : '還沒登入') + '</span>';
+  return h;
+}
+function wayCard(list) {
+  var ps = list.filter(function (p) { return p.on && p.bindRole && p.binds; }), row = function (tag, a) {
+    return a.length ? '<div class="wayr">' + tag + '<div>' + a.map(function (p) { return esc(p.name) + (p.noPhone && !wayOf(p).n ? '（沒有手機）' : ''); }).join('、') + '</div><em>' + a.length + '</em></div>' : '';
+  };
+  if (!ps.length) return '';
+  return '<div class="card"><div class="ttl">現在誰用網頁版、誰用 App</div>' +
+    row('<span class="ptag bind">🌐 網頁版</span>', ps.filter(function (p) { return wayOf(p).web; })) +
+    row('<span class="ptag app">📱 App</span>', ps.filter(function (p) { return wayOf(p).app; })) +
+    row('<span class="ptag none">還沒登入</span>', ps.filter(function (p) { return !wayOf(p).n; })) + '</div>';
+}
 function personRow(p, own) {
   var open = S.peopleOpen === p.name;
   var info = [p.lastLogin ? '最後登入 ' + p.lastLogin + (p.client ? '・' + p.client : '') : '還沒登入過'];
   if (p.used) info.push('本人用過');
   // 12/15f 代碼綁一支手機（收件服務第 100 版）：只有施工人員要綁（bindRole）
   var h = '<div class="prow' + (p.on ? '' : ' off') + '" data-act="popen" data-v="' + esc(p.name) + '"><div class="grow"><b style="font-size:17px">' + esc(p.name) + '</b>' + (p.full ? '　' + esc(p.full) : '') +
-    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') + (p.bound ? ' <span class="ptag bind">' + (p.binds && p.binds.length ? '📱 已綁 ' + p.binds.length + ' 個裝置' : '📱 已綁手機') + '</span>' : '') +
+    (p.owner ? ' <span class="ptag">⭐ 最終權限</span>' : '') + (p.on ? '' : ' <span class="ptag red">已剔除</span>') + (p.binds ? wayTags(p) : p.bound ? ' <span class="ptag bind">📱 已綁手機</span>' : '') +
     '<div class="sub">' + esc(info.join('・')) + '</div></div>' + (own && p.code ? '<span class="pcode">' + esc(p.code) + '</span>' : '') + '<span class="chev">' + (open ? '▲' : '▼') + '</span></div>';
   if (!open) return h;
   h += '<div class="pact">';
@@ -12178,7 +12243,7 @@ function bindBoxHtml(p) {
 function wlnkBoxHtml(p) {
   var w = p.wl, live = w && w.state === 'new', t = !w ? '傳給他，他點開按「登入」就進網頁版，不用打代碼。只能用一次。' :
     live ? '<b style="color:var(--teal);font-size:13.5px">還沒用</b>：' + esc(w.at) + ' 產生，' + w.days + ' 天內有效。' :
-    w.state === 'used' ? '✅ 用掉了：' + esc(w.when) + (w.what ? '・' + esc(w.what) : '') + '。不是他本人就按上面的「解除」。' : esc(w.word) + '了（' + esc(w.at) + ' 產生的）。';
+    w.state === 'used' ? '✅ 用掉了：' + esc(w.when) + (w.what ? '・' + esc(w.what) : '') + '。不是他本人就按上面的「解除」。' : esc(w.word) + '了' + (w.state === 'void' && w.what ? '：' + esc(w.what) + '，這個連結誰都不能再用' : '') + '（' + esc(w.at) + ' 產生的）。';
   return '<div class="pbind' + (live ? ' on' : '') + '"><div class="grow"><b>🔗 登入連結（一次性）</b><div class="sub">' + t + '</div></div>' +
     '<button class="mini" data-act="wlnkopen" data-v="' + esc(p.name) + '">' + (live ? '看連結' : '產生') + '</button></div>';
 }
@@ -12192,8 +12257,9 @@ function wlnkModal(m) {
     (navigator.share ? '<button class="big" style="margin:0;background:var(--green)" data-act="wlnkshare">傳 LINE…</button>' : '<span></span>') + '</div>' +
     '<div class="box" style="margin-top:12px;font-size:15px"><b>只能用一次</b><div>先按「登入」的那支手機才算數，之後再轉傳給誰都打不開。' + WLNK_DAYS + ' 天沒用就過期。</div></div>' +
     '<button class="ghost red" data-act="wlnkvoid">' + (m.busy ? '處理中…' : '作廢這個連結') + '</button>';
-  else h += '<div class="card" style="margin:8px 0 0;box-shadow:none;border:1px solid var(--line)">' + ilnkStep('①', '產生以後，用 LINE 傳給<b>他本人</b>') + ilnkStep('②', '他點開按「<b>登入</b>」就進網頁版，不用打代碼') +
-    ilnkStep('③', '用過就失效，再轉傳給別人也打不開') + '</div>' +
+  else h += (bs.some(function (b) { return /網頁/.test(b.at || '') && b.k !== 'pc'; }) ? '<div class="box" style="margin-top:8px;font-size:15.5px;border-color:var(--teal);background:#E9F7F6"><b>他的手機已經是網頁版了</b><div>直接打開就好，不用再給連結。換手機、或他自己登出了才要產生。</div></div>' : '') +
+    '<div class="card" style="margin:8px 0 0;box-shadow:none;border:1px solid var(--line)">' + ilnkStep('①', '產生以後，用 LINE 傳給<b>他本人</b>') + ilnkStep('②', '他點開按「<b>登入</b>」就進網頁版，不用打代碼') +
+    ilnkStep('③', '登入了就失效（他自己打代碼登入也一樣），再轉傳給別人也打不開') + '</div>' +
     (bs.length && (mx.any || bs.some(function (b) { return b.k !== 'pc'; })) ? '<div class="note" style="font-size:15px;margin-top:8px">他登入以後，' + (mx.any ? '原本那個裝置（' + esc(bs[0].at || '') + '）' : '名額滿的話，最舊的那支') + '會自動登出，你不用另外按「解除」。</div>' : '') +
     '<button class="big" style="margin-top:12px" data-act="wlnkmake"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? '產生中…' : '產生連結') + '</button>';
   return h + (m.err ? '<div class="err" style="margin-top:8px">' + esc(m.err) + '</div>' : '') + '<button class="ghost" data-act="mclose">關閉</button>';
@@ -12359,17 +12425,54 @@ function adminCounts() {
   var a = S.adminAll || [];
   return { pending: a.filter(function (e) { return e.reqStatus === '待確認'; }).length, unfiled: a.filter(function (e) { return e.site === UNFILED; }).length };
 }
-function adminCard() {
-  var c = adminCounts(), own = isOwner(), n = waitList().length;
-  var h = '<div class="card admin"><b style="font-size:17px">' + (own ? '⭐ 開發者（Google 已驗證）' : '管理者') + '</b>';
-  h += '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="people">👥 人員管理</button>' +
-    '<button class="ghost" style="margin:0" data-act="adminq">👷 等我確認' + badgeHtml(n) + '</button></div>' +
-    '<button class="ghost" style="margin:8px 0 0" data-act="ilnkopen">📲 給員工的安裝連結（一次性）</button>';
-  if (S.adminAll) h += '<div class="sub" style="margin-top:6px">施工人員傳的、等你確認 ' + n + ' 筆' + (c.pending || c.unfiled ? '（等你同意 ' + c.pending + ' ・ 未分組 ' + c.unfiled + '）' : '') + '（最近 62 天）</div>';
-  if (!own && gCan()) h += '<button class="link" data-act="gverify">🔐 要改人員名單：用 Google 登入（開發者）</button>';
-  // 在裡面就能登出這一台（使用者 2026-11-14「要，加上去」：iPad 借別人用、不見了）
-  if (own && S.gMode) h += '<button class="link red" style="display:block;margin-top:4px" data-act="gouthere">🚪 這台登出 Google</button>';
-  return h + '</div>';
+/**
+ * 管理（12/30h；使用者 2026-12-30 圈首頁最上面那一張「⭐ 開發者（Google 已驗證）」：「這裡怎麼跟apk不一樣」）：
+ * App 的首頁沒有那一張——人員管理、切換身分、登出都在「我的 → 管理」（經典在首頁最下面）。安裝連結在人員管理裡面；等我確認在三個數字那一排（經典：有才出現的那一張）。
+ */
+function mgRows() {
+  var own = isOwner() && S.gMode;
+  return [['people', '👥', '#5B5FC7', '人員管理', '代碼、登入紀錄、新增剔除、登入連結']].concat(own ? [
+    ['asopen', '🔁', '#12A3A8', '切換身分', '換成主任、老闆、公司、施工人員來測試'],
+    ['gouthere', '🚪', '#6B7785', '登出', '這' + (deviceKind() === 'phone' ? '支手機' : '一台') + '登出 Google（開發者）']] : []);
+}
+/** 新版「我的」 */
+function mgSec() {
+  if (!isAdmin() || S.asCode) return '';
+  return nsSec('管理') + '<div class="nscard">' + mgRows().map(function (r) {
+    return '<button class="nsrow big" data-act="' + r[0] + '"><span class="nsico" style="background:' + hexA(r[2], 0.18) + '">' + r[1] + '</span><span class="tx">' + r[3] + '<small>' + r[4] + '</small></span><span class="nsgo">›</span></button>';
+  }).join('') + '</div>';
+}
+/** 經典首頁最下面 */
+function mgBtns() {
+  if (!isAdmin() || S.asCode) return '';
+  return mgRows().map(function (r) { return '<button class="ghost' + (r[0] === 'gouthere' ? ' red' : '') + '" data-act="' + r[0] + '">' + r[1] + ' ' + r[3] + (r[0] === 'gouthere' ? '' : '（' + (r[0] === 'people' ? '代碼、登入紀錄、新增剔除' : '測試用') + '）') + '</button>'; }).join('');
+}
+/** 經典首頁：有還沒確認的才出現（跟 App 一樣） */
+function waitHomeCard() {
+  var n = isAdmin() && !S.asCode ? waitList().length : 0;
+  return n ? '<button class="waithome" data-act="nav" data-v="adminq"><span><b>👷 等我確認 ' + n + ' 筆</b><em>施工人員傳的；點進去一筆一筆確認</em></span><i>›</i></button>' : '';
+}
+/** 切換身分：選一個人（跟 App 同一個視窗） */
+var AS_ORDER = ['主任', '老闆', '公司', '施工人員'];
+ACT.asopen = function () {
+  if (!S.gMode) return;
+  S.peopleErr = ''; S.modal = { type: 'aspick' }; renderModal();
+  if (!S.people && !S.peopleBusy) loadPeople().then(function () { if (S.modal && S.modal.type === 'aspick') renderModal(); });
+};
+ACT.aspick = function (n) { if (S.busy) return; closeModal(); ACT.asgo(n); };
+function asPickModal() {
+  var P = S.people, h = '<h3>要換成誰？（測試用）</h3><div class="note" style="margin-bottom:8px">本人用過的不能換（本人自己登入過一次就算）。你換過去的不算本人登入。</div>';
+  if (!P) return h + '<div class="note" style="font-size:16px;padding:14px 0">' + (S.peopleErr ? '<span style="color:var(--red)">' + esc(S.peopleErr) + '</span>' : '讀取人員名單…') + '</div><button class="ghost" data-act="mclose">取消</button>';
+  AS_ORDER.forEach(function (role) {
+    var l = (P.people || []).filter(function (p) { return p.role === role; }).sort(function (a, b) { return (a.on ? 0 : 1) - (b.on ? 0 : 1) || (a.used ? 1 : 0) - (b.used ? 1 : 0); });
+    if (!l.length) return;
+    h += '<div class="label" style="margin-top:8px">' + esc(role) + '</div>' + l.map(function (p) {
+      var ok = p.on && !p.used;
+      return '<button class="asrow' + (ok ? '' : ' no') + '"' + (ok ? ' data-act="aspick" data-v="' + esc(p.name) + '"' : ' disabled') + '><span><b>' + esc(p.name + (p.full ? '（' + p.full + '）' : '')) + '</b><em>' +
+        (!p.on ? '已剔除，不能換' : p.used ? '本人已經用過，不能換' : '本人還沒用過 ✓') + '</em></span><i>換</i></button>';
+    }).join('');
+  });
+  return h + '<button class="ghost" style="margin-top:10px" data-act="mclose">取消</button>';
 }
 // ---------- 💻 叫電腦同步日誌（只有開發者；收件服務第 79 版 pcsync，使用者 2026-11-25「因為有時候是請你做大更改，我人剛好不在電腦前」）----------
 // 按了以後收件服務記一件工作，電腦上的小程式（工作排程每分鐘來問一次）照做、回報；這裡每 6 秒問一次做到哪。
@@ -15416,18 +15519,19 @@ function nsHome() {
   var avd = S.s ? avImg(S.s.name) : '';   // 自己的頭貼（第 108 版）：有就放在問候前面（點了去「我的」），沒有照舊 👷
   var h = '<div class="nsw"><div class="nshd"><h1>' + (avd ? '<button class="avhd" data-act="nstab" data-v="me">' + avCircle(S.s.name, 40) + '</button>' + hello(now) : hello(now) + ' 👷') + '</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
   if (S.feedErr) h += '<div class="box" style="font-size:14px">' + esc(S.feedErr) + '</div>';
-  h += wlWelcome();   // 用登入連結剛進來：剩下的兩步（12/30f）
-  // 經典首頁最上面那幾張：管理者的待處理、施工人員「派給你的工作」
-  if (isAdmin() && !S.asCode) h += adminCard();
+  h += wlNoteCard() + wlWelcome();   // 用登入連結剛進來：剩下的兩步（12/30f）
+  // 施工人員「派給你的工作」（開發者那一張 12/30h 拿掉：App 的首頁沒有，都在「我的 → 管理」）
   if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
   // 開發者多一格「等我確認」（12/23b）：施工人員傳的、還沒確認的
   var wt = isAdmin() && !S.asCode && todos;
   var stats = '<div class="nsstats' + (wt ? ' four' : '') + '">' + nsStat(hot, '今天要注意', '#F5821F', 'nsrem') + nsStat(fresh, '新消息', 'var(--red)', 'nsnews') + (wt ? nsStat(S.adminAll ? waitList().length : '…', '等我確認', '#1E9E6A', 'adminq') : '') +
     (todos ? nsStat(todos.filter(function (x) { return !x.done; }).length, '待辦還沒做', 'var(--nsDeep)', 'nstab', 'todo') : nsStat(sites.filter(function (x) { return !x.done; }).length, '我的工地', 'var(--nsDeep)', 'nstab', 'site')) + '</div>';
   // 專案盈餘（老闆、開發者）
-  var extra = profitSees() ? '<div class="nscells one"><button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>每個工地：合約 − 發包廠商（只算已發包的）</em></span></button>' +
+  var two = profitSees() && csSees();
+  var extra = profitSees() ? '<div class="nscells' + (two ? '' : ' one') + '">' +
     // 發包彙整（12/30g）：只有開發者；共用採購（12/28a）搬進它最上面「共用」那一格，跟 App 一樣（使用者 2026-12-28「首頁的共用應該在第二張圖這里」）
-    (csSees() ? '<button class="nscell" data-act="csopen"><i style="background:#9B51E0">🤝</i><span><b>發包彙整</b><em>所有工地的發包單價放在一起比</em></span></button>' : '') + '</div>' : '';
+    (two ? '<button class="nscell" data-act="csopen"><i style="background:#9B51E0">🤝</i><span><b>發包彙整</b><em>比各工地單價</em></span></button>' : '') +
+    '<button class="nscell" data-act="profitopen"><i style="background:#16A6A0">💰</i><span><b>專案盈餘</b><em>' + (two ? '合約 − 發包廠商' : '每個工地：合約 − 發包廠商（只算已發包的）') + '</em></span></button></div>' : '';
   // 今日提醒這一塊大家都有、一直都在；沒有提醒也留著、寫一句
   var wide = mq(900);
   var remH = nsSec('今日提醒') + '<div class="nscard fill">' + nsRemRows(wide) + '</div>';
@@ -15453,7 +15557,7 @@ function nsHome() {
     if (weekH && hasWx) h += '<div class="nscols eq wk2"><div class="wkl"><div class="wkin">' + weekH + '</div></div><div>' + nsWx(hasFc ? S.fc : null, swxA) + '</div></div>';
     else h += weekH + (hasWx ? nsWx(hasFc ? S.fc : null, swxA) : '');
   }
-  else h += stats + (extra ? extra.replace('class="nscells one"', 'class="nscells one" style="margin-top:11px"') : '') + remH + weekH + newsH;
+  else h += stats + extra + remH + weekH + newsH;
   // 最下面：這週天氣（手機窄的才在這裡）、工作狀況、叫電腦同步日誌（跟 App 一樣放在最新消息的下面）
   var bottom = (!wide && hasWx ? weekWeather(hasFc ? S.fc : null, swxA) : '');
   // 施工人員：這週天氣下面「注意／待處理」（12/15d；使用者 2026-12-15 圈這裡「新增注意/待處理事項功能」）
@@ -15526,6 +15630,7 @@ function nsMe() {
   h += nsSec('外觀') + '<div class="nscard pad">' + nsPicker() + '<div class="note" style="margin-top:10px">選了馬上換；存在' + (PCAPP || (!IOS && !ANDROID) ? '這台電腦' : '這支手機') + '，每個人可以不一樣。</div></div>';
   // 字體大小（12/20a；使用者 2026-12-20「幫我在(我的)功能內新增可以調整字體大小功能」）
   h += nsSec('字體大小') + '<div class="nscard pad">' + fzPicker() + '</div>';
+  h += mgSec();   // 管理（12/30h，跟 App 一樣）
   // 通知、桌面小工具（跟經典首頁最下面一樣的那幾顆）
   h += nsSec('通知・小工具') + wpCard();
   if ((IOS || MAC) && (S.code || S.saved || (S.gMode && isOwner()))) h += '<button class="ghost" data-act="widgethelp">' + (MAC ? '🖥️ 放到 Mac 桌面的小工具（教學）' : '📱 放到 ' + DEV + ' 桌面的小工具（教學）') + '</button>' +
@@ -15787,7 +15892,7 @@ S.site = LS.get('site');
 // 通行證過期會回登入畫面；要換人用首頁的「🚪 這台登出 Google」
 // 小工具的全螢幕（FROM_SAPP）：代碼是小工具放進來的，直接進去，不用再按一次「登入」
 // 一次性安裝連結（?dl=…）：只顯示下載頁，不登入
-// 一次性登入連結（?in=…，12/30f）：這台已經登入過的照樣直接進去（連結不會用掉）；被移除了才用新的連結
+// 一次性登入連結（?in=…，12/30f）：這台已經登入過的照樣直接進去（12/30h 起連結也算用掉，wlnkHere）；被移除了才用新的連結
 if (ILNK) ilnkStart(); else if (S.gs) gsEnter(true); else if (S.saved) ACT.login(); else if (WLNK) wlnkStart(); else render();
 </script>
 </body>
