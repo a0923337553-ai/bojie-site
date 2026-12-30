@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-7RH4ZXia2EKnGPUCapQl5Z7BWcRk5nfi+IptNf7ONuA=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-uxELdxRQbqrDGpf0P7Nu4F1vrQdj9+cCf5SwkQbtwjY=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -62,6 +62,16 @@ var FZ = (function () {
   }
   return F;
 })();
+// iPhone／iPad 點「登入連結」進來的（12/30m；使用者 2026-12-30「傳給特定得人他還是要輸入代碼 這里是不是有問題」）：
+// 主畫面的圖示要記住這個連結。圖示的說明直接寫明「打開＝這個連結」，放在平常那一份 manifest.json 前面（蘋果只看第一個）。
+// 以前是載入以後才換成沒寫打開哪裡的那一份（manifest-in.json），Boss 那支 iPhone 的圖示沒帶到連結 → 又要打代碼。
+(function () {
+  var m = /[?&]in=([A-Za-z0-9]{20,40})/.exec(location.search), n = navigator;
+  if (!m || !(/iPhone|iPod|iPad/.test(n.userAgent) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1))) return;
+  var d = location.origin + location.pathname.replace(/[^\/]*$/, ''), ic = function (z) { return { src: d + 'icon-' + z + '.png', sizes: z + 'x' + z, type: 'image/png' }; };
+  document.write('<link rel="manifest" href="data:application/manifest+json,' + encodeURIComponent(JSON.stringify({ name: '柏捷工地App', short_name: '柏捷工地',
+    start_url: location.origin + location.pathname + '?in=' + m[1], scope: d, display: 'standalone', background_color: '#f4f5f7', theme_color: '#1f3a5f', icons: [ic(192), ic(512)] })) + '">');
+})();
 </script>
 <title>柏捷工地</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -78,7 +88,8 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
-  2026-12-30（12/30k，使用者「當資料被刪除後 為何在日曆還會看到有藍色的點」）：日誌刪光、存好以後月曆的點和下面「做了什麼」馬上拿掉（dlCalPatch；收件服務第 126 版）。
+  2026-12-30（12/30m，使用者圈「我有代碼，用代碼登入」說「不要留一個這個 這樣這個連結還是有用」）：不能用了的登入連結，那一頁只剩說明，沒有任何可以往下走的按鈕；重新整理也一樣。iPhone 主畫面的圖示沒帶到連結、還是要打代碼的修好（圖示說明寫明連結＋cookie＋「貼上登入連結」；使用者「傳給特定得人他還是要輸入代碼 這里是不是有問題」）。
+2026-12-30（12/30k，使用者「當資料被刪除後 為何在日曆還會看到有藍色的點」）：日誌刪光、存好以後月曆的點和下面「做了什麼」馬上拿掉（dlCalPatch；收件服務第 126 版）。
   2026-12-30（12/30j，使用者「不能再LINE點開然後上傳嗎」「為何要每小時 太短了」「派工的照片…」）：LINE 的檔案可以分享進來（Android 主畫面圖示，
     manifest-dev.json＋share-sw.js）、派工的照片直接顯示、Google 小視窗帶著帳號（dHintLearn），允許過的不用再選。
   2026-12-30（12/30e，使用者「現在要換」）：登入頁、首頁最下面改寫「從 App 換成網頁版」的四步（原本寫已經裝 App 的照舊用 App）。
@@ -1333,7 +1344,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30k';
+var WEB_VERSION = '12/30m';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -1359,8 +1370,12 @@ var ILNK = (/[?&]dl=([A-Za-z0-9]{8,40})/.exec(location.search) || [])[1] || '';
 // 一次性登入連結（12/30f，收件服務第 122 版；使用者 2026-12-30「能不能讓開發人員生成的連結是一次性的,該連結是可以連到我們的網頁」）：網址帶 ?in=<連結碼>
 var WLNK = (/[?&]in=([A-Za-z0-9]{20,40})/.exec(location.search) || [])[1] || '';
 // iPhone／iPad：主畫面的圖示跟 Safari 是分開記的，要把這個連結一起帶進圖示（在圖示裡才按「登入」）。
-// 平常的 manifest.json 寫死打開首頁；這一份沒寫 → iPhone 會記現在這個網址
-if (WLNK && IOS) (function () { var l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', 'manifest-in.json'); })();
+// 圖示的說明在最上面那一段就寫好了（12/30m）；平常那一份拿掉
+if (WLNK && IOS) (function () { var l = document.querySelector('link[rel="manifest"][href="manifest.json"]'); if (l) l.parentNode.removeChild(l); })();
+// 再放一份在 cookie：iOS 17.2 起，加入主畫面的時候 Safari 會把 cookie 一起複製給圖示。圖示打開沒帶到連結，就從這裡拿（用掉、不能用了就清掉）
+var WLCK = false;
+function wlCookie(v) { try { document.cookie = 'bjin=' + (v || '') + ';path=' + location.pathname.replace(/[^\/]*$/, '') + ';max-age=' + (v ? 259200 : 0) + ';samesite=lax' + (location.protocol === 'https:' ? ';secure' : ''); } catch (e) { } }
+function wlFromCookie() { var m = null; try { m = /(?:^|;\s*)bjin=([A-Za-z0-9]{20,40})/.exec(document.cookie); } catch (e) { } return m ? m[1] : ''; }
 var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 // 外面載的三個工具都對檢查碼（12/30d）：那邊的檔案被人換過＝不執行
 var SRI = { pdf: 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==',
@@ -2392,7 +2407,7 @@ function standalone() { return !!(window.navigator.standalone || (window.matchMe
 var WL = { busy: false, name: '', err: '', dead: false, why: '', go: false, goErr: '' };
 function deviceName() { return ANDROID ? (isTablet() ? '平板' : 'Android 手機') : IPAD ? 'iPad' : IOS ? 'iPhone' : MAC ? 'Mac' : '電腦'; }
 /** 用掉了、不用了：從網址拿掉（重新整理、加書籤都不會再帶著） */
-function wlnkStrip() { WLNK = ''; try { history.replaceState(history.state, '', location.pathname); } catch (e) { } }
+function wlnkStrip() { WLNK = ''; WLCK = false; wlCookie(''); try { history.replaceState(history.state, '', location.pathname); } catch (e) { } }
 /**
  * 這支早就登入了（打代碼、或以前的連結），又點了登入連結（12/30h，收件服務第 125 版；使用者 2026-12-30「輸入代碼後點連結可以連到網頁 不是要報銷嗎」）：
  * 照樣直接進去，但是跟收件服務說這個連結不能再用了，首頁上面寫一句。以前只是不理它 → 那個連結還可以轉傳給別人用。
@@ -2418,21 +2433,38 @@ function wlNoteCard() {
 function wlnkStart(why) {
   WL = { busy: true, name: '', err: '', dead: false, why: why || '', go: false, goErr: '' };
   S.busy = false; S.route = 'wlnk'; S.modal = null; renderModal(); render();
-  api('wl', { wl: WLNK, op: 'info' }).then(function (r) { WL.busy = false; WL.name = r.name || ''; render(); },
-    function (e) { WL.busy = false; WL.err = errText(e); WL.dead = !!(e && /^WL/.test(String(e.error || ''))); render(); });
+  api('wl', { wl: WLNK, op: 'info' }).then(function (r) { WL.busy = false; WL.name = r.name || ''; if (IOS && !standalone()) wlCookie(WLNK); render(); },
+    function (e) {
+      WL.busy = false; WL.err = errText(e); WL.dead = !!(e && /^WL/.test(String(e.error || '')));
+      if (WL.dead) { wlCookie(''); if (WLCK) { wlnkStrip(); S.route = 'login'; S.err = why || ''; } }   // 從 cookie 拿到的已經不能用：當作沒有，照平常的登入畫面
+      render();
+    });
+}
+/** 圖示裡沒帶到連結（舊的圖示、舊的 iOS）：把 LINE 那個連結複製過來貼上（12/30m）。只收登入連結，不收代碼 */
+function wlPasteBox() {
+  return '<div class="box" style="border-color:var(--green);background:#F1FAF5;font-size:16px"><b style="font-size:18px">有開發者給的登入連結？</b><div style="line-height:1.6;margin-top:4px">到 LINE 長按那個連結 →「複製」→ 回來按下面這顆。</div>' +
+    '<button class="big" style="margin-top:10px;background:var(--green)" data-act="wlnkpaste">📋 貼上登入連結</button>' + (WL.pErr ? '<div class="err" style="margin-top:8px">' + esc(WL.pErr) + '</div>' : '') + '</div>';
+}
+function wlPasted(x) {
+  var m = /[?&]in=([A-Za-z0-9]{20,40})/i.exec(x || '');
+  if (m) { WLNK = m[1].toLowerCase(); WLCK = false; wlnkStart(); return; }
+  WL.pErr = x ? '複製到的不是登入連結，回 LINE 再複製一次。' : ''; render();
 }
 function renderWlnk() {
   var h = topBar('柏捷工地', null) + '<div class="wrap narrow">', foot = '<div class="sub" style="text-align:center">網頁版 ' + WEB_VERSION + '</div></div>';
   if (WL.busy) return h + '<div class="card note" style="font-size:17px;text-align:center;padding:26px 12px">檢查連結中…</div></div>';
   if (WL.err) return h + '<div class="box" style="border-color:var(--red);background:#FDECEC"><b style="font-size:19px">' + (WL.dead ? '🚫 這個連結不能用了' : '讀不到') + '</b><div style="font-size:16.5px;line-height:1.6;margin-top:4px">' +
-    esc(WL.dead && WL.why ? WL.why : WL.err) + '</div></div>' + (WL.dead && IOS && !standalone() ? '<div class="box" style="font-size:16px"><b>已經登入過的</b><div>回主畫面，點「<b>柏捷工地</b>」圖示就直接進去，不用再點連結。</div></div>' : '') + (WL.dead ? '<button class="ghost" data-act="wlnkcode">我有代碼，用代碼登入</button>' : '<button class="big" data-act="wlnkretry">再試一次</button>') + foot;
+    esc(WL.dead && WL.why ? WL.why : WL.err) + '</div></div>' + (WL.dead && IOS && !standalone() ? '<div class="box" style="font-size:16px"><b>已經登入過的</b><div>回主畫面，點「<b>柏捷工地</b>」圖示就直接進去，不用再點連結。</div></div>' : '') +
+    (WL.dead && IOS && standalone() ? wlPasteBox() : '') +
+    (WL.dead ? '</div>' : '<button class="big" data-act="wlnkretry">再試一次</button>' + foot);   // 12/30m：不能用了就停在這裡，不留「用代碼登入」（使用者：「這樣這個連結還是有用」）
   if (INAPP) return h + '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b style="font-size:19px">先換到手機的瀏覽器</b><div style="font-size:16.5px;line-height:1.6;margin-top:4px">你現在是在 LINE（或別的 App）裡面打開的，在這裡登入，關掉就找不回來。（連結還沒用掉）</div>' +
     '<button class="big" style="margin-top:12px;background:var(--teal)" data-act="openchrome">🌐 用' + (IOS ? ' Safari ' : '瀏覽器') + '打開</button><div class="note" style="margin-top:6px">按了沒反應：按' + (IOS ? '右下角' : '右上角「⋮」') + '→「' + (IOS ? '用預設瀏覽器開啟' : '用其他瀏覽器開啟') + '」。</div></div>' + foot;
   var hi = '<div style="text-align:center;padding:10px 0 4px"><div style="font-size:26px;font-weight:800">👋 ' + esc(WL.name) + '</div><div style="font-size:17px;margin-top:4px;color:var(--muted)">這是給你一個人的登入連結</div></div>';
   var err = WL.goErr ? '<div class="err" style="margin-top:10px">' + esc(WL.goErr) + '</div>' : '';
   if (IOS && !standalone()) {
     h += '<div class="card">' + hi + ilnkStep('①', '按' + (IPAD ? '右上角' : '下面') + '的「<b>分享</b>」⬆︎') + ilnkStep('②', '往下找「<b>加入主畫面</b>」→ 按「加入」') +
-      ilnkStep('③', '回到主畫面，點「<b>柏捷工地</b>」圖示 → 按「<b>登入</b>」就好') + '</div>' + err +
+      ilnkStep('③', '回到主畫面，點<b>剛加的</b>「<b>柏捷工地</b>」圖示 → 按「<b>登入</b>」就好') +
+      '<div class="note" style="margin-top:8px">主畫面本來就有「柏捷工地」的：先把舊的刪掉。<b>不用打代碼</b>；如果叫你打代碼，按那一頁的「貼上登入連結」。</div></div>' + err +
       '<button class="link" style="display:block;margin:2px auto 10px;font-size:15px" data-act="wlnkgo" data-v="safari">' + (WL.go ? '登入中…' : '不放主畫面，直接在這裡登入') + '</button>';
   } else h += '<div class="card">' + hi + '<button class="big" style="margin-top:14px;font-size:22px;padding:16px;background:var(--green)" data-act="wlnkgo"' + (WL.go ? ' disabled' : '') + '>' + (WL.go ? '登入中…' : '登入') + '</button>' + err + '</div>';
   return h + '<div class="box" style="font-size:16px"><b>⚠️ 只能用一次，請不要傳給別人</b><div>登入以後，這個連結就失效了。<br>以後打開直接進去，不用再登入。</div></div>' + foot;
@@ -2455,7 +2487,10 @@ function codeOutBtn() {
 }
 function wlnkActs() {
   ACT.wlnkretry = function () { wlnkStart(WL.why); };
-  ACT.wlnkcode = function () { wlnkStrip(); S.route = 'login'; S.err = ''; render(); };
+  ACT.wlnkpaste = function () {
+    var ask = function () { wlPasted(prompt('長按這一格 → 貼上', '')); };
+    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(wlPasted, ask); else ask();
+  };
   ACT.wlwelx = function () { LS.set('wlwel', ''); render(); };
   ACT.wlnoteok = function () { S.wlNote = null; render(); };
   ACT.wlnkgo = function (v) {
@@ -2493,6 +2528,7 @@ function renderLogin() {
   }
   if (S.busy && S.saved) return h + '<div class="card note" style="font-size:18px;text-align:center;padding:30px 12px">登入中…</div></div>';   // 記住了：自己進去，不要閃一下登入畫面（12/30f）
   if (AWEB && INAPP) h += a2hsCard();   // 在 LINE 裡面打開的：先換到 Chrome 再輸入代碼（不然代碼會綁在 LINE 裡面這一個）
+  if (IOS && standalone() && !S.saved) h += wlPasteBox();   // iPhone 圖示：連結沒帶到就在這裡貼（12/30m）
   h += '<div class="card"><h2 style="margin:4px 0 10px;font-size:22px">用代碼登入</h2>';
   if (S.saved) {
     // 代碼記住了：鎖住、不顯示、不能改，只按「登入」（使用者 2026-11-08）
@@ -16574,7 +16610,7 @@ S.site = LS.get('site');
 // 小工具的全螢幕（FROM_SAPP）：代碼是小工具放進來的，直接進去，不用再按一次「登入」
 // 一次性安裝連結（?dl=…）：只顯示下載頁，不登入
 // 一次性登入連結（?in=…，12/30f）：這台已經登入過的照樣直接進去（12/30h 起連結也算用掉，wlnkHere）；被移除了才用新的連結
-if (ILNK) ilnkStart(); else if (S.gs) gsEnter(true); else if (S.saved) ACT.login(); else if (WLNK) wlnkStart(); else render();
+if (ILNK) ilnkStart(); else if (S.gs) gsEnter(true); else if (S.saved) ACT.login(); else if (WLNK) wlnkStart(); else if (IOS && standalone() && (WLNK = wlFromCookie())) { WLCK = true; wlnkStart(); } else render();
 </script>
 </body>
 </html>
