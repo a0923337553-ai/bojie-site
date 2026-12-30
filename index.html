@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-MjW/13rN+spX+0BehKTPq7MkJGIz4q4GQeufHUv2B9k=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-/SxsmTKZX6USBa8z11qd6pdu14mwcONHO0Bx5Cvf68Q=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -78,6 +78,8 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
+  2026-12-30（12/30j，使用者「不能再LINE點開然後上傳嗎」「為何要每小時 太短了」「派工的照片…」）：LINE 的檔案可以分享進來（Android 主畫面圖示，
+    manifest-dev.json＋share-sw.js）、派工的照片直接顯示、Google 小視窗帶著帳號（dHintLearn），允許過的不用再選。
   2026-12-30（12/30e，使用者「現在要換」）：登入頁、首頁最下面改寫「從 App 換成網頁版」的四步（原本寫已經裝 App 的照舊用 App）。
     2026-12-30（12/30d，使用者「apk跟網頁版的都做,看以後如何都可以用」）：Android 手機也可以整個用網頁版——手機返回鍵、往下拉不重新整理、
     填到一半的先存在手機、通知、放到主畫面。大家現在照舊用 App，想換再換。
@@ -1109,7 +1111,31 @@ body.ns { background:var(--nsBg); }
 .tkc { display:flex; flex-wrap:wrap; gap:6px; }
 .tkc span { border-radius:6px; padding:3px 7px; font-size:13px; font-weight:bold; white-space:nowrap; }
 .tkaw { font-size:14px; line-height:20px; font-weight:bold; color:#B42318; margin-top:5px; }
-.tkph { border:1px solid #C9D3DD; border-radius:8px; background:#fff; color:var(--navy); font-size:14px; font-weight:bold; padding:6px 12px; margin-top:8px; }
+/* 派工的照片：直接顯示（12/30j，跟 App 一樣），點了放大 */
+.tkpic { display:flex; align-items:center; justify-content:center; position:relative; width:140px; height:100px; margin-top:8px; border-radius:8px; overflow:hidden; background:#EAF0F4; cursor:pointer; }
+.tkpic.wide { width:100%; height:auto; min-height:120px; border-radius:10px; }
+.tkpic::before { content:'照片載入中…'; font-size:13px; color:var(--muted); }
+.tkpic.bad::before { content:'讀不到，點一下再試'; }
+.tkpic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.tkpic.wide img { position:static; height:auto; max-height:70vh; object-fit:contain; display:block; }
+.tkpic.ok::before { display:none; }
+/* 分享進來的檔案（12/30j）：一列一個可以點的 */
+.shrow { display:flex; align-items:center; width:100%; min-height:62px; border:0; border-radius:14px; background:#fff; padding:9px 14px; margin-bottom:9px; text-align:left; color:#18222E; box-shadow:0 1px 3px rgba(24,59,86,.10); }
+.shrow.on { background:#E6F6F4; }
+.shrow:disabled { opacity:.55; }
+.shrow i { flex:none; width:34px; font-style:normal; font-size:21px; }
+.shrow span { flex:1; min-width:0; }
+.shrow b { display:block; font-size:17px; line-height:22px; font-weight:500; overflow-wrap:anywhere; }
+.shrow.on b { font-weight:bold; }
+.shrow small { display:block; font-size:13px; line-height:17px; color:var(--muted); }
+.shrow em { flex:none; margin-left:8px; font-style:normal; font-size:14px; font-weight:bold; color:#0F8C86; white-space:nowrap; }
+.shrq { font-size:16px; font-weight:bold; margin:14px 2px 8px; }
+.shrg { font-size:14px; font-weight:bold; color:var(--muted); margin:10px 2px 6px; }
+.shrf { display:flex; align-items:baseline; margin-top:6px; }
+.shrf b { flex:1; min-width:0; font-size:16px; line-height:21px; overflow-wrap:anywhere; }
+.shrf span { flex:none; margin-left:8px; font-size:14px; color:var(--muted); }
+.shrbar { height:8px; border-radius:4px; background:#DCE4EA; overflow:hidden; margin-top:10px; }
+.shrbar i { display:block; height:100%; background:#16A6A0; }
 .tkmore { display:flex; width:100%; border:0; background:none; padding:4px 0; font-size:14px; font-weight:bold; color:var(--muted); text-align:left; }
 .tkmore span { flex:1; }
 /* 施工單：全部頁數（綁完可以多選） */
@@ -1306,7 +1332,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30i';
+var WEB_VERSION = '12/30j';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2049,7 +2075,7 @@ function render() {
     '<button class="ghost dim" data-act="tologin" style="margin-top:14px">回登入畫面</button></div>';
   else h = ({ hub: renderHub, work: renderWork, edit: renderEdit, view: renderView, site: renderSite, pours: renderPours, sheets: renderSheets, shub: renderSheetHub, scat: renderCatFolder,
     pdf: renderPdf, contracts: renderContracts, todo: renderTodo, logs: renderLogs, calendar: renderCal, tasks: renderTasks,
-    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, buy: renderBuy, csum: renderCsum, added: renderAdded, addedman: renderAddedMan, logfiles: renderLogFiles }[S.route] || renderHub)();
+    people: renderPeople, adminq: renderAdminQ, dlog: renderDlog, staff: renderStaff, mats: renderMats, progress: renderProgress, profit: renderProfit, buy: renderBuy, csum: renderCsum, added: renderAdded, addedman: renderAddedMan, logfiles: renderLogFiles, share: renderShare }[S.route] || renderHub)();
   if (S.asCode && S.route !== 'login') h = asBar() + h;   // 開發者切換成別人測試中
   nsApply();   // 外觀（經典／新版、顏色、背景；12/01i）
   $('app').innerHTML = h;
@@ -2057,6 +2083,7 @@ function render() {
   $('app').className = 'r-' + S.route;   // 電腦版：清單、表單那幾頁窄一點比較好讀
   if (S.route === 'login') { var c = $('code'); if (c) c.value = S.codeInput; }
   for (var k in keep) { var el = document.querySelector('[data-sk="' + k + '"]'); if (el) el.scrollTop = keep[k]; }
+  shrSetup();   // 開發者、老闆的 Android：讓 LINE 的分享清單有「柏捷工地」（12/30j）
   if (S.route === 'progress') pgAfter();   // 施工進度：甘特圖滑到今天（重畫時留在原本的地方）
   fillPhotos();
   if (S.route === 'edit') dfTouch();   // 填到一半的先存在手機（12/30d）
@@ -2073,7 +2100,7 @@ function renderModal() {
   var m = S.modal;
   if (!m) { $('modal').innerHTML = ''; bkSync(); return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
-    task: taskModal, taskwhy: taskWhyModal, tphoto: taskPhotoModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
+    task: taskModal, taskwhy: taskWhyModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal,
     padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, aspick: asPickModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal, swxpick: sgPickModal, sdall: sdAllModal }[m.type](m);
   var keepY = m.type === 'sdall' ? (document.querySelector('.sdgl') || {}).scrollTop || 0 : 0;
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
@@ -4983,7 +5010,8 @@ function lfDelModal(m) {
   return '<h3>刪掉「' + esc(m.f.title) + '」？</h3><div style="font-size:15px;line-height:22px;margin:6px 0 12px">雲端的這份會丟到垃圾桶，30 天內救得回來。</div>' +
     '<button class="big" style="background:var(--red)" data-act="lfdelyes">刪掉</button><button class="ghost" data-act="mclose">不要</button>';
 }
-function lfUpload(site, day, files, names) {
+/** cb：分享進來的那一頁用（12/30j），傳完叫一次，cb('')＝全部傳好、cb(訊息)＝沒傳完 */
+function lfUpload(site, day, files, names, cb) {
   var st = S.lf; if (st.site !== site || st.busy) return;
   var done = 0, before = 0, after = 0, n = files.length;
   st.msg = ''; st.busy = '⏳ 準備上傳…'; render();
@@ -5004,10 +5032,10 @@ function lfUpload(site, day, files, names) {
     return chain;
   }).then(function () {
     st.busy = ''; st.msg = '✅ 傳好了 ' + done + ' 份到 ' + rocDate(day) + ' 的日誌（' + (after * 10 < before * 9 ? '縮小過：' + cfSize(before) + ' → ' + cfSize(after) : cfSize(after)) + '）';
-    lfLoad(true, site); render();
+    var good = st.msg; lfLoad(true, site); if (cb) cb(done, '', good); render();
   }).catch(function (e) {
     st.busy = ''; st.msg = (done ? '沒有傳完（已經傳好 ' + done + ' 份）：' : '沒有傳上去：') + dlErrText(e) + '。再傳一次。';
-    lfLoad(true, site); render();
+    var bad = st.msg; lfLoad(true, site); if (cb) cb(done, bad, ''); render();
   });
 }
 function lfActs() {
@@ -5044,6 +5072,7 @@ function lfActs() {
     var m = S.modal; if (!m || m.type !== 'lfname' || !m.names.every(function (n) { return !lfProblem(n); })) return;
     closeModal();
     if (S.lf.site !== m.site) lfLoad(false, m.site);
+    if (m.share) { shrLog(m); return; }   // LINE 分享進來的（12/30j）
     lfUpload(m.site, m.day, m.files, m.names.map(function (n) { return n.trim(); }));
   };
   ACT.lfopen = function (id) {
@@ -7495,11 +7524,11 @@ function monthText(x) {
 
 /** 雲端的照片：第一次跟收件服務拿，之後用記住的。data-pid＝施工人員傳的、data-lid＝日誌的、data-nid＝注意事項的 */
 function fillPhotos() {
-  [['pid', 'w'], ['lid', 'l'], ['nid', 'n'], ['sid', 's']].forEach(function (kv) {
+  [['pid', 'w'], ['lid', 'l'], ['nid', 'n'], ['sid', 's'], ['tid', 't']].forEach(function (kv) {
     var imgs = document.querySelectorAll('img[data-' + kv[0] + ']');
     for (var i = 0; i < imgs.length; i++) {
       var id = imgs[i].getAttribute('data-' + kv[0]), key = kv[1] + ':' + id;
-      if (S.photos[key] && S.photos[key] !== 'loading') imgs[i].src = S.photos[key];
+      if (S.photos[key] && S.photos[key] !== 'loading') { imgs[i].src = S.photos[key]; if (kv[1] === 't') imgs[i].parentNode.classList.add('ok'); }
       else if (!S.photos[key]) loadPhoto(kv[0], kv[1], id);
     }
   });
@@ -7519,12 +7548,15 @@ function pumpPhotos() {
 }
 function fetchPhoto(attr, kind, id) {
   var key = kind + ':' + id;
-  var p = kind === 'w' ? api('photoget', { fileId: id }) : kind === 'l' ? api('logphoto', { id: id }) : kind === 's' ? api('smat', { op: 'photo', id: id.split('|')[0], pid: id.split('|')[1] }) : api('notice', { op: 'photo', id: id });
+  var p = kind === 'w' ? api('photoget', { fileId: id }) : kind === 'l' ? api('logphoto', { id: id }) : kind === 's' ? api('smat', { op: 'photo', id: id.split('|')[0], pid: id.split('|')[1] }) : kind === 't' ? api('task', { op: 'photo', id: id }) : api('notice', { op: 'photo', id: id });
   return p.then(function (r) {
     S.photos[key] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.data;
     var imgs = document.querySelectorAll('img[data-' + attr + '="' + id + '"]');
-    for (var i = 0; i < imgs.length; i++) imgs[i].src = S.photos[key];
-  }).catch(function () { delete S.photos[key]; });
+    for (var i = 0; i < imgs.length; i++) { imgs[i].src = S.photos[key]; if (kind === 't') imgs[i].parentNode.classList.add('ok'); }
+  }).catch(function () {
+    delete S.photos[key];
+    if (kind === 't') [].forEach.call(document.querySelectorAll('img[data-tid="' + id + '"]'), function (im) { im.parentNode.classList.add('bad'); });
+  });
 }
 
 // ---------- 動作 ----------
@@ -7556,12 +7588,235 @@ function a2hsCard() {
 /** 首頁最下面、「我的」：Android 手機的說明（App 和網頁版都可以） */
 function awebFoot() {
   var a = a2hsCard();
-  return (a ? '<div style="margin-top:10px">' + a + '</div>' : '') + (isAdmin() ? '<button class="ghost" style="margin-top:8px" data-act="apkhelp">📲 下載 Android App（安裝檔）</button>' : '') +
+  return (a ? '<div style="margin-top:10px">' + a + '</div>' : '') + shrTip() + (isAdmin() ? '<button class="ghost" style="margin-top:8px" data-act="apkhelp">📲 下載 Android App（安裝檔）</button>' : '') +
     '<div class="note" style="padding:4px 4px 0">手機上 App 和網頁版都可以用，內容一樣（App 多了桌面小工具）。' +
     (S.s && S.s.role === '管理者' ? '兩種都開了通知的話，同一件事會跳兩次。' : '手機上還有舊的「柏捷工地App」就把它刪掉，不然同一件事會跳兩次。要換回 App：請開發者按「解除」。') + '</div>';
 }
 /** 安全規則擋掉了什麼（正常是空的）：只有開發者看得到，請他截圖 */
 function cspNote() { return CSPV.length && S.s && S.s.role === '管理者' ? '<div class="note" style="color:#D33;padding:4px">🛡 安全規則擋掉了：' + esc(CSPV.join('、')) + '（功能不正常的話請截圖）</div>' : ''; }
+
+// ---------- LINE「分享」進來的檔案（12/30j；使用者 2026-12-30「不能再LINE點開然後上傳嗎?」） ----------
+// 跟 App 一樣（OpenPdf.kt、Open3D.kt）：LINE 裡的檔案按「分享」→「柏捷工地」→ 選工地 → 選施工單的資料夾／那一天的日誌 → 直接傳。
+// 只有 Android、放到主畫面的圖示才收得到（Chrome 的規定；蘋果沒有這個功能）。
+// 怎麼進來：manifest-dev.json 寫「收哪幾種檔」→ 手機把檔案丟到 ./share/ → share-sw.js 先放在這支手機 → 打開 ./?share=1 → 這裡拿出來。
+// 誰的手機才有：開發者（PDF、DWG、3D）、老闆（只有 3D），跟 App 一樣；其他人的分享清單不會多這一項。
+var SHR = { man: '', want: /[?&]share=/.test(location.search), on: false, stage: 'site', files: [], bad: [], err: '', site: '', folder: '', day: '', other: '', plans: null, say: '', pct: 0, res: null, busy: false, is3d: false };
+var SHR_LOG = '\u0001log';   // 「跟上次一樣」記的是施工日誌（資料夾名稱不會有這個字）
+function shrWho() { return !S.s || S.asCode ? '' : S.s.role === '管理者' ? 'dev' : S.s.role === '老闆' ? 'boss' : ''; }
+/** 登入的是開發者、老闆：主畫面的圖示換成「收得到檔案」的那一份說明，登記接檔案的那一支 */
+function shrSetup() {
+  if (!AWEB || INAPP || !S.s || S.asCode) return;
+  var w = shrWho(); if (w === SHR.man) return;
+  SHR.man = w;
+  var l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', w ? 'manifest-' + w + '.json' : 'manifest.json');
+  if (w && 'serviceWorker' in navigator) navigator.serviceWorker.register('share-sw.js', { scope: './share/' }).catch(function () { });
+}
+/** 「我的」最下面一行：怎麼用 */
+function shrTip() {
+  var w = shrWho(); if (!w || INAPP) return '';
+  return '<div class="note" style="padding:4px 4px 0">📎 LINE 裡的' + (w === 'dev' ? ' PDF、DWG、3D 檔' : ' 3D 檔') + '按「分享」→「柏捷工地」，選工地就傳上來。' +
+    (standalone() ? '分享清單沒有「柏捷工地」：主畫面這個圖示是以前放的，刪掉、再放一次就有。' : '要先放到主畫面才有。') + '</div>';
+}
+function shrDb(del) {
+  return new Promise(function (ok) {
+    try {
+      var q = indexedDB.open('bojieShare', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('s'); };
+      q.onerror = function () { ok(null); };
+      q.onsuccess = function () {
+        var db = q.result, tx = db.transaction('s', del ? 'readwrite' : 'readonly'), g = del ? tx.objectStore('s').delete('in') : tx.objectStore('s').get('in');
+        tx.oncomplete = function () { db.close(); ok(del ? null : g.result || null); };
+        tx.onerror = tx.onabort = function () { db.close(); ok(null); };
+      };
+    } catch (e) { ok(null); }
+  });
+}
+function shrExt(n) { return ((/\.(pdf|dwg|skp|glb)$/i.exec(n) || [])[1] || '').toLowerCase(); }
+function shrFile(x) {
+  var t = x.type || (x.blob && x.blob.type) || '', n = String(x.name || '').replace(/[\\\/]/g, '_').trim();
+  if (!shrExt(n)) { if (t === 'application/pdf') n = (n || '分享的檔案') + '.pdf'; else if (/acad|dwg/i.test(t)) n = (n || '分享的檔案') + '.dwg'; }
+  return new File([x.blob], n || '沒有名字的檔案', { type: t });
+}
+/** 工地：還在做的在前、已完工的在後 */
+function shrSites() { var a = feedSites().filter(function (x) { return x.name; }); return a.filter(function (x) { return !x.done; }).concat(a.filter(function (x) { return x.done; })); }
+function shrPdfs() { return SHR.files.filter(function (f) { return shrExt(f.name) === 'pdf'; }); }
+/** 資料夾的順序跟施工單那一頁一樣：施工圖在前，再來結算圖、自己建的 */
+function shrFolders(site) { var fs = catFolders(site), first = (S.office || {}).catFirst || []; return fs.filter(function (f) { return first.indexOf(f) >= 0; }).concat(fs.filter(function (f) { return first.indexOf(f) < 0; })); }
+function shrOpen() {
+  var none = /[?&]share=0/.test(location.search), who = shrWho();
+  SHR.on = true; SHR.stage = 'load'; SHR.files = []; SHR.bad = []; SHR.err = ''; SHR.site = ''; SHR.res = null; SHR.other = ''; SHR.is3d = false;
+  S.modal = null; renderModal(); S.route = 'share'; S.err = ''; render(); window.scrollTo(0, 0);
+  if (isOwner()) dPrefetch(null, true);   // 放進日誌要雲端鑰匙：先拿好
+  if (who === 'dev' && !S.office) loadOffice();
+  shrDb().then(function (v) {
+    var fs = none || !v || Date.now() - v.at > 86400000 ? [] : v.files || [], docs = [], d3 = [], bad = [];
+    fs.forEach(function (x) {
+      var f = shrFile(x), e = shrExt(f.name);
+      if (e === 'pdf' || e === 'dwg') { if (who === 'dev') docs.push(f); else bad.push('「' + f.name + '」：只有開發者可以放進施工單、施工日誌'); }
+      else if (e && who) d3.push(f);
+      else if (who) bad.push('「' + f.name + '」不是 PDF、DWG，也不是 3D 檔（.skp、.glb）');
+    });
+    if (v && v.more) bad.push('一次最多 10 份，後面 ' + v.more + ' 份沒有收');
+    d3.slice(docs.length ? 0 : 1).forEach(function (f) { bad.push('「' + f.name + '」：3D 檔一次傳一個，請回 LINE 單獨分享它'); });
+    SHR.is3d = !docs.length && d3.length > 0; SHR.files = docs.length ? docs : d3.slice(0, 1); SHR.bad = bad; SHR.stage = 'site';
+    if (!SHR.files.length) SHR.err = !who ? '只有開發者可以把檔案放進施工單、施工日誌' : fs.length ? '沒有可以放的檔案' : '檔案沒有收到，請回 LINE 再分享一次';
+    var ss = shrSites(); if (SHR.files.length && ss.length === 1) ACT.shrsite(ss[0].name); else render();
+  });
+}
+/** 傳好了、不要了：手機裡暫放的刪掉，網址改回平常的 */
+function shrFree() { SHR.on = false; shrDb(true); try { history.replaceState(history.state, '', location.pathname); } catch (e) { } }
+function shrRow(act, v, ic, t, sub, go, on, dis) {
+  return '<button class="shrow' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (dis ? ' disabled' : '') + '><i>' + ic + '</i><span><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (go ? '<em>' + go + '</em>' : '') + '</button>';
+}
+function shrIcon(f) { return f === '結算圖' || f === '現況圖' ? '🗺' : f === '施工圖' ? '📑' : '📁'; }
+function renderShare() {
+  var R = SHR, st = R.stage, sending = st === 'send' || st === 'log', pdfs = shrPdfs(), many = shrSites().length > 1;
+  var h = '<div class="top">' + (sending ? '' : '<button class="back" data-act="shrback">‹</button>') + '<h1>' + (R.is3d ? '傳 3D 到工地' : '放進柏捷工地') + '</h1></div><div class="wrap one">';
+  if (st === 'load') return h + '<div class="card sub" style="font-size:15px">讀檔案…</div></div>';
+  if (st === 'done') return h + shrDone() + '</div>';
+  if (R.files.length) h += '<div class="card"><div class="sub" style="font-size:14px">收到 ' + R.files.length + ' 份</div>' + R.files.slice(0, 6).map(function (f) {
+    return '<div class="shrf"><b>' + (R.is3d ? '🗂 ' : shrExt(f.name) === 'dwg' ? '📐 ' : '📄 ') + esc(f.name) + '</b><span>' + cfSize(f.size) + '</span></div>';
+  }).join('') + (R.files.length > 6 ? '<div class="sub" style="font-size:14px;margin-top:6px">…還有 ' + (R.files.length - 6) + ' 份</div>' : '') +
+    (R.is3d ? '<div class="sub" style="font-size:14px;margin-top:4px">' + (shrExt(R.files[0].name) === 'skp' ? 'SketchUp 檔：傳上去以後雲端會轉好（大約 3 分鐘）' : '.glb：傳完馬上換上') + '</div>' : '') + '</div>';
+  if (R.bad.length) h += '<div class="box" style="font-size:14px;line-height:20px">這幾個沒有收：<br>' + R.bad.map(esc).join('<br>') + '</div>';
+  if (R.err) h += '<div class="err">' + esc(R.err) + '</div>';
+  if (!R.files.length) return h + '<button class="big" data-act="shrclose">回首頁</button></div>';
+  if (st === 'site') {
+    var ss = shrSites(), l = R.is3d ? null : LS.getJSON('shrlast');
+    if (l && ss.some(function (x) { return x.name === l.s; }) && (l.f === SHR_LOG ? isOwner() && pdfs.length : !(S.office && S.office.cats) || shrFolders(l.s).indexOf(l.f) >= 0))
+      h += '<div class="shrq">跟上次一樣</div>' + shrRow('shrlast', '', '⟲', l.s + ' › ' + (l.f === SHR_LOG ? '施工日誌' : '施工單 › ' + l.f), '', l.f === SHR_LOG ? '選哪一天 ›' : '放這裡 ›', true);
+    h += '<div class="shrq">' + (R.is3d ? '傳到哪個工地？' : '放到哪個工地？') + '</div>' + (ss.length ? '' : '<div class="sub" style="font-size:15px">讀取工地中…</div>') +
+      ss.map(function (x) { return shrRow('shrsite', x.name, '🏗', x.name, x.done ? '已完工' : '', '下一步 ›'); }).join('');
+  } else if (st === 'where') {
+    h += '<div class="shrq">放到「' + esc(R.site) + '」的哪裡？</div>';
+    if (isOwner()) h += '<div class="shrg">施工日誌</div>' + shrRow('shrlogs', '', '📋', '施工日誌 PDF', pdfs.length ? '放進某一天的日誌' : '日誌只放 PDF', pdfs.length ? '選哪一天 ›' : '', false, !pdfs.length);
+    h += '<div class="shrg">施工單</div>';
+    if (!S.office) h += S.officeErr ? '<div class="err">' + esc(S.officeErr) + '</div><button class="ghost" data-act="officereload">再讀一次</button>' : '<div class="sub" style="font-size:15px;padding:4px 2px 10px">讀取資料夾中…</div>';
+    else if (!catEdit()) h += '<div class="err">這個代碼不能上傳到施工資料夾（只有開發者可以）</div>';
+    else h += shrFolders(R.site).map(function (f) { var n = catInside(R.site, f).length; return shrRow('shrput', f, shrIcon(f), f, n ? n + ' 份' : '還沒有檔案', '放這裡 ›', false, R.busy); }).join('') +
+      '<button class="ghost" style="border-style:dashed" data-act="shrmkdir"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? '新增中…' : '＋ 新增資料夾') + '</button>' +
+      '<div class="note" style="padding:0 4px 8px">同名的檔案會換成新的。鋼筋施工單是 BricsCAD 列印的那一份，不在這裡放。</div>';
+    if (many) h += '<button class="ghost dim" data-act="shrback">‹ 換工地</button>';
+  } else if (st === 'day') {
+    var t = todayYmd();
+    h += '<div class="shrq">放進「' + esc(R.site) + '」哪一天的施工日誌？</div>' + ['今天', '昨天', '前天'].map(function (w, i) { var d = addDays(t, -i); return shrRow('shrday', d, '📋', w + '　' + calDay(d), rocDate(d), '選這天 ›', !i && !R.other); }).join('');
+    if (R.other) h += shrRow('shrday', R.other, '📋', calDay(R.other), rocDate(R.other), '選這天 ›', true);
+    h += '<label class="shrow" style="cursor:pointer"><i>🗓</i><span><b>選別天</b></span><input type="date" id="shrday" max="' + t + '" value="' + esc(R.other) + '" style="width:auto;flex:none;margin:0"></label>' +
+      '<div class="note" style="padding:0 4px 8px">下一步幫 PDF 取名稱；超過 2 MB 會先縮小再傳。老闆、主任在工地資料「日誌 PDF」也看得到。</div><button class="ghost dim" data-act="shrback">‹ 換地方</button>';
+  } else if (st === 'plan') {
+    h += '<div class="shrq">「' + esc(R.site) + '」：取代哪個方案？</div>';
+    if (!R.plans) h += R.err ? '' : '<div class="sub" style="font-size:15px;padding:4px 2px 10px">讀取方案中…</div>';
+    else h += '<div class="note" style="padding:0 4px 8px">取代以後舊的那個不留（丟雲端垃圾桶，30 天內救得回來）；要多一個方案按「＋ 新方案」。</div>' +
+      R.plans.map(function (p) { return shrRow('shrplan', p.id, p.locked ? '🔒' : '🗂', p.name + (p.confirmed ? ' ✓ 確定' : ''), '', p.locked ? '鎖住了' : '取代 ›', false, p.locked); }).join('') +
+      shrRow('shrplan', 'new', '➕', '新方案', '', '傳上去 ›') +
+      (R.plans.some(function (p) { return p.locked; }) ? '<div class="note" style="padding:0 4px 8px">已經確定方案了：鎖住的不能換；要換請在 3D 畫面「🗂 方案」按「取消確定」。</div>' : '');
+    if (many) h += '<button class="ghost dim" data-act="shrback">‹ 換工地</button>';
+  } else {
+    var say = st === 'log' ? String(S.lf.busy || '').replace(/^⏳\s*/, '') : R.say;
+    h += '<div class="card"><b style="font-size:17px">' + (st === 'log' ? '放進「' + esc(R.site) + '」' + rocDate(R.day) + ' 的施工日誌' : R.is3d ? '傳到「' + esc(R.site) + '」' : '放到「' + esc(R.site) + ' › ' + esc(R.folder) + '」') + '</b>' +
+      '<div class="sub" style="font-size:15px;line-height:21px;margin-top:6px">' + esc(say || '準備上傳…') + '（不要關掉）</div>' + (st === 'log' ? '' : '<div class="shrbar"><i style="width:' + Math.round(100 * Math.min(1, R.pct || 0)) + '%"></i></div>') + '</div>';
+  }
+  return h + '</div>';
+}
+function shrDone() {
+  var R = SHR, r = R.res || { ok: 0, fails: [] }, h = '<div class="card">';
+  if (r.ok) h += '<b style="font-size:19px;color:var(--green)">✅ ' + (r.d3 ? '傳好了：「' + esc(R.site) + '」' : '放好 ' + r.ok + ' 份') + '</b><div class="sub" style="font-size:15px;line-height:22px;margin-top:6px">' +
+    (r.d3 ? esc(r.msg) : r.log ? '在「' + esc(R.site) + '」' + rocDate(R.day) + ' 的施工日誌。工地資料「日誌 PDF」也有，老闆、主任看得到。' : '在「' + esc(R.site) + '」的施工單 › ' + esc(R.folder) + '。老闆、主任、公司打開就看得到。') + '</div>';
+  else h += '<b style="font-size:19px;color:var(--red)">沒有放進去</b>';
+  if (r.fails.length) h += '<div style="font-size:14px;line-height:20px;color:var(--red);margin-top:8px">' + r.fails.map(esc).join('<br>') + (r.ok ? '<br>沒傳上去的請回 LINE 再分享一次。' : '') + '</div>';
+  h += '</div>';
+  h += r.ok ? '<button class="big" data-act="shrgo">' + (r.d3 ? (r.installed ? '打開 3D 看' : '打開 3D（看轉好了沒）') : r.log ? '看那天的日誌' : '打開那個資料夾') + '</button>' : '<button class="big" data-act="shragain">再傳一次</button>';
+  return h + '<button class="ghost" data-act="shrclose">回首頁</button>';
+}
+function shrSend(site, folder) {
+  if (!SHR.files.length || SHR.stage === 'send') return;
+  SHR.site = site; SHR.folder = folder; SHR.err = ''; SHR.say = ''; SHR.pct = 0; SHR.stage = 'send'; render(); window.scrollTo(0, 0);
+  catSend(site, folder, SHR.files, function (t, p) { SHR.say = t; SHR.pct = p; if (S.route === 'share') render(); }, function (ok, fails) {
+    SHR.res = { ok: ok, fails: fails }; SHR.stage = 'done';
+    if (ok) { LS.setJSON('shrlast', { s: site, f: folder }); shrFree(); S.feedStale = true; loadOffice(); }
+    render();
+  });
+}
+/** 日誌的名稱打好了（跟日誌裡「＋ 上傳 PDF」同一個視窗、同一個 lfUpload） */
+function shrLog(m) {
+  SHR.stage = 'log'; SHR.day = m.day; SHR.err = ''; window.scrollTo(0, 0);
+  lfUpload(m.site, m.day, m.files, m.names.map(function (n) { return n.trim(); }), function (n, bad) {
+    if (!n) { SHR.stage = 'day'; SHR.err = bad; return; }   // 一份都沒上去：檔案還在，再選一次就好
+    SHR.res = { log: true, ok: n, fails: (bad ? [bad.replace(/再傳一次。$/, '')] : []).concat(SHR.files.filter(function (f) { return shrExt(f.name) !== 'pdf'; }).map(function (f) { return '「' + f.name + '」是 DWG，施工日誌只放 PDF，沒有傳'; })) };
+    SHR.stage = 'done'; LS.setJSON('shrlast', { s: m.site, f: SHR_LOG }); shrFree();
+  });
+}
+/** 3D：跟 3D 畫面「🗂 方案 → 上傳」一樣（.glb 先壓縮、一段 2 MB） */
+function shr3d(plan, pname) {
+  var f = SHR.files[0], site = SHR.site, CH = 2 * 1024 * 1024; if (!f || SHR.stage === 'send') return;
+  if (f.size > 300 * 1048576) { SHR.err = '檔案太大（超過 300 MB）'; render(); return; }
+  var prog = function (t, p) { SHR.say = t; SHR.pct = p; if (S.route === 'share') render(); };
+  SHR.err = ''; SHR.stage = 'send'; prog('讀檔案…', 0); window.scrollTo(0, 0);
+  (shrExt(f.name) !== 'glb' || typeof CompressionStream !== 'function' ? Promise.resolve(f) : f.slice(0, 2).arrayBuffer().then(function (b) {
+    var u = new Uint8Array(b); if (u[0] === 0x1f && u[1] === 0x8b) return f;
+    prog('壓縮中…', 0); return new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  })).then(function (src) {
+    var parts = Math.max(1, Math.ceil(src.size / CH)), up = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    function part(i, last) {
+      if (i >= parts) return last;
+      prog('上傳中 ' + (i + 1) + '／' + parts + '…', i / parts);
+      return new Promise(function (ok, bad) { var rd = new FileReader(); rd.onload = function () { ok(rd.result.slice(rd.result.indexOf(',') + 1)); }; rd.onerror = function () { bad({ error: '讀不到這個檔' }); }; rd.readAsDataURL(src.slice(i * CH, Math.min(src.size, (i + 1) * CH))); })
+        .then(function (s) { return api('model3d', { site: site, op: 'up', up: up, part: i, parts: parts, size: src.size, name: f.name, data: s, plan: plan }); }).then(function (r) { return part(i + 1, r); });
+    }
+    return part(0, null);
+  }).then(function (r) {
+    var to = plan === 'new' ? '變成新方案' : '取代「' + pname + '」';
+    SHR.res = { d3: true, ok: 1, fails: [], installed: !!(r && r.installed), msg: r && r.installed ? '已經' + to + '。' : '雲端轉好（大約 3 分鐘）就會自動' + to + '。' };
+    SHR.stage = 'done'; shrFree(); render();
+  }).catch(function (e) { SHR.stage = 'plan'; SHR.err = '沒有傳完：' + (failMsg(e) || '網路有問題') + '。再傳一次。'; if (S.route === 'share') render(); });
+}
+function shrActs() {
+  ACT.shrsite = function (v) {
+    SHR.site = v; SHR.err = ''; SHR.stage = SHR.is3d ? 'plan' : 'where'; render(); window.scrollTo(0, 0);
+    if (!SHR.is3d) { if (!S.office && !S.officeBusy) loadOffice(); return; }
+    SHR.plans = null;
+    api('model3d', { site: v, op: 'plans' }).then(function (r) { if (SHR.site !== v) return; SHR.plans = r.plans || []; render(); })
+      .catch(function (e) { if (SHR.site !== v) return; SHR.err = '讀不到方案：' + (failMsg(e) || '網路有問題'); if (S.route === 'share') render(); });
+  };
+  ACT.shrlast = function () { var l = LS.getJSON('shrlast'); if (!l) return; if (l.f === SHR_LOG) { SHR.site = l.s; ACT.shrlogs(); } else shrSend(l.s, l.f); };
+  ACT.shrput = function (f) { shrSend(SHR.site, f); };
+  ACT.shrlogs = function () { SHR.err = ''; SHR.stage = 'day'; render(); window.scrollTo(0, 0); };
+  ACT.shrday = function (d) {
+    var all = shrPdfs(), ps = all.filter(function (f) { return f.size <= CF_MAX; }), big = all.length - ps.length; if (!d || !all.length) return;
+    if (!ps.length) { SHR.err = '超過 40 MB，放不進施工日誌'; render(); return; }
+    var open = function () { SHR.err = ''; render(); S.modal = { type: 'lfname', share: true, site: SHR.site, day: d, files: ps, names: ps.map(function (f) { return lfDefault(f.name); }), bad: big }; renderModal(); };
+    if (dHasToken()) open(); else dLogin(open, function (msg) { SHR.err = msg; render(); });
+  };
+  ACT.shrplan = function (id) {
+    var p = (SHR.plans || []).filter(function (x) { return x.id === id; })[0]; if (id !== 'new' && (!p || p.locked)) return;
+    if (p && !confirm('「' + SHR.site + '」的「' + p.name + '」換成這個檔？\n舊的那個不留（丟雲端垃圾桶，30 天內救得回來）。')) return;
+    shr3d(id, p ? p.name : '');
+  };
+  ACT.shrmkdir = function () {
+    if (SHR.busy) return;
+    var n = (prompt('在「' + SHR.site + '」的施工單裡新增資料夾，名字：') || '').trim(); if (!n) return;
+    if (n === POURS_NAME || n === REBAR_NAME) { alert('「' + n + '」是固定的那一格，不能再建一個同名的資料夾'); return; }
+    SHR.busy = true; SHR.err = ''; render();
+    api('sheetcat', { op: 'mkdir', site: SHR.site, name: n }).then(function () { return loadOffice(); }).catch(function (e) { SHR.err = '沒有新增：' + (failMsg(e) || '網路有問題'); }).then(function () { SHR.busy = false; if (S.route === 'share') render(); });
+  };
+  ACT.shrback = function () {
+    var many = shrSites().length > 1, st = SHR.stage; SHR.err = '';
+    if (st === 'day') SHR.stage = 'where'; else if ((st === 'where' || st === 'plan') && many) SHR.stage = 'site'; else { ACT.shrclose(); return; }
+    render(); window.scrollTo(0, 0);
+  };
+  ACT.shragain = function () { SHR.stage = 'where'; SHR.res = null; render(); };
+  ACT.shrclose = function () { shrFree(); SHR.files = []; go('hub'); };
+  ACT.shrgo = function () {
+    var r = SHR.res || {}; SHR.files = []; setSite(SHR.site);
+    if (r.d3) { go('site'); open3d(); return; }
+    if (r.log) { S.route = 'site'; dlOpen(SHR.day); return; }
+    S.catFolder = SHR.folder; S.sheetMsg = ''; openOffice('scat');
+  };
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id !== 'shrday') return;
+    var v = ev.target.value; SHR.other = v && v <= todayYmd() ? v : ''; render();
+  });
+}
 
 // ---------- 手機的返回鍵 ----------
 // 做法：每進一頁先多記一筆瀏覽紀錄；按返回＝用掉一筆，這裡接住、在畫面上退一層。Chrome 規定要「人真的按過畫面」以後記的才算數，所以跟著每一次點按記。
@@ -7593,6 +7848,7 @@ function bkBack() {
   var x = bkTop(); if (x) { x.click(); return; }
   if (S.modal) { if (!S.modal.busy) { closeModal(); render(); } return; }
   if (S.route === 'login' || S.route === 'ilnk' || S.route === 'wlnk' || (S.route === 'edit' && S.busy)) return;
+  if (S.route === 'share' && (SHR.stage === 'send' || SHR.stage === 'log')) return;   // 正在傳分享進來的檔案
   if (S.route === 'hub') { if (S.nsNews || S.nsRem) { S.nsNews = false; S.nsRem = false; } else S.nsTab = 'home'; render(); window.scrollTo(0, 0); return; }
   var b = document.querySelector('#app .back') || document.querySelector('#app .nsback');
   BK.key = true;
@@ -7929,6 +8185,7 @@ function pvTouchEnd(ev) {
 
 function go(r) {
   if (r === 'hub') S.aqFrom = '';
+  if (r === 'hub' && SHR.want && S.s && S.s.today) { SHR.want = false; setTimeout(shrOpen, 0); }   // LINE 分享進來的（12/30j）：登入好就接著問放哪裡
   S.route = r; S.err = ''; seenGo(r); render(); window.scrollTo(0, 0);
   if (r === 'hub' && S.feedStale) loadFeed(false);
 }
@@ -11890,8 +12147,13 @@ function taskRow(t) {
     return '<span style="color:' + c[1] + ';background:' + c[2] + '">' + esc(n) + ' ' + c[0] + '</span>';
   }).join('');
   return '<div class="tkr' + (t.done ? ' done' : '') + '" data-act="taskedit" data-v="' + esc(t.id) + '"><b>' + esc(t.text) + '</b><small>' + esc((t.date ? '📅 ' + calDay(t.date) + '・' : '') + t.by + ' 派的・' + timeWord(+t.at)) + '</small><div class="tkc">' + chips + '</div>' + away +
-    (t.photo ? '<button class="tkph" data-act="taskphoto" data-v="' + esc(t.id) + '">📷 看照片</button>' : '') + '</div>';
+    (t.photo ? tkPic(t, false) : '') + '</div>';
 }
+/** 派工附的照片：直接顯示、點一下放大（12/30j；以前要按「看照片」，App 本來就直接看得到）；讀過的記著不重抓，按「⟳ 更新」、換了照片才再抓 */
+function tkPic(t, wide) {
+  return '<div class="tkpic' + (wide ? ' wide' : '') + '" data-act="tkpic" data-v="' + esc(t.id) + '"><img data-tid="' + esc(t.id) + '" data-cap="' + esc('派工的照片\n' + t.text) + '" alt=""></div>';
+}
+ACT.tkpic = function (id) { if (!S.photos['t:' + id]) { [].forEach.call(document.querySelectorAll('.tkpic.bad'), function (e) { e.classList.remove('bad'); }); fillPhotos(); } };
 ACT.taskmore = function () { S.taskDone = !S.taskDone; render(); };
 function myTaskCard() {
   var me = S.s.name;
@@ -11900,9 +12162,9 @@ function myTaskCard() {
     var r = t.rep[me] || {};
     h += '<div style="padding:8px 0;' + (i ? 'border-top:1px solid #EAF0F4;' : '') + (r.done ? 'opacity:.7' : '') + '"><div style="font-size:16.5px;font-weight:bold;line-height:22px;white-space:pre-wrap">' + esc(t.text) + '</div>' +
       '<div class="sub" style="font-size:13px">' + esc([t.site, t.date ? '📅 ' + calDay(t.date) : '', t.by + ' 派的'].filter(Boolean).join(' ・ ')) + '</div>' +
+      (t.photo ? tkPic(t, true) : '') +
       '<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="key' + (r.got ? ' on' : '') + '" data-act="taskack" data-v="' + esc(t.id) + '|got">' + (r.got ? '👌 已收到' : '👌 收到') + '</button>' +
-      '<button class="key' + (r.done ? ' on' : '') + '" data-act="taskack" data-v="' + esc(t.id) + '|done">' + (r.done ? '✅ 已做好' : '✅ 做好了') + '</button>' +
-      (t.photo ? '<button class="key" data-act="taskphoto" data-v="' + esc(t.id) + '">📷 照片</button>' : '') + '</div>' +
+      '<button class="key' + (r.done ? ' on' : '') + '" data-act="taskack" data-v="' + esc(t.id) + '|done">' + (r.done ? '✅ 已做好' : '✅ 做好了') + '</button></div>' +
       // 那天有事：寫原因（收件服務第 114 版，使用者 2026-12-23「派工的那天施工人員有事情 可以在被派工下輸入原因 主任老闆開發者就會看到」）
       (r.no ? '<div class="taskaway">🙋 你說那天有事：' + esc(r.why || '') + '<div class="row" style="gap:18px;margin-top:4px"><button class="hdmore" style="color:var(--navy)" data-act="taskwhy" data-v="' + esc(t.id) + '">✎ 改原因</button><button class="hdmore" style="color:var(--navy)" data-act="taskwhyno" data-v="' + esc(t.id) + '">↩ 沒事了，我可以去</button></div></div>' :
         r.done || Number(S.s.version) < 114 ? '' : '<button class="ghost red" style="margin:8px 0 0;padding:9px" data-act="taskwhy" data-v="' + esc(t.id) + '">🙋 那天有事，不能去</button>') + '</div>';
@@ -11920,7 +12182,7 @@ function taskModal(m) {
     '<input type="date" data-f="m.date" style="margin-top:6px" value="' + esc(m.date || '') + '">' + (m.date ? '<div class="sub" style="margin-top:2px">📅 ' + calDay(m.date) + '</div>' : '');
   h += '<div class="label" style="margin-top:10px">照片（可以不附）</div>';
   if (m.photo) h += '<div class="thumb" style="padding-top:62%"><img src="' + m.photo.url + '" alt=""></div><button class="link red" data-act="mtkphotodel">拿掉照片</button>';
-  else if (m.hadPhoto && !m.nophoto) h += '<div class="sub">原本有一張照片（拍新的會換掉）</div><div class="row2" style="margin-top:6px"><button class="ghost" style="margin:0" data-act="mtkcam">📷 換一張</button><button class="ghost red" style="margin:0" data-act="mtkphotodel">拿掉照片</button></div>';
+  else if (m.hadPhoto && !m.nophoto) h += '<div class="tkpic wide"><img data-tid="' + esc(m.id) + '" alt=""></div><div class="sub" style="margin-top:4px">原本的照片（拍新的會換掉）</div><div class="row2" style="margin-top:6px"><button class="ghost" style="margin:0" data-act="mtkcam">📷 換一張</button><button class="ghost red" style="margin:0" data-act="mtkphotodel">拿掉照片</button></div>';
   else h += '<div class="row2"><button class="ghost" style="margin:0" data-act="mtkcam">📷 拍照</button><button class="ghost" style="margin:0" data-act="mtkpick">🖼️ 相簿</button></div>';
   if (m.id) h += '<button class="link red" style="margin-top:8px;' + (m.ask ? 'font-weight:bold' : '') + '" data-act="mtkdel">' + (m.ask ? '確定要取消這個派工嗎？（大家都看不到了）' : '取消這個派工') + '</button>';
   h += m.err ? '<div style="color:var(--red);font-size:14px">' + esc(m.err) + '</div>' : '';
@@ -11934,11 +12196,7 @@ function taskWhyModal(m) {
     '<div class="note" style="margin-top:6px">主任、老闆、開發者會收到通知，看得到你寫的原因；其他人看不到。</div>' + (m.err ? '<div style="color:var(--red);font-size:14px;margin-top:6px">' + esc(m.err) + '</div>' : '') +
     '<div class="btns"><button class="dim" data-act="mclose"' + (m.busy ? ' disabled' : '') + '>取消</button><button id="msave" data-act="taskwhyok"' + (modalOk(m) ? '' : ' disabled') + '>' + (m.busy ? '送出中…' : '送出') + '</button></div>';
 }
-function taskPhotoModal(m) {
-  return '<h3>📷 派工的照片</h3>' + (m.url ? '<img src="' + m.url + '" style="width:100%;border-radius:10px" alt="">' : '<div class="sub">' + esc(m.err || '照片載入中…') + '</div>') +
-    '<div class="btns"><button data-act="mclose">關閉</button></div>';
-}
-ACT.taskreload = function () { loadTasks(); };
+ACT.taskreload = function () { Object.keys(S.photos).forEach(function (k) { if (/^t:/.test(k) && S.photos[k] !== 'loading') delete S.photos[k]; }); loadTasks(); };
 ACT.taskadd = function () { S.modal = { type: 'task', id: null, site: S.site, text: '', to: [], date: '', photo: null, hadPhoto: false, nophoto: false, busy: false, err: '', ask: false }; renderModal(); };
 ACT.taskedit = function (id) {
   var t = findTask(id); if (!t) return;
@@ -11954,7 +12212,7 @@ ACT.mtksave = function () {
   m.busy = true; m.err = ''; renderModal();
   var body = { op: m.id ? 'edit' : 'add', id: m.id || undefined, site: m.site, text: m.text.trim(), to: m.to, date: m.date || '' };
   if (m.photo) body.photo = m.photo.data; else if (m.nophoto) body.nophoto = true;
-  api('task', body).then(function () { S.modal = null; renderModal(); S.feedStale = true; loadTasks(); })
+  api('task', body).then(function () { if (m.id && (m.photo || m.nophoto)) delete S.photos['t:' + m.id]; S.modal = null; renderModal(); S.feedStale = true; loadTasks(); })
     .catch(function (e) { m.busy = false; var x = failMsg(e); if (x) { m.err = '沒有存到：' + x; renderModal(); } });
 };
 ACT.mtkdel = function () {
@@ -11982,11 +12240,6 @@ ACT.taskwhyno = function (id) {
   var t = findTask(id), me = S.s.name; if (!t || !t.rep[me]) return;
   delete t.rep[me].no; delete t.rep[me].why; render();
   api('task', { op: 'ack', id: id, kind: 'no', undo: true }).then(function () { loadMyTasks(); }, function (e) { var x = failMsg(e); if (x) alert('沒有送出：' + x); loadMyTasks(); });
-};
-ACT.taskphoto = function (id) {
-  var m = { type: 'tphoto', id: id, url: '', err: '' }; S.modal = m; renderModal();
-  api('task', { op: 'photo', id: id }).then(function (r) { if (S.modal === m) { m.url = 'data:image/jpeg;base64,' + r.data; renderModal(); } })
-    .catch(function (e) { if (S.modal === m) { m.err = '看不到照片：' + (failMsg(e) || ''); renderModal(); } });
 };
 
 // ---------- 施工單記號（主任、老闆、開發者看全部、可以畫；開發者給指定的施工人員看） ----------
@@ -12339,7 +12592,7 @@ ACT.gouthere = function () {
   if (!confirm('這台登出 Google（開發者）？\n\n這台的 Google 登入、Google 雲端的權限、記住的代碼都會清掉，回到登入畫面。之後要再用 Google 登入（或輸入代碼）。\n其他 iPad、電腦不受影響。')) return;
   try { if (DTOK.token && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(DTOK.token, function () { }); } catch (e) { }
   DTOK.token = ''; DTOK.exp = 0; try { sessionStorage.removeItem('bojie.dtok'); localStorage.removeItem('bojie.dtok'); } catch (e) { }
-  ['gs', 'gsess', 'code', 'sess', 'feed', 'here', 'fc', 'swx', 'seen'].forEach(function (k) { LS.set(k, ''); });
+  ['gs', 'gsess', 'code', 'sess', 'feed', 'here', 'fc', 'swx', 'seen', 'ghint'].forEach(function (k) { LS.set(k, ''); });
   location.replace(location.pathname + location.search);   // 重新打開：記憶體裡的資料一起清掉
 };
 ACT.gout = function () {
@@ -13268,36 +13521,41 @@ ACT.catup = function () {
   var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf,.dwg'; inp.multiple = true;
   inp.onchange = function () {
     var files = Array.prototype.slice.call(inp.files || []); if (!files.length) return;
-    var site = S.site, folder = S.catFolder || '結算圖', ok = 0, fails = [], CH = 2 * 1024 * 1024;
+    var folder = S.catFolder || '結算圖';
     S.busy = true; render();
-    function one(k) {
-      if (k >= files.length) {
-        S.busy = false; S.sheetMsg = (ok ? '✅ 傳好 ' + ok + ' 份到「' + folder + '」' : '') + (fails.length ? (ok ? '；' : '') + fails.join('；') : '');
-        S.feedStale = true; loadOffice(); return;
-      }
-      var f = files[k], tag = files.length > 1 ? '（' + (k + 1) + '/' + files.length + '）' : '';
-      if (!/\.(pdf|dwg)$/i.test(f.name) && f.type !== 'application/pdf') { fails.push('「' + f.name + '」不是 PDF 也不是 DWG'); return one(k + 1); }
-      if (f.size > 35 * 1048576) { fails.push('「' + f.name + '」太大（超過 35 MB）'); return one(k + 1); }
-      var parts = Math.max(1, Math.ceil(f.size / CH)), up = 'w' + Math.random().toString(36).slice(2, 14), name = /\.(pdf|dwg)$/i.test(f.name) ? f.name : f.name + '.pdf';
-      function part(i) {
-        if (i >= parts) { ok++; return one(k + 1); }
-        S.sheetMsg = '上傳中' + tag + '「' + name + '」' + (parts > 1 ? ' ' + Math.round(i * 100 / parts) + '%' : '…'); renderSoft();
-        var rd = new FileReader();
-        rd.onload = function () {
-          var s = rd.result; s = s.slice(s.indexOf(',') + 1);
-          api('sheetcat', { op: 'up', site: site, folder: folder, up: up, part: i, parts: parts, size: f.size, name: name, data: s })
-            .then(function () { part(i + 1); })
-            .catch(function (e) { fails.push('「' + name + '」沒傳上去：' + (failMsg(e) || '網路有問題')); one(k + 1); });
-        };
-        rd.onerror = function () { fails.push('讀不到「' + name + '」'); one(k + 1); };
-        rd.readAsDataURL(f.slice(i * CH, Math.min(f.size, (i + 1) * CH)));
-      }
-      part(0);
-    }
-    one(0);
+    catSend(S.site, folder, files, function (t) { S.sheetMsg = t; renderSoft(); }, function (ok, fails) {
+      S.busy = false; S.sheetMsg = (ok ? '✅ 傳好 ' + ok + ' 份到「' + folder + '」' : '') + (fails.length ? (ok ? '；' : '') + fails.join('；') : '');
+      S.feedStale = true; loadOffice();
+    });
   };
   inp.click();
 };
+/** 一份一份傳進施工單的資料夾（資料夾裡「＋ 上傳」、LINE 分享進來的共用；12/30j 抽出來）。say(字, 全部傳了幾成 0～1)、end(好幾份, 沒傳成的[]) */
+function catSend(site, folder, files, say, end) {
+  var ok = 0, fails = [], CH = 2 * 1024 * 1024;
+  function one(k) {
+    if (k >= files.length) { end(ok, fails); return; }
+    var f = files[k], tag = files.length > 1 ? '（' + (k + 1) + '/' + files.length + '）' : '';
+    if (!/\.(pdf|dwg)$/i.test(f.name) && f.type !== 'application/pdf') { fails.push('「' + f.name + '」不是 PDF 也不是 DWG'); return one(k + 1); }
+    if (f.size > 35 * 1048576) { fails.push('「' + f.name + '」太大（超過 35 MB）'); return one(k + 1); }
+    var parts = Math.max(1, Math.ceil(f.size / CH)), up = 'w' + Math.random().toString(36).slice(2, 14), name = /\.(pdf|dwg)$/i.test(f.name) ? f.name : f.name + '.pdf';
+    function part(i) {
+      if (i >= parts) { ok++; return one(k + 1); }
+      say('上傳中' + tag + '「' + name + '」' + (parts > 1 ? ' ' + Math.round(i * 100 / parts) + '%' : '…'), (k + i / parts) / files.length);
+      var rd = new FileReader();
+      rd.onload = function () {
+        var s = rd.result; s = s.slice(s.indexOf(',') + 1);
+        api('sheetcat', { op: 'up', site: site, folder: folder, up: up, part: i, parts: parts, size: f.size, name: name, data: s })
+          .then(function () { part(i + 1); })
+          .catch(function (e) { fails.push('「' + name + '」沒傳上去：' + (failMsg(e) || '網路有問題')); one(k + 1); });
+      };
+      rd.onerror = function () { fails.push('讀不到「' + name + '」'); one(k + 1); };
+      rd.readAsDataURL(f.slice(i * CH, Math.min(f.size, (i + 1) * CH)));
+    }
+    part(0);
+  }
+  one(0);
+}
 try { S.catSeen = JSON.parse(localStorage.getItem('catSeen') || '{}'); } catch (e) { S.catSeen = {}; }
 
 // ---------- 第 14 版：開發者刪傳錯的鋼筋施工單（使用者 2026-11-11） ----------
@@ -13426,6 +13684,7 @@ function dLogin(then, fail) {
       if (!r || r.error || !r.access_token) { var em = 'Google 沒有給權限' + (r && r.error ? '（' + r.error + '）' : '') + '，再按一次，記得按「允許」'; if (S.dl) { S.dl.err = em; render(); } dFail(em); return; }
       DTOK.fail = null;
       DTOK.token = r.access_token; DTOK.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+      dHintLearn();
       try { localStorage.setItem('bojie.dtok', JSON.stringify({ token: DTOK.token, exp: DTOK.exp })); } catch (e) { }
       // 這一把也交給收件服務（跟 App 同步時做的一樣；12/30g）：開發者的別台（iPad、電腦）一小時內就不用再跳小視窗
       if (S.gMode && isOwner()) try { api('dtok', { op: 'set', gtoken: r.access_token }).catch(function () { }); } catch (e) { }
@@ -13433,7 +13692,14 @@ function dLogin(then, fail) {
     },
     error_callback: function (e) { DTOK.pending = null; var em = e && e.type === 'popup_closed' ? '登入視窗關掉了，再按一次' : 'Google 登入視窗打不開' + (e && e.type ? '（' + e.type + '）' : ''); if (S.dl) { S.dl.err = em; render(); } dFail(em); } });
   DTOK.pending = then;
-  DTOK.client.requestAccessToken({ prompt: '' });
+  // 帶著上次是哪個 Google 帳號（12/30j，使用者「為何要每小時 太短了」）：允許過的就不用再選帳號、再按允許，小視窗閃一下自己關
+  var hint = LS.get('ghint');
+  DTOK.client.requestAccessToken(hint ? { prompt: '', login_hint: hint } : { prompt: '' });
+}
+/** 記住這台用哪個 Google 帳號連雲端（只存在這台；「這台登出 Google」會清掉） */
+function dHintLearn() {
+  if (LS.get('ghint') || !S.gMode || !isOwner()) return;
+  dJSON('GET', '/drive/v3/about?fields=user(emailAddress)').then(function (o) { var e = o && o.user && o.user.emailAddress; if (e) LS.set('ghint', e); }).catch(function () { });
 }
 function dFetch(method, path, body, ctype) {
   if (!dHasToken()) return Promise.reject({ error: 'DLOGIN' });
@@ -13731,7 +13997,7 @@ function dlLoad() {
     dl.loaded = true; dl.busy = ''; render(); dlThumbs();
   }).catch(function (e) { if (S.dl !== dl) return; dl.busy = ''; dl.err = dlErrText(e); render(); });
 }
-function dlErrText(e) { return e && e.error === 'DLOGIN' ? 'Google 雲端的權限過期了（一小時一次），按上面「連上 Google 雲端」再連一次' : (e && e.message) || errText(e); }
+function dlErrText(e) { return e && e.error === 'DLOGIN' ? 'Google 雲端的權限過期了，按上面「連上 Google 雲端」再連一次' : (e && e.message) || errText(e); }
 /** 照片縮圖：雲端的照片用權限抓下來；新拍的直接用 */
 function dlThumbs() {
   var dl = S.dl; if (!dl || !dl.e) return;
@@ -15669,7 +15935,7 @@ document.addEventListener('click', function (ev) { if (Date.now() - SW.eat < 500
 // 右下角出現「🔄 有新版，按這裡更新」，下次空下來再自己換。
 var WEBNEW = { ver: '', at: 0 };
 function webBusy() {
-  if (S.modal || S.busy || S.route === 'edit' || (S.dl && S.dl.dirty) || (S.cfile && S.cfile.busy) || $('pv') || document.querySelector('iframe[src^="3d.html"]')) return true;
+  if (S.modal || S.busy || SHR.on || SHR.want || S.route === 'edit' || (S.dl && S.dl.dirty) || (S.cfile && S.cfile.busy) || $('pv') || document.querySelector('iframe[src^="3d.html"]')) return true;
   var a = document.activeElement;
   return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && String(a.value || '').trim());
 }
@@ -16236,6 +16502,7 @@ Object.keys(NS_ACTS).forEach(function (k) { ACT[k] = NS_ACTS[k]; });   // 新版
 wpActs();   // 🔔 開啟通知（網頁推播，第 33 版）
 awebActs();   // Android 手機的網頁版（12/30d）
 wlnkActs();   // 一次性登入連結、自己登出（12/30f）
+shrActs();   // LINE 分享進來的檔案（12/30j）
 sgActs();   // 設工地位置（12/30i）
 csActs();   // 發包彙整（12/30g）
 // 記住的代碼：打開就直接進去，跟 App 一樣（12/30f；使用者 2026-12-30「登入過的手機不會再跳到要登入的畫面,而是直接像apk一樣直接進程式」「除非他們自己登出或者被開發者移除」）。
