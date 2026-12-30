@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-zvZKwiiVAHsYm7Mqz9hheJwNApa3+qxjA7iNN3AKTas=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zIMUU3GoWxGlSXb/tkRv+uY3D6XQqbWjArPZQMC9mzs=' 'sha256-zaJ9kOHG8lia6eAl5bifSzuKHySPDVl5v4Oe53nspGc=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -78,7 +78,8 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
-  2026-12-30（12/30d，使用者「apk跟網頁版的都做,看以後如何都可以用」）：Android 手機也可以整個用網頁版——手機返回鍵、往下拉不重新整理、
+  2026-12-30（12/30e，使用者「現在要換」）：登入頁、首頁最下面改寫「從 App 換成網頁版」的四步（原本寫已經裝 App 的照舊用 App）。
+    2026-12-30（12/30d，使用者「apk跟網頁版的都做,看以後如何都可以用」）：Android 手機也可以整個用網頁版——手機返回鍵、往下拉不重新整理、
     填到一半的先存在手機、通知、放到主畫面。大家現在照舊用 App，想換再換。
   放在自己的網址（不是嵌在 Google 頁面裡），iPhone 才記得住代碼；資料直接傳給收件服務（跟 App 同一套）。
   代碼：第一次輸入、登入成功後記在這支手機，之後鎖住不能改，只按「登入」。
@@ -1160,7 +1161,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/30d';
+var WEB_VERSION = '12/30e';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2229,7 +2230,7 @@ function renderLogin() {
   } else if (MAC && !PCAPP) {
     if (!standalone()) h += '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>Mac 請先「加入 Dock」再登入</b><div>用 Safari 打開這個網頁 → 最上面選單「檔案」→「加入 Dock」→ 之後都從 Dock 的「柏捷工地」打開，在那裡輸入代碼（Safari 裡輸入的，Dock 那個不會記得）。要 macOS 14 以上；舊的 Mac 就直接用 Safari 打開、加到書籤。</div></div>';
   } else {
-    if (AWEB) h += (INAPP ? '' : a2hsCard()) + '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>Android 手機：App 和網頁版都可以用</b><div>已經裝 App 的，照舊用 App 就好。<br>要用網頁版：在上面輸入代碼、放到主畫面，就跟 App 一樣點圖示打開，也會跳通知。<br>要裝 App：跟開發者要「安裝連結」。<br><b>代碼一次只能在一個地方用</b>：要換成另一種，先請開發者按「解除」。</div></div>';
+    if (AWEB) h += (INAPP ? '' : a2hsCard()) + '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b>從 App 換成網頁版</b><div>1. 請開發者先按「解除」，再到上面輸入代碼登入。<br>2. 首頁最下面：放到主畫面，以後點圖示就打開。<br>3. 首頁最下面：開啟通知。<br>4. 都好了，把舊的「柏捷工地App」刪掉（以前傳的都還在）。</div></div>';
     else if (!standalone()) h += '<div class="box phone-only"><b>iPhone 請先「加入主畫面」再登入</b><div>用 Safari 打開這個網頁 → 按下面的「分享」⬆︎ →「加入主畫面」→ 之後都從桌面的「柏捷工地」圖示打開，在那裡輸入代碼（Safari 裡輸入的，圖示那邊不會記得）。</div></div>';
   // 電腦版程式（安裝檔，網址後面帶 ?app=pc；使用者 2026-11-10「電腦的部分我想做成安裝檔，不想給他們連結」）：不提網址
   if (PCAPP) h +='<div class="box pc-only" style="border-color:var(--teal);background:#E9F7F6"><b>柏捷工地 電腦版</b><div>第一次輸入自己的代碼（找管理者拿），之後會記在這台電腦的「柏捷工地」程式裡。</div></div>';
@@ -7132,7 +7133,7 @@ function awebFoot() {
   var a = a2hsCard();
   return (a ? '<div style="margin-top:10px">' + a + '</div>' : '') + (isAdmin() ? '<button class="ghost" style="margin-top:8px" data-act="apkhelp">📲 下載 Android App（安裝檔）</button>' : '') +
     '<div class="note" style="padding:4px 4px 0">手機上 App 和網頁版都可以用，內容一樣（App 多了桌面小工具）。' +
-    (S.s && S.s.role === '管理者' ? '兩種都開了通知的話，同一件事會跳兩次。' : '要換成 App：跟開發者要「安裝連結」，並請他先按「解除」（代碼一次只能在一個地方用）。') + '</div>';
+    (S.s && S.s.role === '管理者' ? '兩種都開了通知的話，同一件事會跳兩次。' : '手機上還有舊的「柏捷工地App」就把它刪掉，不然同一件事會跳兩次。要換回 App：請開發者按「解除」。') + '</div>';
 }
 /** 安全規則擋掉了什麼（正常是空的）：只有開發者看得到，請他截圖 */
 function cspNote() { return CSPV.length && S.s && S.s.role === '管理者' ? '<div class="note" style="color:#D33;padding:4px">🛡 安全規則擋掉了：' + esc(CSPV.join('、')) + '（功能不正常的話請截圖）</div>' : ''; }
