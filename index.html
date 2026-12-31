@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-n0uQtcuOtnYJHlf4m5Kfk61N5aBIXopc5RkQMaORQ9Q=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-FPM8i2bkBXH0GIwIAWYqb0sWHRtFuDiQmoguAKrQiic=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -1345,7 +1345,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/31a';
+var WEB_VERSION = '12/31b';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -4576,12 +4576,13 @@ function wpLateCard() {
     '<button class="big" style="margin-top:10px;background:var(--teal)" data-act="wphelp">怎麼設定</button><button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="wplatex">知道了</button></div>';
 }
 function wpHelpModal() {
-  var sam = /SamsungBrowser/i.test(navigator.userAgent), br = sam ? '三星瀏覽器' : 'Chrome', ic = standalone() ? '「柏捷工地」圖示也一樣做一次' : '主畫面有「柏捷工地」圖示的話，也一樣做一次';
+  var sam = /SamsungBrowser/i.test(navigator.userAgent), br = sam ? '三星瀏覽器' : 'Chrome', ic = (standalone() ? '「柏捷工地」圖示也一樣做一次' : '主畫面有「柏捷工地」圖示的話，也一樣做一次') + '（裡面沒有「電池」就跳過）';
   return '<h3>🔋 讓通知馬上跳</h3><div class="note" style="font-size:15px;line-height:1.6">手機省電時會把 ' + br + ' 收起來，通知就被擱著，等你打開才一次跳出來。下面設定一次就好。</div>' +
     ilnkStep('①', '長按主畫面的 <b>' + br + '</b> 圖示 → 按「<b>ⓘ</b>」（應用程式資訊）') +
     ilnkStep('②', '按「<b>電池</b>」→ 選「<b>不受限制</b>」（有的手機寫「無限制」）') +
     ilnkStep('③', ic) +
-    ilnkStep('④', '三星手機再加這個：設定 → 電池 → <b>背景使用限制</b> → <b>永不休眠的應用程式</b> → 右上角「＋」→ 加 ' + br + '、柏捷工地') +
+    ilnkStep('④', '三星再看一下：設定 → 電池 → <b>背景使用限制</b> → 「休眠」「深度休眠」的清單，裡面有 ' + br + ' 就拿掉，<b>沒有就好了</b>') +   // 12/31b（使用者「最後一點三星電池找不到chrome 跟 柏捷工地」）：選了不受限制的，「永不休眠」那邊常常選不到，不用加
+    '<div class="note" style="font-size:15px;line-height:1.6;margin-top:6px">「永不休眠」裡找不到 ' + br + '、柏捷工地沒關係，不用加。</div>' +
     '<button class="big" style="margin-top:10px;background:var(--teal)" data-act="wptest"' + (WP.test ? ' disabled' : '') + '>📩 測試一下（1 分鐘後跳一則）</button>' +
     (WP.tmsg ? '<div class="box" style="font-size:16px;margin-top:8px">' + esc(WP.tmsg) + '</div>' : '') +
     '<button class="ghost" style="margin-top:8px" data-act="wphelpok">設定好了</button>';
