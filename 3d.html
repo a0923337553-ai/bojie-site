@@ -2532,6 +2532,51 @@ async function verDelete(id) {
   } catch (e) { vBusy = false; vMsg('沒有成功：' + esc(errText(e))); }
 }
 function vB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+/**
+ * 一段一段傳上去（12/31，使用者「為何現在3D 沒有辦法上傳上去」：47 MB 要切 24 段、傳 4～5 分鐘，以前中間斷一段就整個失敗）：
+ * 沒回應、網路斷一下、Google 忙＝只補傳那一段（同一段收到兩次沒關係），不用整個重來；傳的時候螢幕不要自己關。
+ * 最後一段沒回應：先問雲端是不是已經收到。index.html 的 d3Put 是一樣的一份（LINE 分享進來的用），改了要一起改。
+ */
+async function d3Put(src, name, plan) {
+  const CH = 2 * 1024 * 1024, size = src.size, parts = Math.max(1, Math.ceil(size / CH)), t0 = Date.now(), before = {}, skp = /\.skp$/i.test(name);
+  PLANS.forEach(p => { if (p.sk) before[p.id] = p.sk.modified; }); if (NOW) before.now = NOW.modified;
+  const id = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const words = e => String((e && (e.message || e.error)) || '');
+  const soft = e => !/鎖|只有開發者|只能傳|不對|太久|讀不到這個檔|不認得|沒有權限|請先|NOCODE|LOCKED|BIND|UPDATE|USED|^CODE|^GS|^AS/.test((e && e.error) || '') && !/鎖|只有開發者|只能傳|不對|太久|讀不到這個檔|不認得|沒有權限|請先|NOCODE|LOCKED|BIND|UPDATE|USED|^CODE|^GS|^AS/.test(words(e));   // 收件服務真的說不行（鎖住、檔案不對、登入過期…）才停，其他都補傳
+  let up = id(), live = true, lock = null, r = null;
+  const awake = async () => { try { if (live && !document.hidden && navigator.wakeLock) { const l = await navigator.wakeLock.request('screen'); if (live) lock = l; else l.release(); } } catch (e) { } };
+  const got = async () => {
+    try {
+      const q = await api('model3d', { site: SITE, op: 'plans' }), w = (q.pending || []).find(p => p.name === name && p.at > t0 - 600000);
+      if (w) return { ok: true, pending: true, cloud: !!w.cloud };
+      if (skp) return null;
+      if (plan === 'now') return q.now && before.now !== q.now.modified ? { ok: true, installed: true, plan: 'now' } : null;
+      const c = (q.plans || []).find(p => p.sk && !p.locked && before[p.id] !== p.sk.modified);
+      return c ? { ok: true, installed: true, plan: c.id } : null;
+    } catch (e) { return null; }
+  };
+  awake(); document.addEventListener('visibilitychange', awake);
+  try {
+    for (let i = 0; i < parts; i++) {
+      const data = vB64(new Uint8Array(await src.slice(i * CH, (i + 1) * CH).arrayBuffer())), last = i === parts - 1;
+      for (let n = 0; ; n++) {
+        vMsg('上傳中 ' + (i + 1) + '／' + parts + '（' + vMB(size) + '）' + (n ? '（斷了一下，補傳中）' : '') + '…', Math.round(i / parts * 100));
+        try {
+          r = await Promise.race([api('model3d', { site: SITE, op: 'up', up: up, part: i, parts: parts, size: size, name: name, data: data, plan: plan }), wait(75000).then(() => { throw { error: '收件服務沒有回應' }; })]);
+          break;
+        } catch (e) {
+          const late = last && n > 0 && /太久/.test(words(e));   // 補傳最後一段回「太久」＝前一次其實收到了
+          if (!(soft(e) || late) || n >= 8) throw e;
+          if (last) { r = await got(); if (r) break; }
+          if (late) throw e;
+          if (!i) up = id();
+          await wait(Math.min(10000, 1500 * (n + 1)));
+        }
+      }
+    }
+    return r;
+  } finally { live = false; document.removeEventListener('visibilitychange', awake); try { if (lock) lock.release(); } catch (e) { } }
+}
 VF.onchange = async () => {
   const f = VF.files && VF.files[0]; if (!f || vBusy) return;
   const ext = ((/\.(skp|glb)$/i.exec(f.name) || [])[1] || '').toLowerCase();
@@ -2551,16 +2596,10 @@ VF.onchange = async () => {
       vMsg('壓縮中…', 0);
       src = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob();
     }
-    const CH = 2 * 1024 * 1024, size = src.size, parts = Math.ceil(size / CH), up = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    let r = null;
-    for (let i = 0; i < parts; i++) {
-      vMsg('上傳中 ' + (i + 1) + '／' + parts + '（' + vMB(size) + '）…', Math.round(i / parts * 100));
-      const seg = new Uint8Array(await src.slice(i * CH, (i + 1) * CH).arrayBuffer());
-      r = await api('model3d', { site: SITE, op: 'up', up: up, part: i, parts: parts, size: size, name: f.name, data: vB64(seg), plan: tgt });
-    }
+    const r = await d3Put(src, f.name, tgt);
     if (r && r.installed) { vMsg('✅ 換好了，重新打開 3D…', 100); setTimeout(() => planGo(r.plan || tgt), 700); return; }
     vBusy = false;
-    const v = await api('model3d', { site: SITE, op: 'plans' }); verRender(v); verInit(CANUP, VPEND);
+    try { const v = await api('model3d', { site: SITE, op: 'plans' }); verRender(v); verInit(CANUP, VPEND); } catch (e) { document.getElementById('vpUp').disabled = false; }   // 清單讀不到不算沒傳完
     vMsg('✅ 傳上去了：' + esc(f.name) + '。' + (r && r.cloud ? '雲端轉好（大約 3 分鐘）' : '等電腦轉好（大約 5 分鐘）') + '就會' + (tgt === 'new' ? '變成新方案' : '取代' + esc(tname)) + '。');
   } catch (e) { vBusy = false; vMsg('沒有傳完：' + esc(errText(e)) + '。再傳一次。'); const b = document.getElementById('vpUp'); if (b) b.disabled = false; }
 };
