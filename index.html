@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-FPM8i2bkBXH0GIwIAWYqb0sWHRtFuDiQmoguAKrQiic=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-6qKYyBuyY9W0u8PmOMp9diy1zgRoRVVZ6gQuIC+d2ko=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -88,6 +88,9 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
+  2026-12-31（12/31c，使用者「能不能用+的方式 不要一次就出來三項」「放入單據的功能跟之前的app不相同」「反正我要跟app的功能相同 不要幫我更動」「為何現在3D 沒有辦法上傳上去」）：
+     開發者的施工日誌照 App 重做：大項一次一行、按「＋ 加第 N 行」才多；材料／機具、單據、討論同一頁；拍照、照片清單、點照片改類別、放大可以轉；工作狀況在卡片裡面記；填完按 ‹ 就自動存檔、自動傳（dlRun／dlSweep），合併規則沒改。
+     3D（.skp）大檔案：斷線只補那一段，不用整個重來（d3Put；3d.html 也一樣）。規則：網頁的操作一律跟 App 一樣，不要自己改。
   2026-12-31（12/31a，使用者「為何android版本的網頁版跳通知會比較慢而且會在你開啟的時候才跳」「跳通知時上面的圖案沒有出現」）：接收通知的程式重寫（firebase-messaging-sw.js：一收到就跳、網頁開著也跳、最上面有柏捷的小圖案），Android 手機多「讓通知馬上跳」的設定說明＋測試；手機把通知擱著時首頁會提醒（wpLate）。
   2026-12-30（12/30m，使用者圈「我有代碼，用代碼登入」說「不要留一個這個 這樣這個連結還是有用」）：不能用了的登入連結，那一頁只剩說明，沒有任何可以往下走的按鈕；重新整理也一樣。iPhone 主畫面的圖示沒帶到連結、還是要打代碼的修好（圖示說明寫明連結＋cookie＋「貼上登入連結」；使用者「傳給特定得人他還是要輸入代碼 這里是不是有問題」）。
 2026-12-30（12/30k，使用者「當資料被刪除後 為何在日曆還會看到有藍色的點」）：日誌刪光、存好以後月曆的點和下面「做了什麼」馬上拿掉（dlCalPatch；收件服務第 126 版）。
@@ -796,6 +799,73 @@ input.bad { border-color:var(--red) !important; }
 .dlgrid .gx::before { content:''; position:absolute; inset:7px; z-index:-1; border-radius:50%; background:rgba(31,41,51,.8); border:1.5px solid #fff; box-sizing:border-box; }
 .dlgrid .gc { font-size:14px; font-weight:bold; margin-top:4px; }
 .dlgrid .gl { font-size:13px; line-height:17px; white-space:pre-wrap; }
+.top .tr { padding:6px 10px; font-size:14px; white-space:nowrap; opacity:.92; }
+.row > .grow { min-width:0; }
+.dlfoot { position:sticky; bottom:0; z-index:6; background:var(--bg); margin:0 -12px; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); }
+.dlfoot .big { margin:0; }
+.dladdl { display:block; font-size:16px; padding:6px 4px; margin:0 0 10px; }
+.dlsum1 { margin-top:6px; background:#EEF3FA; border-radius:8px; padding:5px 9px; font-weight:bold; color:var(--navy); font-size:15px; line-height:21px; }
+.dlsum1.dim { color:var(--muted); }
+.dlfr { display:flex; align-items:flex-start; margin-top:6px; }
+.dlfr > span { flex:none; width:48px; font-size:15px; padding-top:8px; }
+.dlfr > .grow { min-width:0; }
+.dlstep { display:inline-flex; align-items:center; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+.dlstep button { width:48px; height:46px; border:0; background:#F1F5F7; font-size:24px; font-weight:bold; color:var(--navy); padding:0; touch-action:manipulation; }
+.dlstep b { width:52px; text-align:center; font-size:22px; }
+.dlstrip { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+.dlstrip > button { flex:none; width:96px; border:0; padding:0; border-radius:8px; overflow:hidden; background:#F4F5F7; font:inherit; color:inherit; text-align:left; }
+.dlstrip img { display:block; width:100%; height:70px; object-fit:cover; background:#DDE5EA; }
+.dlstrip.cap > button { width:104px; }
+.dlstrip.cap img { height:74px; }
+.dlc { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:11px; line-height:14px; height:28px; margin:4px; word-break:break-all; }
+.dlc.dim { color:var(--muted); }
+.dlslide { display:flex; gap:6px; overflow-x:auto; padding:6px 0 2px; -webkit-overflow-scrolling:touch; }
+.dlslide button { flex:none; border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:16px; padding:6px 12px; font:inherit; font-size:14px; white-space:nowrap; }
+.dlslide button.on { background:var(--teal); border-color:var(--teal); color:#fff; font-weight:bold; }
+.rcgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px 6px; margin:4px 0 8px; }
+.rcgrid .ph, .dlcell .ph { position:relative; border-radius:8px; overflow:hidden; background:#DDE5EA; }
+.rcgrid .ph img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+.rcgrid .rx { position:absolute; top:0; right:0; width:34px; height:34px; padding:0; border:0; background:transparent; color:#fff; font-size:11px; font-weight:bold; isolation:isolate; }
+.rcgrid .rx::before { content:''; position:absolute; inset:7px; z-index:-1; border-radius:50%; background:rgba(0,0,0,.6); }
+.vtag { display:block; width:100%; margin-top:4px; padding:3px 6px; border:1.5px solid var(--teal); border-radius:7px; background:#E9F6F1; color:var(--teal); font:inherit; font-size:13px; font-weight:bold; line-height:1.25; text-align:left; word-break:break-all; }
+.vtag.miss { border-color:var(--red); background:#fff; color:var(--red); }
+.matsep { height:1px; background:#EDF0F4; margin:8px 0; }
+.mat.lab label { flex:1; min-width:0; font-size:12.5px; color:var(--muted); }
+.mat.lab input { margin-top:2px; font-size:17px; }
+.dlprev { margin-top:8px; background:#EEF3FA; border-radius:8px; padding:8px; font-size:13px; line-height:19px; color:var(--navy); }
+.dlgh { font-size:17px; margin:10px 2px 6px; }
+.dlgh span { font-size:14px; color:var(--muted); }
+.dlgh i { font-style:normal; margin-left:8px; background:var(--red); color:#fff; font-size:12px; font-weight:bold; border-radius:5px; padding:1px 6px; }
+.dlcells { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:6px; }
+.dlcell { background:#fff; border-radius:8px; overflow:hidden; }
+.dlcell.bad { box-shadow:0 0 0 3px var(--red); margin:3px; }
+.dlcell .ph { border-radius:0; }
+.dlcell img { display:block; width:100%; height:84px; object-fit:cover; }
+.dlcell .ck { position:absolute; top:3px; right:3px; background:rgba(0,0,0,.6); color:#fff; border-radius:4px; padding:0 3px; font-size:12px; pointer-events:none; }
+.wrap.dlcap { padding-bottom:150px; }
+.capbar { position:fixed; left:0; right:0; bottom:0; z-index:20; background:#0B2540; }
+.capbusy { background:var(--orange); color:#fff; text-align:center; font-weight:bold; font-size:15px; padding:8px; }
+.capin { display:flex; align-items:center; max-width:640px; margin:0 auto; padding:14px 20px calc(14px + env(safe-area-inset-bottom)); color:#fff; }
+.capin button { font:inherit; color:#fff; }
+.capth { flex:none; width:56px; height:56px; border:2px solid #fff; border-radius:10px; overflow:hidden; padding:0; background:transparent; font-size:12px !important; line-height:15px; }
+.capth img { display:block; width:100%; height:100%; object-fit:cover; }
+.cappk { flex:none; width:56px; height:56px; margin-left:12px; border:0; border-radius:10px; background:rgba(255,255,255,.18); font-size:13px !important; font-weight:bold !important; padding:0; line-height:18px; }
+.cappk span { display:block; font-size:20px; line-height:24px; }
+.capbt { width:78px; height:78px; border-radius:50%; border:5px solid rgba(255,255,255,.28); background:var(--orange); background-clip:padding-box; font-weight:bold !important; font-size:16px !important; padding:0; }
+.capbt:disabled { background-color:#8A97A5; }
+.capn { flex:none; border:0; background:none; font-size:14px !important; line-height:19px; padding:4px; }
+.snbox { margin-top:8px; border:1.5px solid #F0C2C2; border-radius:12px; background:#fff; padding:12px; }
+.snadd { margin-top:6px; background:#EEF3FA; border-radius:10px; padding:10px; }
+.snno { border:1.5px solid var(--red); border-radius:10px; background:#fff; color:var(--red); font:inherit; font-size:15px; font-weight:bold; padding:6px 12px; }
+.snyes { border:0; border-radius:10px; background:var(--red); color:#fff; font:inherit; font-size:15px; font-weight:bold; padding:7px 14px; }
+.wx2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.wx2 button { border:0; border-radius:22px; background:#F1F5F7; color:var(--ink); font:inherit; font-size:16px; padding:11px 8px; }
+.deltn { flex:none; width:96px; height:72px; border-radius:8px; overflow:hidden; background:#DDE5EA; }
+.deltn img { display:block; width:100%; height:100%; object-fit:cover; }
+#dlbusyfl { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom)); z-index:30; background:var(--orange); color:#fff; font-weight:bold; font-size:15px; border-radius:20px; padding:9px 18px; box-shadow:0 3px 12px rgba(0,0,0,.3); }
+#pvact { display:flex; gap:8px; flex-wrap:wrap; }
+#pvact:empty { display:none; }
+#pvact button { margin-top:8px; border:1.5px solid rgba(255,255,255,.75); background:rgba(255,255,255,.14); color:#fff; border-radius:10px; font:inherit; font-size:15px; font-weight:bold; padding:8px 14px; }
 /* iPad、電腦：撐滿畫面（使用者 2026-11-14「這兩張是ipad上的畫面 能否優化成它的大小」：640 寬在 iPad 上中間一窄條、兩邊空太多）
    工地頁格子兩欄（很寬三欄）；日誌左右兩欄（左：日期、大項；右：材料、工作狀況、照片）；填東西的那幾頁 820 寬比較好填 */
 .dlcols > div { min-width:0; }
@@ -1345,7 +1415,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/31b';
+var WEB_VERSION = '12/31c';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2118,7 +2188,7 @@ function renderModal() {
   if (!m) { $('modal').innerHTML = ''; bkSync(); return; }
   var body = { notice: noticeModal, nview: nviewModal, todoadd: todoAddModal, wnadd: wnAddModal, todoedit: todoEditModal, cal: calModal, dates: datesModal,
     task: taskModal, taskwhy: taskWhyModal, snlist: snListModal, sngive: snGiveModal, widget: widgetModal, apk: apkModal, wphelp: wpHelpModal,
-    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, aspick: asPickModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal, swxpick: sgPickModal, sdall: sdAllModal }[m.type](m);
+    padd: personAddModal, pnew: personNewModal, ilnk: ilnkModal, wlnk: wlnkModal, aspick: asPickModal, gverify: gVerifyModal, contract: contractModal, dladd: dlAddModal, dlrm: dlRmModal, dlpe: dlPeModal, dldel: dlDelModal, dlrv: dlRvModal, dlrl: dlRlModal, dlwxm: dlWxModal, omat: omatModal, sdmark: sdMarkModal, siteedit: siteEditModal, lpproj: lpProjModal, pouredit: pourEditModal, smat: smatModal, smatr: smatRebarModal, smats: scafModal, smatb: smatBillModal, smatv: smatViewModal, smatx: smatExportModal, smatvis: smatVisModal, wmerge: wmergeModal, wdel: wDelModal, wmove: wMoveModal, pkind: pkModal, pgplan: pgPlanModal, pgrow: pgRowModal, itgroup: itGroupModal, itname: itNameModal, itmat: itMatModal, cfdir: cfDirModal, pfcost: pfCostModal, skin: nsSkinModal, fz: fzModal, avatar: avModal, swx: swxModal, lfname: lfNameModal, lfren: lfRenModal, lfdel: lfDelModal, sheetmv: sheetMvModal, swxpick: sgPickModal, sdall: sdAllModal }[m.type](m);
   var keepY = m.type === 'sdall' ? (document.querySelector('.sdgl') || {}).scrollTop || 0 : 0;
   $('modal').innerHTML = '<div class="mask" data-act="maskclose"><div class="sheet">' + body + '</div></div>';
   if (m.type === 'sdall') { sdThumbs(); var gl = document.querySelector('.sdgl'); if (gl) gl.scrollTop = keepY; }
@@ -3530,7 +3600,7 @@ function renderEdit() {
 
 function renderView() {
   var e = S.view;
-  var h = topBar(e.name + ' 的工作', 'work') + '<div class="wrap">';
+  var h = topBar(e.name + ' 的工作', S.viewBack === e ? 'dlog' : 'work') + '<div class="wrap">';
   if (e.by) h += '<div class="box" style="border-color:#B9ACEF;background:#F1EEFF"><b style="color:#5B3FC4">' + esc(e.by) + ' 幫' + esc(e.name) + '填的</b><div>' + esc(e.name) + '沒有手機，一起做的同事幫他存的。</div></div>';   // 第 108 版
   if (e.proxy) h += '<div class="box"><b style="color:var(--warn)">管理者幫' + esc(e.name) + '填的</b>' + (supOn(e) ? '<div style="font-weight:bold;color:#6B7682">🚫 這筆不算了：' + esc(e.name) + '自己傳的那筆已經確認，日誌、數量、PDF、Excel 都用他的。這筆留著沒刪。</div>' : '') + (e.reqStatus ? '<div style="font-weight:bold;color:' + reqColor(e.reqStatus) + '">' + esc(reqLabel(e.reqStatus)) + '</div>' : '') + '</div>';
   h += '<div class="card"><div class="sub" style="font-size:15px">' + md(e.date) + '（' + dayName(e.date) + '）' + esc(e.site) + (e.siteText && e.siteText !== e.site ? '（他原本寫的工地：' + esc(e.siteText) + '）' : '') + '</div>' +
@@ -7732,9 +7802,60 @@ function shrDb(del) {
 function shrExt(n) { return ((/\.(pdf|dwg|skp|glb)$/i.exec(n) || [])[1] || '').toLowerCase(); }
 function shrFile(x) {
   var t = x.type || (x.blob && x.blob.type) || '', n = String(x.name || '').replace(/[\\\/]/g, '_').trim();
-  if (!shrExt(n)) { if (t === 'application/pdf') n = (n || '分享的檔案') + '.pdf'; else if (/acad|dwg/i.test(t)) n = (n || '分享的檔案') + '.dwg'; }
+  if (!shrExt(n)) { if (t === 'application/pdf') n = (n || '分享的檔案') + '.pdf'; else if (/acad|dwg/i.test(t)) n = (n || '分享的檔案') + '.dwg'; else if (/koan|sketchup/i.test(t)) n = (n || 'SketchUp模型') + '.skp'; else if (/gltf/i.test(t)) n = (n || 'SketchUp模型') + '.glb'; }
   return new File([x.blob], n || '沒有名字的檔案', { type: t });
 }
+/** 檔名沒有 .skp／.pdf（LINE 有時候不給）：看檔案開頭幾個字認出來是哪一種（12/31c） */
+function shrSniff(f) {
+  if (shrExt(f.name)) return Promise.resolve(f);
+  return f.slice(0, 32).arrayBuffer().then(function (b) {
+    var s = Array.prototype.map.call(new Uint8Array(b), function (c) { return c ? String.fromCharCode(c) : ''; }).join('');
+    var e = /SketchUp/.test(s) ? 'skp' : /^glTF/.test(s) ? 'glb' : /^%PDF/.test(s) ? 'pdf' : /^AC10/.test(s) ? 'dwg' : '';
+    return e ? new File([f], f.name + '.' + e, { type: f.type }) : f;
+  }, function () { return f; });
+}
+/**
+ * 3D 檔一段一段傳上去（12/31c；使用者「為何現在3D 沒有辦法上傳上去」：47 MB 要切 24 段、傳 4～5 分鐘，以前中間斷一段就整個失敗）：
+ * 沒回應、網路斷一下、Google 忙＝只補傳那一段（同一段收到兩次沒關係，12/31 實測），不用整個重來；傳的時候螢幕不要自己關。
+ * 最後一段沒回應：先問雲端是不是已經收到，收到就算好了（不然會多傳一個）。before＝傳之前每個方案的時間（.glb 用來認有沒有換上）。
+ * 3d.html「🗂 方案 → 選檔案上傳」有一樣的一份（App 裡沒有外面這一頁），改了要一起改。
+ */
+function d3Put(site, src, name, plan, before, say) {
+  var CH = 2 * 1024 * 1024, parts = Math.max(1, Math.ceil(src.size / CH)), t0 = Date.now(), live = true, lock = null;
+  var id = function () { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }, up = id();
+  var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+  function awake() { try { if (live && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (live) lock = l; else l.release(); }, function () { }); } catch (e) { } }
+  function end() { live = false; document.removeEventListener('visibilitychange', awake); try { if (lock) lock.release(); } catch (e) { } }
+  function words(e) { return String((e && (e.message || e.error)) || ''); }
+  function soft(e) { return !/鎖|只有開發者|只能傳|不對|太久|讀不到這個檔|不認得|沒有權限|請先|NOCODE|LOCKED|BIND|UPDATE|USED|^CODE|^GS|^AS/.test((e && e.error) || '') && !/鎖|只有開發者|只能傳|不對|太久|讀不到這個檔|不認得|沒有權限|請先|NOCODE|LOCKED|BIND|UPDATE|USED|^CODE|^GS|^AS/.test(words(e)); }   // 收件服務真的說不行（鎖住、檔案不對、登入過期…）才停，其他都補傳
+  function read(i) { return new Promise(function (ok, bad) { var rd = new FileReader(); rd.onload = function () { ok(rd.result.slice(rd.result.indexOf(',') + 1)); }; rd.onerror = function () { bad({ error: '讀不到這個檔' }); }; rd.readAsDataURL(src.slice(i * CH, Math.min(src.size, (i + 1) * CH))); }); }
+  function got() {   // 最後一段：雲端收到了沒
+    return api('model3d', { site: site, op: 'plans' }).then(function (r) {
+      var w = (r.pending || []).filter(function (p) { return p.name === name && p.at > t0 - 600000; })[0]; if (w) return { ok: true, pending: true, cloud: !!w.cloud };
+      var c = (r.plans || []).filter(function (p) { return p.sk && !p.locked && (before || {})[p.id] !== p.sk.modified; })[0];
+      if (!/\.skp$/i.test(name) && c) return { ok: true, installed: true, plan: c.id };
+      if (!/\.skp$/i.test(name) && plan === 'now' && r.now && (before || {}).now !== r.now.modified) return { ok: true, installed: true, plan: 'now' };
+      return null;
+    }, function () { return null; });
+  }
+  function part(i, n) {
+    say('上傳中 ' + (i + 1) + '／' + parts + (n ? '（斷了一下，補傳中）' : '') + '…', i / parts);
+    return read(i).then(function (s) {
+      return Promise.race([api('model3d', { site: site, op: 'up', up: up, part: i, parts: parts, size: src.size, name: name, data: s, plan: plan }), wait(75000).then(function () { throw { error: '收件服務沒有回應' }; })]);
+    }).then(function (r) { return i + 1 < parts ? part(i + 1, 0) : r; }, function (e) {
+      var last = i === parts - 1, late = last && n > 0 && /太久/.test(words(e));   // 補傳最後一段回「太久」＝前一次其實收到了
+      if (!(soft(e) || late) || n >= 8) throw e;
+      return (last ? got() : Promise.resolve(null)).then(function (r) {
+        if (r) return r; if (late) throw e;
+        if (!i) up = id();
+        return wait(Math.min(10000, 1500 * (n + 1))).then(function () { return part(i, n + 1); });
+      });
+    });
+  }
+  awake(); document.addEventListener('visibilitychange', awake);
+  return part(0, 0).then(function (r) { end(); return r; }, function (e) { end(); throw e; });
+}
+function d3Marks(plans, now) { var o = {}; (plans || []).forEach(function (p) { if (p.sk) o[p.id] = p.sk.modified; }); if (now) o.now = now.modified; return o; }
 /** 工地：還在做的在前、已完工的在後 */
 function shrSites() { var a = feedSites().filter(function (x) { return x.name; }); return a.filter(function (x) { return !x.done; }).concat(a.filter(function (x) { return x.done; })); }
 function shrPdfs() { return SHR.files.filter(function (f) { return shrExt(f.name) === 'pdf'; }); }
@@ -7747,9 +7868,11 @@ function shrOpen() {
   if (isOwner()) dPrefetch(null, true);   // 放進日誌要雲端鑰匙：先拿好
   if (who === 'dev' && !S.office) loadOffice();
   shrDb().then(function (v) {
-    var fs = none || !v || Date.now() - v.at > 86400000 ? [] : v.files || [], docs = [], d3 = [], bad = [];
-    fs.forEach(function (x) {
-      var f = shrFile(x), e = shrExt(f.name);
+    return Promise.all((none || !v || Date.now() - v.at > 86400000 ? [] : v.files || []).map(function (x) { return shrSniff(shrFile(x)); })).then(function (fs) { return { v: v, fs: fs }; });
+  }).then(function (got) {
+    var v = got.v, fs = got.fs, docs = [], d3 = [], bad = [];
+    fs.forEach(function (f) {
+      var e = shrExt(f.name);
       if (e === 'pdf' || e === 'dwg') { if (who === 'dev') docs.push(f); else bad.push('「' + f.name + '」：只有開發者可以放進施工單、施工日誌'); }
       else if (e && who) d3.push(f);
       else if (who) bad.push('「' + f.name + '」不是 PDF、DWG，也不是 3D 檔（.skp、.glb）');
@@ -7846,7 +7969,7 @@ function shrLog(m) {
 }
 /** 3D：跟 3D 畫面「🗂 方案 → 上傳」一樣（.glb 先壓縮、一段 2 MB） */
 function shr3d(plan, pname) {
-  var f = SHR.files[0], site = SHR.site, CH = 2 * 1024 * 1024; if (!f || SHR.stage === 'send') return;
+  var f = SHR.files[0], site = SHR.site; if (!f || SHR.stage === 'send') return;
   if (f.size > 300 * 1048576) { SHR.err = '檔案太大（超過 300 MB）'; render(); return; }
   var prog = function (t, p) { SHR.say = t; SHR.pct = p; if (S.route === 'share') render(); };
   SHR.err = ''; SHR.stage = 'send'; prog('讀檔案…', 0); window.scrollTo(0, 0);
@@ -7854,14 +7977,7 @@ function shr3d(plan, pname) {
     var u = new Uint8Array(b); if (u[0] === 0x1f && u[1] === 0x8b) return f;
     prog('壓縮中…', 0); return new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob();
   })).then(function (src) {
-    var parts = Math.max(1, Math.ceil(src.size / CH)), up = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    function part(i, last) {
-      if (i >= parts) return last;
-      prog('上傳中 ' + (i + 1) + '／' + parts + '…', i / parts);
-      return new Promise(function (ok, bad) { var rd = new FileReader(); rd.onload = function () { ok(rd.result.slice(rd.result.indexOf(',') + 1)); }; rd.onerror = function () { bad({ error: '讀不到這個檔' }); }; rd.readAsDataURL(src.slice(i * CH, Math.min(src.size, (i + 1) * CH))); })
-        .then(function (s) { return api('model3d', { site: site, op: 'up', up: up, part: i, parts: parts, size: src.size, name: f.name, data: s, plan: plan }); }).then(function (r) { return part(i + 1, r); });
-    }
-    return part(0, null);
+    return d3Put(site, src, f.name, plan, d3Marks(SHR.plans), prog);
   }).then(function (r) {
     var to = plan === 'new' ? '變成新方案' : '取代「' + pname + '」';
     SHR.res = { d3: true, ok: 1, fails: [], installed: !!(r && r.installed), msg: r && r.installed ? '已經' + to + '。' : '雲端轉好（大約 3 分鐘）就會自動' + to + '。' };
@@ -8107,34 +8223,40 @@ function open3d(rel, plan) {   // rel：鋼筋第幾批（點「鋼筋發布」�
 }
 function drop3d() { var d = $('d3'); if (d) { d.parentNode.removeChild(d); document.body.style.overflow = ''; } }
 window.close3d = function () { if (history.state && history.state.d3) history.back(); else drop3d(); };
-window.addEventListener('popstate', function () { drop3d(); pvDrop(); });
+window.addEventListener('popstate', function () { drop3d(); pvDrop(); pvDo(); });
 
 /**
  * 點照片放大（使用者 2026-11-11「點下去讓他有放大的功能然後放大後可以縮放大小」）：
  * 黑底整頁；兩指張開放大、捏回縮小（1～5 倍），放大後一指拖著看，點兩下放大／還原，沒放大時左右滑換張；
  * 點一下藏起／叫出上下的字。電腦：滾輪縮放、拖曳、← → 換張、Esc 關。手機往回滑、按返回也是關掉。
- * 這一頁所有有 data-cap 的照片排成一串（data-cap 第一行＝粗體標題，其他行＝說明）。
+ * 這一頁所有有 data-cap 的照片排成一串（data-cap 第一行＝粗體標題，其他行＝說明）；有 data-pvg 的只跟同一組排（單據一組、討論的照片一組）。
+ * 下面的按鈕（12/31c，跟 App 一樣）：data-pva、data-pvb＝「動作|參數|字」，按了先關掉再做；data-pvr＝可以「↻ 轉」的照片檔名；data-pvno＝排在裡面，但是點它不放大。
  */
-var PV = null;
+var PV = null, PVDO = null;
+function pvDo() { var f = PVDO; PVDO = null; if (f) f(); }
+function pvList(g) { return Array.prototype.slice.call(document.querySelectorAll('#app img[data-cap]')).filter(function (x) { return (x.getAttribute('data-pvg') || '') === g; }); }
 document.addEventListener('click', function (ev) {
   var img = ev.target && ev.target.closest ? ev.target.closest('img[data-cap]') : null;
-  if (img && !$('pv')) { ev.preventDefault(); pvOpen(img); }
+  if (img && !img.hasAttribute('data-pvno') && !$('pv')) { ev.preventDefault(); pvOpen(img); }
 });
 function pvOpen(img) {
-  var list = Array.prototype.slice.call(document.querySelectorAll('#app img[data-cap]'));
-  var i = list.indexOf(img); if (i < 0) return;
+  var g = img.getAttribute('data-pvg') || '', list = pvList(g);
+  var i = list.indexOf(img); if (i < 0) return; PVDO = null;
   var d = document.createElement('div'); d.id = 'pv';
   d.innerHTML = '<div id="pvstage"><img id="pvimg" alt="" draggable="false"><div id="pvmsg"></div></div>' +
-    '<div class="pvtop"><button type="button" data-pv="close">‹ 關閉</button><span id="pvn" style="font-size:16px"></span></div>' +
+    '<div class="pvtop"><button type="button" data-pv="close">‹ 關閉</button><button type="button" data-pv="rot" id="pvrot" style="display:none">↻ 轉</button><span id="pvn" style="font-size:16px"></span></div>' +
     '<button type="button" class="pvnav" data-pv="prev">‹</button><button type="button" class="pvnav r" data-pv="next">›</button>' +
-    '<div class="pvbot"><b id="pvt"></b><div id="pvx"></div><div class="pvhint">兩指張開＝放大、捏回＝縮小・點兩下＝放大／還原' + (list.length > 1 ? '・左右滑＝換一張' : '') + '</div></div>';
+    '<div class="pvbot"><b id="pvt"></b><div id="pvx"></div><div id="pvact"></div><div class="pvhint">兩指張開＝放大、捏回＝縮小・點兩下＝放大／還原' + (list.length > 1 ? '・左右滑＝換一張' : '') + '</div></div>';
   document.body.appendChild(d); document.body.style.overflow = 'hidden';
-  PV = { list: list, i: i, s: 1, x: 0, y: 0, d: d, t: null, tap: 0, tx: 0, ty: 0, timer: 0 };
+  PV = { list: list, g: g, i: i, s: 1, x: 0, y: 0, d: d, t: null, tap: 0, tx: 0, ty: 0, timer: 0 };
   d.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-pv]') : null; if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
     var a = b.getAttribute('data-pv');
-    if (a === 'close') pvClose(); else pvGo(a === 'next' ? 1 : -1);
+    if (a === 'close') pvClose();
+    else if (a === 'rot') dlRotate(PV.list[PV.i].getAttribute('data-pvr') || '');
+    else if (a === 'act') { var w = String(PV.list[PV.i].getAttribute(b.getAttribute('data-k')) || '').split('|'), fn = ACT[w[0]]; if (fn) { PVDO = function () { fn(w.slice(1, -1).join('|')); }; pvClose(); } }
+    else pvGo(a === 'next' ? 1 : -1);
   });
   var st = $('pvstage');
   st.addEventListener('touchstart', pvTouchStart, { passive: false });
@@ -8164,7 +8286,9 @@ function pvOpen(img) {
   try { history.pushState({ pv: 1 }, ''); } catch (e) { }
   pvShow();
 }
-function pvClose() { if (history.state && history.state.pv) history.back(); else pvDrop(); }
+function pvClose() { if (history.state && history.state.pv) history.back(); else { pvDrop(); pvDo(); } }
+/** 畫面重畫過了（照片轉好了）：換成新的那一張接著看 */
+function pvAgain(file) { if (!PV) return; var list = pvList(PV.g), i = -1; list.forEach(function (x, k) { if (x.getAttribute('data-dlf') === file) i = k; }); if (i < 0) return; PV.list = list; PV.i = i; pvShow(); }
 function pvDrop() {
   var d = $('pv'); if (!d) return;
   if (PV && PV.timer) clearInterval(PV.timer);
@@ -8185,6 +8309,8 @@ function pvShow() {
   $('pvt').textContent = cap[0] || '';
   $('pvx').textContent = cap.slice(1).filter(function (x) { return x; }).join('\n');
   $('pvn').textContent = PV.list.length > 1 ? (PV.i + 1) + ' / ' + PV.list.length : '';
+  var rot = $('pvrot'); rot.style.display = el.getAttribute('data-pvr') ? '' : 'none'; rot.disabled = false;
+  $('pvact').innerHTML = ['data-pva', 'data-pvb'].map(function (k) { var w = el.getAttribute(k); return w ? '<button type="button" data-pv="act" data-k="' + k + '">' + esc(w.split('|').pop()) + '</button>' : ''; }).join('');
   var navs = PV.d.querySelectorAll('.pvnav');
   navs[0].style.visibility = PV.i > 0 ? 'visible' : 'hidden';
   navs[1].style.visibility = PV.i < PV.list.length - 1 ? 'visible' : 'hidden';
@@ -8283,6 +8409,7 @@ function pvTouchEnd(ev) {
 
 function go(r) {
   if (r === 'hub') S.aqFrom = '';
+  if (S.route === 'dlog' && r !== 'dlog') dlFlush(S.dl);   // 離開日誌：填到一半的放回去、還沒存的在背後存（12/31c）
   if (r === 'hub' && SHR.want && S.s && S.s.today) { SHR.want = false; setTimeout(shrOpen, 0); }   // LINE 分享進來的（12/30j）：登入好就接著問放哪裡
   S.route = r; S.err = ''; seenGo(r); render(); window.scrollTo(0, 0);
   if (r === 'hub' && S.feedStale) loadFeed(false);
@@ -9728,7 +9855,7 @@ var ACT = {
   work3d: function () { open3d(); },
   open: function (id) {
     var e = S.entries.filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    if (e.mine) openEdit(e); else { S.view = e; go('view'); }
+    if (e.mine) openEdit(e); else { S.view = e; S.viewBack = null; go('view'); }
   },
   date: function (v) { S.d.date = v; applyWx(); render(); },
   wx: function (v) { S.d.weather = S.d.weather === v ? '' : v; S.d.touchedWx = true; render(); },
@@ -13867,8 +13994,8 @@ function dlIdbPut(k, v) { return dlIdb().then(function (db) { var tx = db.transa
 // ---------- 合併（跟摺疊機 DayLog.stampEdits／withDevice 一樣） ----------
 function dlT(s) { return String(s || '').replace(/\D/g, '').slice(0, 14); }
 function dlLater(a, b) { return dlT(b) > dlT(a) ? (b || '') : (a || ''); }
-function dlNow() {
-  var d = new Date(), z = -d.getTimezoneOffset(), p = function (n, w) { return ('000' + n).slice(-(w || 2)); };
+function dlNow(at) {
+  var d = at || new Date(), z = -d.getTimezoneOffset(), p = function (n, w) { return ('000' + n).slice(-(w || 2)); };
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + p(d.getMilliseconds(), 3) +
     (z >= 0 ? '+' : '-') + p(Math.floor(Math.abs(z) / 60)) + ':' + p(Math.abs(z) % 60);
 }
@@ -14050,11 +14177,16 @@ function dlLists() {
 
 // ---------- 畫面 ----------
 function dlKey(dl) { return 'dl|' + dl.site + '|' + dl.date; }
+/** 開新的一天（換日期、換工地都是新的一份；舊的那一份在背後把還沒存的存完） */
+function dlNew(site, date, from) {
+  return { site: site, date: date, e0: null, e: null, fileId: '', loaded: false, busy: '', err: '', msg: '', dirty: false,
+    open: '', cur: null, md: null, add: { cat: '', line: '', vendor: '', kind: '' }, newPh: [], thumbs: {}, lists: null, from: from,
+    view: '', stk: [], note: null, day: null, y: 0, sv: null, svErr: '', hold: false, ed: false, roting: false, tm: 0, at: 0 };
+}
 function dlOpen(date) {
   if (!isOwner()) return;
-  S.dl = { site: S.site, date: date || todayYmd(), e0: null, e: null, fileId: '', loaded: false, busy: '', err: '', msg: '', dirty: false,
-    open: '', cur: null, two: false, ph: '', add: { cat: '', line: '', vendor: '', kind: '' }, newPh: [], thumbs: {}, lists: null, from: S.route === 'logs' ? 'logs' : 'site',
-    view: '', note: null, day: null, y: 0 };
+  dlFlush(S.dl);
+  S.dl = dlNew(S.site, date || todayYmd(), S.route === 'logs' ? 'logs' : 'site');
   loadGis(function () { });
   go('dlog');
   if (dHasToken()) { dlLoad(); return; }
@@ -14074,30 +14206,50 @@ function dlOpen(date) {
     dl.busy = ''; render();
   }, true);
 }
+/** 背景回來的資料可不可以重畫：在日誌那一頁、沒在填東西、沒跳視窗、沒在看照片 */
+function dlIdle(dl) {
+  if (S.dl !== dl || S.route !== 'dlog' || !dl.loaded || dl.view || dl.note || S.modal || $('pv')) return false;
+  var a = document.activeElement; return !(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'file')));
+}
 function dlLoad() {
   var dl = S.dl; if (!dl) return;
   dl.busy = '讀取雲端的日誌…'; dl.err = ''; dl.loaded = false; render();
   // 這天施工人員傳的（放在各大項下面、最下面的照片）：跟收件服務拿，不用等
-  var wd = dl.date; dl.day = null; dl.dayWait = true; dl.wxOpen = false;
+  var wd = dl.date, key = dlKey(dl); dl.day = null; dl.dayWait = true; dl.wxOpen = false;
   logFetch(dl.site, wd).then(function (day) {
     if (S.dl !== dl || dl.date !== wd) return;
     dl.dayWait = false; seenDay(dl.site, wd);   // 看到這一天了：這天施工人員傳的不再算新的（12/30i）
     dl.day = day.date === wd ? day : { log: null, workers: [], dates: day.dates, noteDates: day.noteDates };   // 那天沒資料：月曆的記號照樣要
-    if (dl.loaded && !dl.view && S.route === 'dlog') render();   // 在填大項、打字的時候不重畫
-  }).catch(function () { if (S.dl !== dl || dl.date !== wd) return; dl.dayWait = false; if (dl.loaded && !dl.view && S.route === 'dlog') render(); });
-  Promise.all([dl.lists ? Promise.resolve(dl.lists) : dlLists(), dlReadDay(dl.site, dl.date), dlIdbGet(dlKey(dl))]).then(function (r) {
+    if (dlIdle(dl)) render();   // 在填大項、打字的時候不重畫
+  }).catch(function () { if (S.dl !== dl || dl.date !== wd) return; dl.dayWait = false; if (dlIdle(dl)) render(); });
+  // 這一天正在背後存（剛剛離開的那一份）：等它存完再讀，最多等 20 秒
+  var ready = Promise.race([Promise.all([DLSV.q[key], DLSV.sw[key]]), new Promise(function (ok) { setTimeout(ok, DLSV.q[key] || DLSV.sw[key] ? 20000 : 0); })]);
+  Promise.all([dl.lists ? Promise.resolve(dl.lists) : dlLists(), ready.then(function () { return dlReadDay(dl.site, dl.date); }), ready.then(function () { return dlIdbGet(key); })]).then(function (r) {
     if (S.dl !== dl) return;
-    dl.lists = r[0]; dl.fileId = r[1].id; dl.e0 = r[1].log; dl.e = dlCopy(r[1].log); dl.newPh = []; dl.dirty = false; dl.msg = '';
-    var draft = r[2];
-    if (draft && draft.e) {
-      dl.e = draft.e; dl.newPh = draft.newPh || []; dl.dirty = true;
-      dl.msg = '這台有上次還沒存到雲端的，已經放回來；按「存到雲端」' + ((draft.base || '') !== (dl.e0.savedAt || '') ? '（雲端在那之後有人改過，存的時候會一塊一塊合併）' : '');
-    }
-    // 等會計資料的那幾家：會計資料（電腦傳來的）已經有了就自動對上（跟 App 同步時做的一樣）；對上了要按「存到雲端」
+    dl.lists = r[0]; dlFill(dl, r[1], r[2]);
+    // 等會計資料的那幾家：會計資料（電腦傳來的）已經有了就自動對上（跟 App 同步時做的一樣）
     var done = dlResolveWaits(dl.e);
-    if (done.length) { var keep = dl.msg; dlTouch(); dl.msg = (keep ? keep + '\n' : '') + '📌 ' + dlResolvedText(done) + '。按「存到雲端」才會存起來。'; }
-    dl.loaded = true; dl.busy = ''; render(); dlThumbs();
+    dl.loaded = true; dl.busy = '';
+    if (done.length) { var keep = dl.msg; dlTouch(dl); dl.msg = (keep ? keep + '\n' : '') + '📌 ' + dlResolvedText(done) + '。'; }
+    else if (dl.dirty) dlAutoSoon(dl);
+    else if (r[2]) dlIdbPut(key, null);   // 這台留的那一份雲端已經有了
+    render(); dlThumbs();
   }).catch(function (e) { if (S.dl !== dl) return; dl.busy = ''; dl.err = dlErrText(e); render(); });
+}
+/** 雲端讀回來的這一天放進來；這台有上次還沒存上去的就接回去：只有真的改過的那幾塊算我的，別台後來改的不會被蓋掉 */
+function dlFill(dl, r, draft) {
+  dl.fileId = r.id; dl.e0 = r.log; dl.e = dlCopy(r.log); dl.newPh = []; dl.dirty = false; dl.hold = false; dl.svErr = ''; dl.msg = '';
+  if (!draft || !draft.e) return;
+  if (draft.e0) {
+    dl.e = dlMerge(r.log, dlStamp(draft.e0, dlOut(draft.e), draft.at || dlNow()));
+    dl.newPh = (draft.newPh || []).filter(function (n) { return (dl.e.photos || []).some(function (p) { return p.file === n.file; }); });
+    dl.dirty = dl.newPh.length > 0 || dlSig(dl.e) !== dlSig(dl.e0);
+    if (dl.dirty) dl.msg = '這台有上次還沒存到雲端的，已經放回來，等一下自己存到雲端。';
+    return;
+  }
+  // 以前版本留的（不知道那時候雲端長什麼樣）：照舊放回來，按一下才存
+  dl.e = draft.e; dl.newPh = draft.newPh || []; dl.dirty = true; dl.hold = true;
+  dl.msg = '這台有上次還沒存到雲端的，已經放回來；按最下面「存到雲端」' + ((draft.base || '') !== (dl.e0.savedAt || '') ? '（雲端在那之後有人改過，存的時候會一塊一塊合併）' : '');
 }
 function dlErrText(e) { return e && e.error === 'DLOGIN' ? 'Google 雲端的權限過期了，按上面「連上 Google 雲端」再連一次' : (e && e.message) || errText(e); }
 /** 照片縮圖：雲端的照片用權限抓下來；新拍的直接用 */
@@ -14372,7 +14524,7 @@ function dlWaitCard(dl, c) {
     var ps = dlWaitPhotos(e, v);
     h += '<div class="waitbox"><div class="row"><b style="font-size:17px">' + esc(v) + '</b><span class="grow" style="color:var(--warn);font-weight:bold;font-size:13px">等會計資料</span>' +
       '<button class="link" style="font-size:13px;color:var(--muted);font-weight:normal;padding:4px 6px" data-act="dlwdel" data-v="' + esc(v) + '">不等了 ✕</button></div>';
-    if (ps.length) h += '<div class="dlgrid" style="margin-top:6px">' + ps.map(function (p) { return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button></div>'; }).join('') + '</div>';
+    if (ps.length) h += '<div style="margin-top:6px">' + dlStrip(dl, ps) + '</div>';
     h += '<div class="sub" style="margin-top:8px">📷 這一家的照片（' + ps.length + ' 張）</div>' +
       '<div class="row2" style="margin-top:4px"><button class="ghost wait" data-act="dlwcam" data-v="' + esc(v) + '">📷 拍照</button><button class="ghost wait" data-act="dlwpick" data-v="' + esc(v) + '">🖼 相簿</button></div></div>';
   });
@@ -14391,20 +14543,211 @@ function dlWaitCard(dl, c) {
     '<button class="ghost wait" style="width:auto;white-space:nowrap;padding:11px 14px" data-act="dlwaddo">記下來</button></div></div>';
   return h;
 }
-function dlTouch() {
-  var dl = S.dl; if (!dl) return; dl.dirty = true; dl.msg = '';
-  clearTimeout(dl.tm); dl.tm = setTimeout(function () { if (S.dl === dl && dl.dirty) dlIdbPut(dlKey(dl), { e: dl.e, newPh: dl.newPh, base: (dl.e0 || {}).savedAt || '', at: dlNow() }); }, 600);
-  var st = $('dlstate'); if (st) { st.textContent = '● 還沒存到雲端'; st.className = 'dlstate dirty'; }
+// ---------- 自己存到雲端（12/31c，使用者「反正我要跟app的功能相同」）：跟 App 一樣不用按存檔 ----------
+// 改完離開那一頁、加了照片：先放一份在這台（IndexedDB），兩秒後自己傳到雲端。沒網路、雲端鑰匙過期：留在這台，有了再傳；要他按的時候最下面才出現「💾 存到雲端」。
+var DLSV = { q: {}, sw: {}, ms: 0, ping: {}, pt: {}, mark: {}, sweep: false };
+/** 存檔記的時間一次比一次晚：合併只比到「秒」，同一秒存兩次，後面那次才不會被當成舊的 */
+function dlStampAt(look) { var ms = Math.max(Date.now(), (Math.floor(DLSV.ms / 1000) + 1) * 1000); if (!look) DLSV.ms = ms; return dlNow(new Date(ms)); }   // look＝只看下一個是幾點，不佔掉
+/** 要存的那一份 */
+function dlOut(e) { var o = dlCopy(e); o.items = (o.items || []).filter(dlFilled).map(dlItemOut); return o; }
+/** 只看人填的內容（時間、誰傳的不算）：一樣＝沒有改 */
+function dlSig(e) {
+  e = e || {};
+  return JSON.stringify([e.weather || '', (e.items || []).filter(dlFilled).map(dlItemKey).sort(), dlMats(e.materials), e.discussion || '', e.staffNotes || [], e.waits || [], (e.photos || []).map(dlPhotoKey).sort()]);
 }
+/** 改了東西 */
+function dlTouch(d) {
+  var dl = d || S.dl; if (!dl) return; dl.dirty = true; dl.msg = ''; if (dl.cur || dl.md) dl.ed = true;
+  clearTimeout(dl.tm); dl.tm = setTimeout(function () { dlKeep(dl); }, 600);
+  dlStateUi(dl); dlAutoSoon(dl);
+}
+/** 先放一份在這台（正在填的那一頁也算進去）；e0＝改之前雲端的樣子，接回來的時候才知道哪幾塊是我改的 */
+function dlKeep(dl) {
+  if (!dl || !dl.loaded || !dl.e || !dl.dirty) return Promise.resolve();
+  var e = dlCopy(dl.e);
+  if (dl.cur) dlPutCur(e, dlCopy(dl.cur), dl.cur0);
+  if (dl.md) dlPutMats(e, dlCopy(dl.md));
+  return dlIdbPut(dlKey(dl), { e: e, e0: dl.hold ? null : dl.e0, newPh: dl.newPh, base: (dl.e0 || {}).savedAt || '', at: dlStampAt(true) });   // 時間要比剛存上去的晚，接回來才不會輸給自己上一次存的
+}
+function dlStateText(dl) {
+  if (dl.sv) return '● 存到雲端中…';
+  if (dl.dirty) return dl.hold || dl.svErr ? '● 還沒存到雲端' + (dl.svErr ? '（' + dl.svErr + '）' : '') : '● 等一下自己存到雲端';
+  return dl.fileId ? '雲端的這一天' + (dl.e && dl.e.savedAt ? '・最後存 ' + shortTime(dl.e.savedAt) : '') : '這天雲端還沒有日誌';
+}
+function dlSaveBox(dl) {
+  if (!dl.busy && !(dl.dirty && !dl.sv && (dl.hold || dl.svErr))) return '';
+  return '<button class="big dlsave" data-act="dlsave"' + (dl.busy ? ' disabled' : '') + '>' + esc(dl.busy || '💾 存到雲端') + '</button>';
+}
+/** 存了沒那一行字、要他按的那顆按鈕：不重畫整頁 */
+function dlStateUi(dl) {
+  if (S.dl !== dl || S.route !== 'dlog') return;
+  var st = $('dlstate'), b = $('dlsavebox');
+  if (st) { st.textContent = dlStateText(dl); st.className = 'dlstate' + (dl.dirty || dl.sv ? ' dirty' : ''); }
+  if (b) { var h = dlSaveBox(dl); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+}
+/** 正在做什麼（加入照片 2/5…）：拍照那一頁有自己的橘色條，別頁浮在最下面 */
+function dlSay(dl, t) {
+  dl.busy = t; var c = $('dlbusy'), f = $('dlbusyfl'), b = $('dlcapb');
+  if (S.dl !== dl) { if (!t && f) f.parentNode.removeChild(f); return; }
+  dlStateUi(dl);
+  if (c) { c.textContent = t; c.style.display = t ? '' : 'none'; }
+  if (b) { b.textContent = t ? '處理中' : '拍照'; b.disabled = !!t; }
+  if (!t || c || $('dlsavebox')) { if (f) f.parentNode.removeChild(f); return; }
+  if (!f) { f = document.createElement('div'); f.id = 'dlbusyfl'; document.body.appendChild(f); }
+  f.textContent = t;
+}
+function dlAutoSoon(dl, ms) { clearTimeout(dl.at); dl.at = setTimeout(function () { dlAuto(dl); }, ms || 2000); }
+function dlAuto(dl) {
+  if (!dl || !dl.loaded || !dl.e || !dl.dirty || dl.hold || dl.sv) return;   // 正在存：存完自己會再看一次
+  if (dl.busy) { dlAutoSoon(dl); return; }   // 照片還在縮小
+  if (navigator.onLine === false) { dl.svErr = '沒有網路，連上了自己存'; dlStateUi(dl); return; }
+  if (dHasToken()) { dlRun(dl, true); return; }
+  dPrefetch(function () {
+    if (dHasToken()) { dlAuto(dl); return; }
+    dl.svErr = 'Google 雲端要再連一次'; dlKeep(dl); dlStateUi(dl);
+  });
+}
+/** 沒有要存的了 */
+function dlClean(dl) {
+  dl.dirty = !!dl.ed; dl.svErr = '';
+  if (!dl.dirty) { clearTimeout(dl.tm); dlIdbPut(dlKey(dl), null); }
+  dlStateUi(dl);
+}
+/** 存一天。quiet＝自己在背後存：不擋畫面、不重畫正在填的。存的時候又改了別的＝那幾塊留著、等一下再存一次。回 true／false */
+function dlRun(dl, quiet) {
+  if (dl.sv) return dl.sv.then(function () { return dl.dirty ? dlRun(dl, quiet) : true; });
+  var key = dlKey(dl), site = dl.site, date = dl.date, before = dl.e0, now = dlStampAt(), stamped = dlStamp(before, dlOut(dl.e), now), upl = dl.newPh.slice();
+  if (quiet && !upl.length && dlSig(stamped) === dlSig(before)) { dlClean(dl); return Promise.resolve(true); }
+  dl.err = '';
+  var say = function (t) { if (!quiet) dlSay(dl, t); };
+  var p = Promise.resolve(DLSV.q[key]).then(function () {
+    return dlPush({ site: site, date: date, now: now, before: before, out: stamped, upl: upl, say: say,
+      want: function (x) { return dl.newPh.some(function (n) { return n.file === x.file; }); },
+      up: function (x) { dl.newPh = dl.newPh.filter(function (n) { return n.file !== x.file; }); dl.thumbs[x.file] = x.url; dlUpMark(x.file); } });
+  }).then(function (r) {
+    var cur = dlOut(dl.e), more = dl.newPh.length > 0 || dlSig(cur) !== dlSig(stamped), was = dlSig(dl.e);
+    dl.sv = null; if (!quiet) dlSay(dl, ''); dl.svErr = ''; dl.fileId = r.id; dl.e0 = r.merged;
+    if (more) { dl.e = dlMerge(r.merged, dlStamp(stamped, cur, dlStampAt())); dl.dirty = true; dlKeep(dl); dlAutoSoon(dl, S.dl === dl ? 0 : 30); }
+    else { dl.e = dlCopy(r.merged); dlClean(dl); }
+    delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
+    dlPendPatch(site, date, r.merged, r.id);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
+    dlCalPatch(site, date, r.merged);   // 月曆的點、下面「做了什麼」
+    dlStaffMark(site, date, r.was, r.merged, quiet);
+    dlPing(site, date, dlNewLog(r.merged, date, r.fresh));   // 叫醒摺疊機、老闆主任的手機馬上抓；新增日誌大家跳通知（第 114 版）
+    if (S.dl !== dl) return true;
+    if (!quiet) { var d = new Date(); if (!more) dl.msg = '✅ 已存到雲端 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '（App 同步後就看得到）'; if (S.route === 'dlog' && !S.modal) render(); }
+    else if (dlSig(dl.e) !== was && dlIdle(dl)) render();   // 合併進來別台改的：沒在填東西才重畫
+    else { if (dl.msg && dlIdle(dl) && !dl.dirty) { dl.msg = ''; render(); } dlStateUi(dl); }
+    dlThumbs(); return true;
+  }).catch(function (e) {
+    var c = (e && e.error) || '';
+    dl.sv = null; if (!quiet) dlSay(dl, '');
+    dl.svErr = c === 'DLOGIN' ? 'Google 雲端要再連一次' : c === 'NET' ? '網路有問題，等一下自己再試' : dlErrText(e);
+    dlKeep(dl);
+    if (!quiet && S.dl === dl) { dl.err = dlErrText(e) + '。這台還留著，有網路再按一次「存到雲端」。'; if (S.route === 'dlog') render(); }
+    dlStateUi(dl);
+    if (c === 'DLOGIN') dPrefetch(function () { if (dHasToken()) dlAutoSoon(dl); }, true); else dlAutoSoon(dl, c === 'NET' ? 30000 : 120000);
+    return false;
+  });
+  dl.sv = p; DLSV.q[key] = p; dlStateUi(dl);
+  p.then(function () { if (DLSV.q[key] === p) delete DLSV.q[key]; });
+  return p;
+}
+/** 真的寫雲端：先傳新照片 → 抓雲端最新的那一天 → 一塊一塊合併 → 存回去 → 刪掉的照片丟垃圾桶。回 {merged, id, fresh, was} */
+function dlPush(x) {
+  var site = x.site, date = x.date, now = x.now, photoDir = null;
+  x.say('存到雲端…');
+  return dlRoot().then(function () { return dPath(['工地App', '照片', site, date], x.upl.length > 0); }).then(function (dir) {
+    photoDir = dir; return dir && x.upl.length ? dChildren(dir) : [];
+  }).then(function (fs) {
+    var has = {}, i = 0; fs.forEach(function (f) { has[f.name] = 1; });   // 上次傳到一半（照片上去了、日誌還沒存）：不要再傳一張一樣的
+    var next = function () {
+      var p = x.upl[i++]; if (!p) return Promise.resolve();
+      if (!x.want(p)) return next();   // 等的時候刪掉了
+      x.say('上傳照片 ' + i + '/' + x.upl.length + '…');
+      return (has[p.file] ? Promise.resolve() : dCreate(photoDir, p.file, 'image/jpeg', b64Blob(p.data, 'image/jpeg'))).then(function () { x.up(p); }).then(next);
+    };
+    return next();
+  }).then(function () { x.say('合併雲端最新的…'); return dlReadDay(site, date); }).then(function (day) {
+    var merged = dlMerge(day.id ? day.log : null, x.out);
+    // 合併完（雲端那份可能剛有電腦傳來的會計資料）：等的那幾家對得上就對上，照片跟著過去（App 的 resolvedNow）
+    var fixed = dlCopy(merged);
+    if (dlResolveWaits(fixed).length) {
+      var was = {}; (merged.photos || []).forEach(function (p) { was[p.file] = dlPhotoKey(p); });
+      (fixed.photos || []).forEach(function (p) { if (was[p.file] !== dlPhotoKey(p)) p.at = now; });   // 搬過去的照片記時間（別台合併時這一份贏）
+      fixed.editAt = Object.assign({}, fixed.editAt || {}, { waits: now });
+      merged = fixed;
+    }
+    merged.version = merged.version || 1; merged.site = site; merged.date = date; merged.savedAt = now;
+    ['items', 'materials', 'photos'].forEach(function (k) { if (!merged[k]) merged[k] = []; });
+    var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
+    x.say('存日誌…');
+    return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
+      .then(function (f) { return { merged: merged, id: f.id, fresh: !day.id, was: day.log }; });
+  }).then(function (r) {
+    // 這台刪掉、合併後也沒留下來的雲端照片 → 丟垃圾桶（電腦傳來的不動）
+    var gone = ((x.before || {}).photos || []).filter(function (p) { return p.src !== '電腦' && !r.merged.photos.some(function (q) { return q.file === p.file; }); });
+    var trash = gone.length && photoDir ? dChildren(photoDir).then(function (fs) {
+      return Promise.all(gone.map(function (p) { var f = fs.filter(function (y) { return y.name === p.file; })[0]; return f ? dTrash(f.id).catch(function () { }) : null; }));
+    }).catch(function () { }) : Promise.resolve();
+    return trash.then(function () { return r; });
+  });
+}
+/** 傳上去了：照片上的「未上傳」「⏳」換掉 */
+function dlUpMark(file) {
+  [].forEach.call(document.querySelectorAll('[data-nf]'), function (el) { if (el.getAttribute('data-nf') !== file) return; if (el.classList.contains('ck')) el.textContent = '☁'; else el.parentNode.removeChild(el); });
+}
+/** 通知別台「這天改了」：自己存會連著存好幾次，20 秒內只叫一次（新增日誌那一次馬上叫） */
+function dlPing(site, date, news) {
+  var k = site + '|' + date, send = function () { clearTimeout(DLSV.pt[k]); delete DLSV.pt[k]; DLSV.ping[k] = Date.now(); webPing('log', site, '', Object.assign({ day: date }, news)); };
+  if ((news && news.has && !DLSV.ping[k + '|n']) || Date.now() - (DLSV.ping[k] || 0) > 20000) { if (news && news.has) DLSV.ping[k + '|n'] = 1; send(); }
+  else { clearTimeout(DLSV.pt[k]); DLSV.pt[k] = setTimeout(send, 20000); }
+}
+/** 離開這一天：填到一半的先放回去，還沒存的在背後存完（畫面不用等） */
+function dlFlush(dl) {
+  if (!dl || !dl.loaded || !dl.e) return;
+  if (dl.cur || dl.md) { if (dlCommit(dl)) dl.dirty = true; dl.view = ''; dl.stk = []; }
+  if (!dl.dirty) return;
+  clearTimeout(dl.tm); clearTimeout(dl.at); dlKeep(dl); dlAuto(dl);   // 馬上開始存：接著又打開同一天會等它存完
+}
+/** 別天留在這台、還沒存上去的（那時候沒網路、鑰匙過期）：有鑰匙就自己存上去，不用再打開那一天 */
+function dlSweep() {
+  if (DLSV.sweep || !S.s || !isOwner() || !dHasToken() || navigator.onLine === false) return;
+  DLSV.sweep = true;
+  dlIdb().then(function (db) { return new Promise(function (ok) { var q = db.transaction('d').objectStore('d').getAllKeys(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { ok([]); }; }); }).catch(function () { return []; }).then(function (keys) {
+    var list = keys.filter(function (k) { return /^dl\|.+\|\d{4}-\d{2}-\d{2}$/.test(k); }), next = function () {
+      var k = list.shift(); if (!k) return Promise.resolve();
+      if ((S.dl && dlKey(S.dl) === k) || DLSV.q[k]) return next();   // 正開著的、正在存的：它自己會存
+      var p = dlIdbGet(k).then(function (d) {
+        if (!d || !d.e || !d.e0) return;
+        var a = k.split('|'), t = dlNew(a.slice(1, -1).join('|'), a[a.length - 1], '');
+        return dlReadDay(t.site, t.date).then(function (r) { dlFill(t, r, d); t.loaded = true; if (t.dirty) return dlRun(t, true); return dlIdbPut(k, null); });
+      }).catch(function () { });
+      DLSV.sw[k] = p; return p.then(function () { delete DLSV.sw[k]; }).then(next);
+    };
+    return next();
+  }).then(function () { DLSV.sweep = false; });
+}
+setInterval(dlSweep, 5 * 60000);
+window.addEventListener('online', function () { var dl = S.dl; if (dl && dl.dirty) { dl.svErr = ''; dlAutoSoon(dl, 500); } setTimeout(dlSweep, 3000); });
+// 切出去、開相機、關掉網頁：填到一半的先放一份在這台，還沒存的馬上存
+document.addEventListener('visibilitychange', function () {
+  var dl = S.dl;
+  if (document.hidden) { if (dl && dl.dirty) { dlKeep(dl); dlAuto(dl); } return; }
+  if (dl && dl.dirty && dl.svErr && !dl.hold) dlAutoSoon(dl, 1500);
+  setTimeout(dlSweep, 4000);
+});
 /**
  * 開發者的施工日誌（跟摺疊機 LogOverviewScreen 一樣；使用者 2026-11-14「ipad顯示的開發者,顯示方式也要跟android手機一樣像圖二」）：
  * 最上面「📷 拍照記錄」→ 日期＋天氣 → 工地、存檔狀態、這天的照片 → 11 個大項一排一排（點進去填）→ 材料／討論 → 🔒 工作狀況 → 施工人員傳的 → 照片一排兩張。
- * 點大項、材料、照片、記一筆都是另外一頁（dl.view：item／mats／photos／note），左上角 ‹ 回來。
+ * 點大項、材料、拍照、看照片都是另外一頁（dl.view：item／mats／cap／photos；從哪一頁來的記在 dl.stk），左上角 ‹ 回來。
+ * 12/31c（使用者「反正我要跟app的功能相同 不要幫我更動」）：每一頁的按鈕、順序、字都照 App（LogScreens.kt、PhotoScreens.kt）。
  */
-function dlHead(dl, title, sub) {
+function dlHead(dl, title, sub, right, act) {
   var back = sub ? '<button class="back" data-act="dlback">‹</button>' : '<button class="back" data-act="nav" data-v="' + (dl ? dl.from : 'site') + '">‹</button>';
-  var cam = !sub && dl && dl.loaded ?'<button class="camb" data-act="dlview" data-v="photos">📷 拍照記錄</button>' : '';
-  return '<div class="top">' + back + '<h1' + (cam ? ' style="flex:0 1 auto"' : '') + '>' + esc(title) + '</h1>' + cam + '</div>';
+  var cam = !sub && dl && dl.loaded ? '<button class="camb" data-act="dlview" data-v="cap">📷 拍照記錄</button>' : '';
+  return '<div class="top">' + back + '<h1' + (cam ? ' style="flex:0 1 auto"' : '') + '>' + esc(title) + '</h1>' + cam +
+    (right ? act ? '<button data-act="' + act + '">' + esc(right) + '</button>' : '<span class="tr">' + esc(right) + '</span>' : '') + '</div>';
 }
 function dlRow(act, v, name, val, done, photos, pc, wide, html) {   // html＝已經組好的（材料/機具的深藍色字）
   return '<button class="lrow' + (done ? ' done' : '') + (wide ? ' wide' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '"><b>' + esc(name) + '</b><span class="v">' + (html || esc(val || '─')) + '</span>' +
@@ -14413,12 +14756,12 @@ function dlRow(act, v, name, val, done, photos, pc, wide, html) {   // html＝�
 function renderDlog() {
   var dl = S.dl;
   if (!dl) return topBar('施工日誌', 'site') + '<div class="wrap"></div>';
-  // 讀進來以後權限過期（一小時）也照樣可以改；按「存到雲端」才要再連
+  // 讀進來以後權限過期（一小時）也照樣可以改；自己存不上去的時候最下面才出現「存到雲端」，按了再連
   if (dl.loaded && dl.e) {
     if (dl.view === 'item' && dl.cur) return dlItemPage(dl);
     if (dl.view === 'mats') return dlMatsPage(dl);
+    if (dl.view === 'cap') return dlCapPage(dl);
     if (dl.view === 'photos') return dlPhotosPage(dl);
-    if (dl.view === 'note' && dl.note) return dlNotePage(dl);
   }
   var h = dlHead(dl, '施工日誌') + '<div class="wrap">';
   if (!dl.loaded && !dHasToken() && !dl.busy) {   // 正在自動連（dlOpen）：先顯示「連上 Google 雲端…」
@@ -14433,8 +14776,7 @@ function renderDlog() {
   // B2 排法（使用者 2026-11-30；App 0.9.156 一樣）：最上面＝整個工地的（工地名稱、存檔狀態、📊 工項累計、匯出 PDF），
   // 下面才是這一天的：日期＋天氣 → 這天的照片 → 各大項（iPad、電腦：左右兩欄，這是左邊）
   var uncls = ps.filter(function (p) { return p.category === DL_UNCLS && p.src !== '電腦' && !dlIsWaiting(e, p); }).length;   // 等會計資料那幾家的照片不算
-  var state = dl.dirty ? '● 還沒存到雲端' : dl.fileId ? '雲端的這一天' + (e.savedAt ? '・最後存 ' + shortTime(e.savedAt) : '') : '這天雲端還沒有日誌';
-  h += '<div class="dlcols"><div><div class="card">' + titleRow('<div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(state) + '</div>') + '</div>';
+  h += '<div class="dlcols"><div><div class="card">' + titleRow('<div class="ttl" style="font-size:18px">' + esc(dl.site) + '</div><div id="dlstate" class="dlstate' + (dl.dirty || dl.sv ? ' dirty' : '') + '" style="margin:2px 0 0">' + esc(dlStateText(dl)) + '</div>') + '</div>';
   if (dl.msg) h += '<div class="box" style="font-size:14.5px">' + esc(dl.msg) + '</div>';
   if (dl.err) h += '<div class="err">' + esc(dl.err) + '</div>';
   h += lpCard(dl);   // 匯出 PDF（使用者 2026-11-15 巡查 ⑤a）
@@ -14474,16 +14816,15 @@ function renderDlog() {
   // 5. 🔒 施工人員工作狀況（開發者記）
   var sn = e.staffNotes || [];
   h += '<div class="card" style="background:#FFF5F5"><div class="ttl">🔒 施工人員工作狀況</div><div class="sub" style="font-size:12.5px;line-height:17px">只有開發者、老闆、主任看得到；公司、施工人員看不到，也不會匯進 Excel。</div>';
-  if (!sn.length) h += '<div class="sub" style="font-size:14px;margin-top:6px">這天還沒有記錄</div>';
-  sn.forEach(function (n, i) { h += '<button class="snrow" data-act="dlnote" data-v="' + i + '"><span class="grow">' + esc((n.who ? n.who + '：' : '') + (n.text || '')) + '</span><b>✎</b></button>'; });
-  h += '<button class="ghost red" style="margin:10px 0 0" data-act="dlnote" data-v="-1">＋ 記一筆（例：提早下班）</button></div>';
+  if (!sn.length && !dl.note) h += '<div class="sub" style="font-size:14px;margin-top:6px">這天還沒有記錄</div>';
+  sn.forEach(function (n, i) { h += dl.note && dl.note.i === i ? dlNoteBox(dl) : '<button class="snrow" data-act="dlnote" data-v="' + i + '"><span class="grow">' + esc((n.who ? n.who + '：' : '') + (n.text || '')) + '</span><b>✎</b></button>'; });
+  h += (dl.note ? dl.note.i < 0 ? dlNoteBox(dl) : '' : '<button class="ghost red" style="margin:10px 0 0" data-act="dlnote" data-v="-1">＋ 記一筆（例：提早下班）</button>') + '</div>';
   // 6. 施工人員傳的（幫補一筆、同意修改）
   if (isAdmin() && !S.asCode) h += '<button class="card phlink" data-act="tile" data-v="work"><span class="grow"><b style="font-size:16px">👷 施工人員傳的' + (ws.length ? '（這天 ' + ws.length + ' 筆）' : '') + '</b>' +
     '<span class="sub" style="display:block;font-size:13px">幫補一筆・同意修改・改或刪</span></span><span class="arrow">›</span></button>';
   // 7. 這天的照片（像 PDF 一樣一排兩張）
   h += dlGridCard(dl, cats) + '</div></div>';
-  h += '<button class="big dlsave" data-act="dlsave"' + (dl.busy ? ' disabled' : '') + '>' + esc(dl.busy || '💾 存到雲端') + '</button>';
-  h += '<div class="note" style="text-align:center;margin-top:6px">存的時候會先抓雲端最新的，跟摺疊機改的一塊一塊合併：兩台改不同大項都留著，改到同一塊用最後改的。</div>';
+  h += '<div id="dlsavebox">' + dlSaveBox(dl) + '</div><div class="note" style="text-align:center;margin-top:6px">填完直接按左上角 ‹ 回去就好，會自動存檔；有網路就自動傳到雲端。</div>';
   return h + '</div>';
 }
 /** 日期（‹ 115.11.14（週六）▼ ›，點日期選別天）＋這天的天氣 */
@@ -14494,11 +14835,10 @@ function dlDayCard(dl) {
     '<button class="dldate' + (today ? '' : ' old') + '" data-act="dlcal">' + rocDate(dl.date) + '（' + weekday(dl.date) + '）<span class="chev">▼</span></button>' +
     '<button data-act="dlday" data-v="' + addDays(dl.date, 1) + '"' + (today ? ' disabled' : '') + '>›</button></div><span class="grow"></span>' +
     (today ? '' : '<button class="link" style="font-size:14px;white-space:nowrap" data-act="dlday" data-v="' + t + '">回今天</button>') + '</div>';
-  // 天氣一定要先填（使用者 2026-11-30）：沒點天氣就去點大項／材料（dlNeedWx）→ 這裡變紅字，點了天氣就接著進去
+  // 天氣一定要先填（使用者 2026-11-30）：沒點天氣就去點大項／材料（dlNeedWx）→ 跳視窗，點了天氣就接著進去
   // 施工人員已經填了：直接亮他填的，不用再點；填錯了點別的就改成我的（使用者 2026-12-17）。還在讀他們填的：先不說「還沒點」
   var vote = dlWx(dl), wx = vote.weather;
-  if (!wx && dl.wxThen) h += '<div class="wxhint" style="border:2px solid var(--red);color:var(--red);background:#FFF1F1">🌤️ 先點這天的天氣，點了就接著進去寫。</div>';
-  else if (!wx && dl.dayWait) h += '<div class="sub" style="font-size:13.5px;margin-top:8px">看施工人員填的天氣…</div>';
+  if (!wx && dl.dayWait) h += '<div class="sub" style="font-size:13.5px;margin-top:8px">看施工人員填的天氣…</div>';
   else if (!wx) h += '<div class="wxhint">🌤️ ' + (today ? '今天的天氣還沒點喔～點一下下面的天氣，日誌就更完整了，謝謝你！' : '這天的天氣還沒點喔～點一下下面的天氣就好，辛苦了！') + '</div>';
   // 天氣已經有了：只留那一個，點它或「✎ 改天氣」才出現全部（不會誤按就變；12/30i，跟 App 一樣）
   if (wx && !dl.wxOpen) h += '<div class="row" style="gap:8px;margin-top:8px">' + chip('dlwxopen', wx, weatherEmoji(wx) + ' ' + wx, true) + '<button class="wxchg" data-act="dlwxopen">✎ 改天氣</button>' + (e.weatherSrc === '電腦' ? PC_TAG : '') + '</div>' + wxVoteHtml(vote.devLine) + '</div>';
@@ -14508,51 +14848,67 @@ function dlDayCard(dl) {
 }
 /** 開發者日誌這一天的天氣：我點的最大，沒點就照施工人員填的 */
 function dlWx(dl) { return wxVote(dl.e && dl.e.weather, (dl.day && dl.day.workers) || []); }
-/** 最下面：這天的照片（開發者拍的點了可以改；施工人員傳的點了放大） */
+function dlPhotoOf(dl, file) { return ((dl && dl.e && dl.e.photos) || []).filter(function (p) { return p.file === file; })[0] || null; }
+function dlIsNew(dl, p) { return dl.newPh.some(function (x) { return x.file === p.file; }); }
+/**
+ * 一張照片。o.cap＝點了放大（第一行是標題、其他行是說明）；o.g＝只跟同一組的左右滑；o.edit＝放大後下面有「✎ 改類別、內容，或刪掉這張」；
+ * o.rot＝放大後可以「↻ 轉」（電腦傳來的不行）；o.no＝在放大的清單裡，但是點它不放大（開別的）
+ */
+function dlImg(dl, p, o) {
+  o = o || {};
+  return '<img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""' + (o.cap !== undefined ? ' data-cap="' + esc(o.cap) + '"' : '') + (o.g ? ' data-pvg="' + o.g + '"' : '') +
+    (o.edit ? ' data-pva="' + esc('dlpe|' + p.file + '|✎ 改類別、內容，或刪掉這張') + '"' : '') + (o.rot && p.src !== '電腦' ? ' data-pvr="' + esc(p.file) + '"' : '') + (o.no ? ' data-pvno="1"' : '') + '>';
+}
+/** 橫著滑的一排照片（點了改類別、內容，或刪掉）；cap＝下面寫是哪一行的 */
+function dlStrip(dl, ps, cap) {
+  return '<div class="dlstrip' + (cap ? ' cap' : '') + '">' + ps.map(function (p) {
+    return '<button data-act="dlpe" data-v="' + esc(p.file) + '">' + dlImg(dl, p) + (cap ? '<span class="dlc' + (p.line ? '' : ' dim') + '">' + esc(p.line || '（內容之後再補）') + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+/** 最下面：這天的照片（點照片放大、放大後可以改；還沒分工項的點了直接分） */
 function dlGridCard(dl, cats) {
   var e = dl.e, roc = rocDate(dl.date), list = [], todo = [];   // todo＝還沒分工項的（排最上面、紅框，點了去分；使用者 2026-11-30）
   uniq(cats.concat((e.photos || []).map(function (p) { return p.category; }))).forEach(function (c) {
     var it = dlItemOf(dl, c), vq = it ? [it.vendor, dlQty(it) ? dlQty(it) + (it.unit || '') : ''].filter(Boolean).join('-') : '';
     (e.photos || []).filter(function (p) { return p.category === c; }).forEach(function (p) {
       var waiting = dlIsWaiting(e, p);   // 等會計資料那一家的：不算「還沒分」，對上以後手機會自己搬到那個大項
-      var isNew = dl.newPh.some(function (x) { return x.file === p.file; }), un = c === DL_UNCLS && p.src !== '電腦' && !waiting;
+      var isNew = dlIsNew(dl, p), un = c === DL_UNCLS && p.src !== '電腦' && !waiting;
       var cat = c === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + rcHead(p.vendor, dlMats(e.materials)) : '') : waiting ? '📌 等會計資料・' + String(p.vendor).trim() : c;
       var line = [c === DL_RECEIPT ? '' : vq, c === DL_RECEIPT && p.line ? '📍 ' + p.line : p.line].filter(Boolean).join('\n');
-      (un ? todo : list).push('<div style="position:relative"><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"' + (un ? ' style="outline:2px solid var(--red);outline-offset:-2px"' : '') + '><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
-        (un ? '<span class="new" style="background:var(--red);font-size:12px;font-weight:bold">還沒分</span>' : isNew ? '<span class="new">未上傳</span>' : '') + '</button>' +
+      var img = dlImg(dl, p, { cap: [un ? '還沒分工項' : cat, line, roc].filter(Boolean).join('\n'), edit: true, no: un });
+      var tag = un ? '<span class="new" style="background:var(--red);font-size:12px;font-weight:bold">還沒分</span>' : isNew ? '<span class="new" data-nf="' + esc(p.file) + '">未上傳</span>' : '';
+      (un ? todo : list).push('<div style="position:relative">' + (un ? '<button class="gph" data-act="dlpe" data-v="' + esc(p.file) + '" style="outline:2px solid var(--red);outline-offset:-2px">' + img + tag + '</button>' : '<div class="ph">' + img + tag + '</div>') +
         '<button class="gx" data-act="dlgx" data-v="' + esc(p.file) + '" title="刪掉這張" aria-label="刪掉這張">✕</button>' +
-        (un ? '<div class="gc" style="color:var(--red)">點一下分到工項' + (isNew ? '（未上傳）' : '') + '</div>' : '<div class="gc">' + esc(cat) + '</div>') + (line ? '<div class="gl">' + esc(line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + roc + '</div></div>');
+        (un ? '<div class="gc" style="color:var(--red)">點一下分到工項</div>' : '<div class="gc">' + esc(cat) + '</div>') + (line ? '<div class="gl">' + esc(line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + roc + '</div></div>');
     });
   });
   var wps = dl.day ? dayPhotos(dl.day.log, dl.day.workers || [], cats, dl.date).filter(function (p) { return p.w; }) : [];
   wps.forEach(function (p) {
-    list.push('<div style="position:relative"><div class="ph"><img data-pid="' + esc(p.id) + '" data-cap="' + esc([p.cat, p.line, p.date].filter(Boolean).join('\n')) + '" alt=""></div>' +
+    list.push('<div style="position:relative"><div class="ph"><img data-pid="' + esc(p.id) + '" data-cap="' + esc([p.cat, p.line, p.date].filter(Boolean).join('\n')) + '"' +
+      (p.e ? ' data-pva="' + esc('dlwgo|' + p.id + '|看他傳的那一筆') + '"' + (pkCan() ? ' data-pvb="' + esc('pkask|' + p.id + '|⇄ 改種類') + '"' : '') : '') + ' alt=""></div>' +
       (p.e ? '<button class="gx" data-act="dlgwx" data-v="' + esc(p.id) + '" title="刪掉這張" aria-label="刪掉這張">✕</button>' : '') + pkBtn(p.id) + '<div class="gc">' + esc(p.cat) + '</div>' +
       (p.line ? '<div class="gl">' + esc(p.line) + '</div>' : '') + '<div class="sub" style="font-size:12px">' + esc(p.date) + '</div></div>');
   });
   var all = todo.length + list.length, upb = 'margin:0;border-color:var(--warn);color:var(--warn);background:#FFF6EC;font-weight:bold';
-  return '<div class="card"><div class="ttl">📷 這天的照片（' + all + ' 張）</div><div class="sub" style="font-size:12.5px">開發者拍的、施工人員傳的都在這裡（跟匯出的 PDF 一樣一排兩張）；點開發者拍的可以改大項，右上角 ✕ 直接刪</div>' +
+  return '<div class="card"><div class="ttl">📷 這天的照片（' + all + ' 張）</div><div class="sub" style="font-size:12.5px">開發者拍的、施工人員傳的都在這裡（跟匯出的 PDF 一樣一排兩張），點照片可以放大，右上角 ✕ 直接刪</div>' +
     // 先上傳照片、之後再分工項（使用者 2026-11-30）：這裡直接拍／選，不用選大項
     '<div class="row2" style="margin-top:10px"><button class="ghost" style="' + upb + '" data-act="dlgcam">📷 拍照</button><button class="ghost" style="' + upb + '" data-act="dlgpick">🖼 從相簿選</button></div>' +
     '<div class="sub" style="font-size:12.5px;margin-top:6px">先傳上來就好，不用選工項；之後點照片再分。</div>' +
     (todo.length ? '<div style="color:var(--red);font-weight:bold;font-size:15px;margin-top:12px">還沒分工項（' + todo.length + ' 張）　點照片就可以分</div><div class="dlgrid">' + todo.join('') + '</div>' : '') +
     (list.length ? '<div class="dlgrid">' + list.join('') + '</div>' : todo.length ? '' : '<div class="sub" style="padding:8px 0;font-size:14.5px">這天沒有照片</div>') + '</div>';
 }
-/** 點一個大項：另外一頁填（跟摺疊機一樣） */
+// ---------- 點一個大項：另外一頁填（App LogItemScreen；12/31c 照 App 的樣子） ----------
 function dlItemPage(dl) {
-  var c = dl.open, h = dlHead(dl, c, true) + '<div class="wrap form">';
-  h += '<div class="sub" style="margin:0 4px 8px;font-size:14px">' + esc(dl.site) + '・' + rocDate(dl.date) + '（' + weekday(dl.date) + '）</div>';
+  var c = dl.open, h = dlHead(dl, c, true, '清除這項', 'dlclear') + '<div class="wrap form">' + dlListErr(dl);
+  h += '<div class="sub" style="margin:0 2px 8px;font-size:13px;line-height:18px">每一行是一個工項：自己的細項、廠商、單位、時間和照片（最多 3 行，跟 Excel 一樣）。每一排都可以按「＋ 新增」加新的、長按拿掉。</div>';
   h += dlItemEditor(dl, c);
-  // 每一行自己的照片放在那一行裡（2026-11-19）；這裡只放還沒分到哪一行的
-  var mine = {}; ((dl.cur && dl.cur.lines) || []).forEach(function (l) { if (l.full0) mine[l.full0] = 1; });
+  // 每一行自己的照片放在那一行裡（2026-11-19）；這裡只放還沒分到哪一行的，有才出現
+  var mine = {}; dl.cur.lines.forEach(function (l) { if (l.full0) mine[l.full0] = 1; });
   var ps = (dl.e.photos || []).filter(function (p) { return p.category === c && !(p.line && mine[p.line]); });
-  h += '<div class="card"><div class="label">還沒分到哪一行的照片（' + ps.length + ' 張）</div>';
-  if (ps.length) h += '<div class="dlgrid">' + ps.map(function (p) {
-    return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button>' + (p.line ? '<div class="gl">' + esc(p.line) + '</div>' : '') + '</div>';
-  }).join('') + '</div>';
-  h += '<div class="row2" style="margin-top:10px"><button class="ghost" style="margin:0" data-act="dlcamc" data-v="' + esc(c) + '">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickc" data-v="' + esc(c) + '">🖼 相簿</button></div></div>';
+  if (ps.length) h += '<div class="card"><div class="row"><div class="label grow" style="margin:0">還沒分到哪一行的照片（' + ps.length + ' 張）</div><button class="link" style="font-size:14px;padding:4px" data-act="dlview" data-v="photos">看全部 ›</button></div>' +
+    '<div class="sub" style="font-size:12px;margin:2px 0 4px">點照片可以選它是哪一行的內容，或刪掉。</div>' + dlStrip(dl, ps, true) + '</div>';
   h += '<div id="dlwaitwrap">' + dlWaitCard(dl, c) + '</div>';   // 📌 只知道這家有進場（等會計資料；11/30i 網頁也能記）
-  return h + '</div>';
+  return h + '<div class="dlfoot"><button class="big" data-act="dlback">完成</button></div></div>';
 }
 /** 畫面第 k 行存檔後的全文（有內容的行才有行號；廠商不是柏捷不帶工人） */
 function dlLineFull(it, k) {
@@ -14560,200 +14916,338 @@ function dlLineFull(it, k) {
   var n = 0; for (var j = 0; j < k; j++) if (String(it.lines[j].text || '').trim()) n++;
   return dlFull(isBojie(l.vendor === undefined ? it.vendor : l.vendor) ? l : { text: l.text, workers: [] }, n);
 }
+/** 一個大項今天寫了哪幾行（照片的「內容」從這裡挑；寫法跟存檔一樣） */
+function dlFullsOf(dl, c) {
+  var it = dlItemOf(dl, c); if (!it) return []; var iv = dlIV(it);
+  return dlTidy(it).map(function (l, k) { return dlFull(isBojie(l.vendor === undefined ? iv : l.vendor) ? l : { text: l.text, workers: [] }, k); }).filter(Boolean);
+}
 /** 每一行下面那一條：「1.2F 浴室牆面打底(王+吉)　＝ 2*1 工」 */
 function dlLineSum(it, k) {
   var l = it.lines[k], f = dlLineFull(it, k);
   return (f || (k + 1) + '.（還沒寫內容）') + (+l.people > 0 ? '　＝ ' + l.people + '*' + (l.hours || '1') + ' ' + (l.unit || it.unit || '工') : '　（還沒填人數）');
 }
-/** 合計：同一家、同一個單位的加在一起；有別家就一家一段（2026-11-21） */
-function dlTotalText(it) {
-  var g = {}, order = [];
+/** 合計：同一家、同一個單位的加在一起；有別家就一家一行（2026-11-21） */
+function dlTotalHtml(it) {
+  var g = {}, order = [], b = '<div style="font-size:16px;font-weight:bold;line-height:23px">';
   dlLinesOf(it).forEach(function (l) {
     if (!(+l.people > 0)) return;
     var k = (l.vendor === undefined ? dlIV(it).trim() : dlLV(l)) + '\u0001' + String(l.unit || dlIU(it)).trim();
     if (!g[k]) { g[k] = []; order.push(k); } g[k].push(l.people + '*' + (l.hours || '1'));
   });
-  if (!order.length) return '這個大項合計 ＝ ' + (it.qtyText ? it.qtyText + ' ' + dlIU(it) : '（還沒填人數）');
-  if (order.length === 1) return '這個大項合計 ＝ ' + g[order[0]].join('+') + ' ' + order[0].split('\u0001')[1];
-  return '這個大項今天有 ' + order.length + ' 種：' + order.map(function (k) { var p = k.split('\u0001'); return (p[0] || '（沒寫廠商）') + ' ' + g[k].join('+') + ' ' + p[1]; }).join('；') + '。Excel 那一格寫第 1 行那一家，別家的寫在那一行內容後面〔廠商 數量〕。';
+  var h;
+  if (!order.length) h = b + '這個大項合計 ＝ ' + esc(it.qtyText ? it.qtyText + ' ' + String((it.lines[0] && it.lines[0].unit) || dlIU(it)) : '（還沒填人數）') + '</div>';
+  else if (order.length === 1) h = b + '這個大項合計 ＝ ' + esc(g[order[0]].join('+') + ' ' + order[0].split('\u0001')[1]) + '</div>';
+  else h = b + '這個大項今天有 ' + order.length + ' 種：</div>' + order.map(function (k) { var p = k.split('\u0001'); return b.replace('style="', 'style="color:var(--navy);') + esc((p[0] || '（沒寫廠商）') + '　' + g[k].join('+') + ' ' + p[1]) + '</div>'; }).join('') +
+    '<div class="note" style="margin-top:2px">Excel 那一格只有一家：寫第 1 行那一家的數量；別家的寫在那一行內容後面，例如〔川立 1車〕。</div>';
+  return h + '<div class="note" style="margin-top:2px">' + (!order.length && it.qtyText ? '這是電腦（Excel）傳來的數量；上面哪一行填了人數，就改成每一行加起來。' : '數量＝每一行的人數 × 工時加起來（Excel 的數量欄照這樣寫）。') + '</div>';
 }
-/** 照片連的是那一行的全文：改了字、換了行號，照片跟著那一行走（拍照前、關掉這頁時做） */
-function dlRelink(dl) {
-  var it = dl.cur; if (!it) return;
-  it.lines.forEach(function (l, k) {
-    var nf = dlLineFull(it, k); if ((l.full0 || '') === nf) return;
-    if (l.full0) (dl.e.photos || []).forEach(function (p) { if (p.category === it.category && p.line === l.full0) p.line = nf; });
-    l.full0 = nf;
-  });
+function dlCurSig(it) { return JSON.stringify([+it.people || 0, +it.people2 || 0, it.qtyText || '', it.lines.map(function (l) { return [l.text || '', l.workers || [], +l.people || 0, String(l.hours || ''), String(l.vendor || ''), String(l.unit || '')]; })]); }
+/** 記下「現在存的樣子」：每一行的全文（這一行的照片連的就是它）、整頁的樣子（離開時一樣＝沒改過，不動） */
+function dlMark0(dl) {
+  var it = dl.cur; it.lines.forEach(function (l, k) { l.full0 = dlLineFull(it, k); });
+  dl.cur0 = { sig: dlCurSig(it), full: it.lines.map(function (l) { return l.full0; }) };
 }
+/** 正在填的大項放回那一天：照片跟著那一行走，那一行刪掉、清掉了＝照片留著、內容之後再補；沒改過＝不動。回 true＝有改 */
+function dlPutCur(e, cur, c0) {
+  if (c0 && c0.sig === dlCurSig(cur)) return false;
+  var c = cur.category, map = {}, it = dlCopy(cur);
+  ((c0 && c0.full) || []).forEach(function (f) { if (f) map[f] = ''; });
+  it.lines.forEach(function (l, k) { if (l.full0) map[l.full0] = dlLineFull(it, k); });
+  (e.photos || []).forEach(function (p) { if (p.category === c && p.line && map.hasOwnProperty(p.line)) p.line = map[p.line]; });
+  it.lines = dlTidy(it).map(function (l) { l = dlCopy(l); delete l.full0; return l; });
+  if (!it.lines.length && cur.lines[0]) { it.vendor = cur.lines[0].vendor; it.unit = cur.lines[0].unit; }
+  var rest = (e.items || []).filter(function (i) { return i.category !== c; });
+  e.items = dlFilled(it) ? rest.concat([it]) : rest;
+  return true;
+}
+function dlMatOn(m) { return !!(String(m.vendor || '').trim() || String(m.qty || '').trim()); }
+function dlMdOpen(dl) {
+  var ms = (dl.e.materials || []).map(dlCopy);
+  dl.md = { mats: ms.length ? ms : [{ vendor: '', qty: '', unit: '' }], disc: String(dl.e.discussion || ''), loc: '', vendor: '', site: false, vk: null }; dlMd0(dl.md);
+}
+function dlMd0(md) { md.m0 = JSON.stringify(dlMats(md.mats)); md.d0 = md.disc.trim(); }
+/** 材料／機具、討論那一頁放回那一天（空的那幾筆不要）；沒改過的那一塊不動 */
+function dlPutMats(e, md) {
+  var ch = false;
+  if (JSON.stringify(dlMats(md.mats)) !== md.m0) { e.materials = md.mats.filter(dlMatOn).map(dlCopy); ch = true; }
+  if (md.disc.trim() !== md.d0) { e.discussion = md.disc.trim(); ch = true; }
+  return ch;
+}
+/** 先放回日誌、那一頁照樣開著（拍照、點照片之前） */
+function dlStash(dl) {
+  var ch = false;
+  if (dl.cur) { ch = dlPutCur(dl.e, dl.cur, dl.cur0); dlMark0(dl); }
+  if (dl.md) { if (dlPutMats(dl.e, dl.md)) ch = true; dlMd0(dl.md); }
+  dl.ed = false; if (ch) { dlTouch(dl); dl.ed = false; }
+}
+/** 離開大項、材料那一頁：填的放回去。回 true＝有改 */
+function dlCommit(dl) {
+  var ch = false;
+  if (dl.cur) {
+    if (dlPutCur(dl.e, dl.cur, dl.cur0)) ch = true;
+    dl.open = ''; dl.cur = null; dl.cur0 = null;
+    // 等會計資料的那一家，這次自己把內容寫上去了：不用再等，照片跟到那一行（使用者 2026-11-30；App saveItem 一樣）
+    if (dlResolveWaits(dl.e).length) ch = true;
+  }
+  if (dl.md) { if (dlPutMats(dl.e, dl.md)) ch = true; dl.md = null; }
+  dl.ed = false; return ch;
+}
+function dlDone(dl) { if (!dl || (!dl.cur && !dl.md)) return; if (dlCommit(dl)) dlTouch(dl); else if (dl.dirty) dlAutoSoon(dl); }
 function dlItemEditor(dl, c) {
-  var it = dl.cur, L = dl.lists;
+  var it = dl.cur, L = dl.lists, h = '';
   // 工時那排：現在填的不在清單裡（拿掉了、電腦傳來的）也照樣顯示（跟摺疊機一樣）
   var hrs = function (cur) { cur = String(cur || ''); return cur && L.hours.indexOf(cur) < 0 ? L.hours.concat([cur]) : L.hours; };
-  var h = '<div class="card dled">' + dlListErr(dl);
   // 廠商那一排＝這個案子、這個大項自己的清單；單位那一排＝這個大項自己的（使用者 2026-11-21「放樣這些劃掉」「不一定每個案子廠商會相同」）
-  var kv = dlOwnKind('vendors', it.category, dl.site), ku = dlOwnKind('units', it.category);
+  var kv = dlOwnKind('vendors', it.category, dl.site), ku = dlOwnKind('units', it.category), ks = dlOwnKind('subs', it.category);
   // 2026-11-18：細項（每一行選一個，寫成「【泥作】…」）；工人名字只有廠商是柏捷才點
   // 2026-11-19（②A）：每一行工作內容都獨立：自己的時間（人數×工時）、自己的照片
   // 2026-11-21：每一行是一個工項，再多自己的廠商、單位（「可以先選吊車再加組立，可以分開來寫」）
+  // 12/31c（使用者「能不能用+的方式 不要一次就出來三項」）：跟 App 一樣只有寫過的那幾行，要多一行按最下面「＋ 加第 N 行」
   var subs = subsOf(it.category), photos = (dl.e.photos || []).filter(function (p) { return p.category === c; });
-  h += '<div class="note" style="margin:0">每一行是一個工項：自己的細項、廠商、單位、時間和照片（最多 3 行，跟 Excel 一樣）。每一排都可以按「＋ 新增」加新的、長按拿掉。</div></div>';
   it.lines.forEach(function (l, k) {
     var sp = subs.length ? splitSub(it.category, l.text) : { sub: '', text: l.text }, bj = isBojie(l.vendor);
     var shots = l.full0 ? photos.filter(function (p) { return p.line === l.full0; }) : [];
-    h += '<div class="card mblock"><b style="font-size:17px;color:var(--navy)">第 ' + (k + 1) + ' 行</b>';
+    h += '<div class="card mblock"><div class="row"><b class="grow" style="font-size:17px;color:var(--navy)">第 ' + (k + 1) + ' 行</b>' +
+      (it.lines.length > 1 ? '<button class="xcat" data-act="dllrm" data-v="' + k + '">' + (shots.length ? '刪掉這行（照片留著）' : '刪掉這行') + '</button>' : '') + '</div>';
     if (subs.length) h += '<div class="subchips" style="margin:6px 0"><div class="label">細項</div><div class="chips">' +
-      subs.map(function (x) { return chip('dlisub', k + '|' + x, x, sp.sub === x, true); }).join('') + (isOwner() ? '<button class="chip small" data-act="dlisubadd" data-v="' + k + '" style="border-style:dashed">＋ 新增</button>' : '') + '</div></div>';
+      subs.map(function (x) { return dlChip('dlisub', k + '|' + x, x, sp.sub === x, ks); }).join('') + dlAddChip(ks, 'is.' + k) + '</div></div>';
     h += '<div class="subchips" style="margin:6px 0;background:#F4F7FB"><div class="label">廠商</div><input type="text" data-df="lv.' + k + '" value="' + esc(l.vendor || '') + '" maxlength="30">' +
       '<div class="chips" style="margin-top:6px">' + dlKindList(L, kv).map(function (v) { return dlChip('dllv', k + '|' + v, v, l.vendor === v, kv); }).join('') + dlAddChip(kv, 'lv.' + k) + '</div>' +
       '<div class="label" style="margin-top:8px">單位</div><div class="chips">' + dlKindList(L, ku).map(function (u) { return dlChip('dllu', k + '|' + u, u, l.unit === u, ku); }).join('') + dlAddChip(ku, 'lu.' + k) + '</div></div>';
-    h += '<input type="text" data-df="il.' + k + '" value="' + esc(sp.text) + '" placeholder="例：' + (subs.length ? '2F 浴室牆面打底' : '地梁綁紮（A 區）') + '" maxlength="80" style="margin-top:6px">';
+    h += '<input type="text" data-df="il.' + k + '" value="' + esc(sp.text) + '" placeholder="例如：' + (subs.length ? '2F 浴室牆面打底' : '地梁綁紮') + '（可以按鍵盤的麥克風用講的）" maxlength="80" style="margin-top:6px">';
     if (bj) h += '<div class="chips" style="margin-top:4px">' + L.workers.map(function (w) { return dlChip('dliw', k + '|' + w, w, (l.workers || []).indexOf(w) >= 0, 'workers'); }).join('') + dlAddChip('workers', 'iw.' + k) + '</div>';
     else h += '<div class="note" style="margin-top:4px">廠商不是柏捷：不用點工人名字。</div>';
-    h += '<div class="label" style="margin-top:8px">這一行的時間（人數 × 工時）</div><div class="row" style="gap:6px;flex-wrap:wrap"><input type="number" inputmode="numeric" min="0" max="99" data-df="lp.' + k + '" value="' + (+l.people || '') + '" placeholder="人數" style="max-width:90px"><span>×</span>' +
-      hrs(l.hours).map(function (x) { return dlChip('dllh', k + '|' + x, x, String(l.hours || '1') === x, 'hours'); }).join('') + dlAddChip('hours', 'lh.' + k) + '</div>';
-    h += '<div data-lsum="' + k + '" style="margin-top:6px;background:#EEF3FA;border-radius:8px;padding:5px 9px;font-weight:bold;color:var(--navy);font-size:15px">' + esc(dlLineSum(it, k)) + '</div>';
-    h += '<div class="label" style="margin-top:8px">這一行的照片（' + shots.length + ' 張）</div>';
-    if (shots.length) h += '<div class="dlgrid">' + shots.map(function (p) { return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button></div>'; }).join('') + '</div>';
-    if (String(l.text || '').trim()) h += '<div class="row2" style="margin-top:6px"><button class="ghost" style="margin:0" data-act="dlcaml" data-v="' + k + '">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickl" data-v="' + k + '">🖼 相簿</button></div>';
-    else h += '<div class="note">先寫這一行做了什麼，再拍照（照片才知道是哪一行的）。</div>';
-    h += '</div>';
+    h += '<div class="label" style="margin-top:8px">這一行的時間（人數 × 工時）</div>' +
+      '<div class="dlfr"><span>人數</span><div class="dlstep"><button data-act="dllp" data-v="' + k + '|-1" aria-label="少一人">−</button><b data-lpn="' + k + '">' + (+l.people || 0) + '</b><button data-act="dllp" data-v="' + k + '|1" aria-label="多一人">＋</button></div></div>' +
+      '<div class="dlfr"><span>工時</span><div class="chips grow">' + hrs(l.hours).map(function (x) { return dlChip('dllh', k + '|' + x, x, String(l.hours || '1') === x, 'hours'); }).join('') + dlAddChip('hours', 'lh.' + k) + '</div></div>';
+    h += '<div data-lsum="' + k + '" class="dlsum1' + (dlLineFull(it, k) || +l.people > 0 ? '' : ' dim') + '">' + esc(dlLineSum(it, k)) + '</div>';
+    h += '<div class="label" style="margin-top:8px">這一行的照片（' + shots.length + ' 張）</div>' + (shots.length ? dlStrip(dl, shots) : '');
+    h += '<div data-lsh="' + k + '">' + dlLineBtns(l, k) + '</div></div>';
   });
-  h += '<div class="card"><b id="dltot" style="font-size:16px">' + esc(dlTotalText(it)) + '</b>' +
-    '<div class="note">' + (it.qtyText && !dlTidy(it).some(function (l) { return +l.people > 0; }) ? '這是電腦（Excel）傳來的數量；上面哪一行填了人數，就改成每一行加起來。' : '數量＝每一行的人數 × 工時加起來（Excel 的數量欄照這樣寫）。') + '</div>' +
-    '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="dlback">完成</button><button class="ghost red" style="margin:0" data-act="dlclear">清空這個大項</button></div></div>';
-  return h;
-}/** 材料／機具、與業主建築師討論（跟摺疊機一樣同一頁） */
+  if (it.lines.length < 3) h += '<button class="link dladdl" data-act="dlladd">＋ 加第 ' + (it.lines.length + 1) + ' 行</button>';
+  return h + '<div class="card" id="dltot">' + dlTotalHtml(it) + '</div>';
+}
+function dlLineBtns(l, k) {
+  if (!String(l.text || '').trim()) return '<div class="note" style="margin-top:0">先寫這一行做了什麼，再拍照（照片才知道是哪一行的）。</div>';
+  return '<div class="row2"><button class="ghost wait" style="margin:0" data-act="dlcaml" data-v="' + k + '">📷 拍照</button><button class="ghost wait" style="margin:0" data-act="dlpickl" data-v="' + k + '">🖼 相簿</button></div>';
+}
+/** 打字、按人數的時候：每一行下面那一條、合計、拍照那兩顆跟著換，不重畫整頁（打字的地方不會跳掉） */
+function dlSumUi(dl) {
+  var it = dl.cur; if (!it) return;
+  document.querySelectorAll('[data-lsum]').forEach(function (el) { var k = +el.getAttribute('data-lsum'), l = it.lines[k]; if (!l) return; el.textContent = dlLineSum(it, k); el.className = 'dlsum1' + (dlLineFull(it, k) || +l.people > 0 ? '' : ' dim'); });
+  document.querySelectorAll('[data-lpn]').forEach(function (el) { var l = it.lines[+el.getAttribute('data-lpn')]; if (l) el.textContent = String(+l.people || 0); });
+  document.querySelectorAll('[data-lsh]').forEach(function (el) { var k = +el.getAttribute('data-lsh'), l = it.lines[k]; if (l && !!el.querySelector('button') !== !!String(l.text || '').trim()) el.innerHTML = dlLineBtns(l, k); });
+  var t = $('dltot'); if (t) t.innerHTML = dlTotalHtml(it);
+  var w = $('dlwaitwrap'); if (w) w.innerHTML = dlWaitCard(dl, dl.open);   // 最下面「只知道這家有進場」跟著上面選的廠商、寫的內容換
+}
+// ---------- 材料／機具、單據、與業主建築師討論（App MaterialsScreen；12/31c 單據搬回這一頁，跟 App 一樣） ----------
+function dlMdVendors(md) { return uniq(md.mats.map(function (m) { return String(m.vendor || '').trim(); })); }
+function dlReceipts(dl) { return (dl.e.photos || []).filter(function (p) { return p.category === DL_RECEIPT; }); }
+/** 施作位置的快選：單據寫過的、今天日誌各大項的內容（最多 10 個） */
+function dlLocChoices(dl) {
+  var a = dlReceipts(dl).map(function (p) { return p.line || ''; });
+  dlCats(dl).forEach(function (c) { a = a.concat(dlFullsOf(dl, c)); });
+  return uniq(a.map(function (s) { return String(s).replace(/^\d+\./, '').trim(); })).slice(0, 10);
+}
+function dlSlide(act, list, cur) { return list.length ? '<div class="dlslide">' + list.map(function (c) { return '<button class="' + (cur === c ? 'on' : '') + '" data-act="' + act + '" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : ''; }
+function dlMatPreview(md) { var t = dlMats(md.mats).map(matText).join('、'); return t ? '<div class="dlprev">寫進日誌會變成：' + esc(t) + '</div>' : ''; }
+function dlRcGrid(dl) {
+  var md = dl.md, ms = dlMats(md.mats), vs = dlMdVendors(md), rs = dlReceipts(dl);
+  return rs.length ? '<div class="rcgrid">' + rs.map(function (p) {
+    var site = p.kind === 'site', vn = p.vendor ? rcName(p.vendor, ms) : '', miss = !!vn && vs.length > 0 && !rcRow(p.vendor, ms);
+    return '<div class="rc"><div class="ph">' + dlImg(dl, p, { cap: (site ? '材料現場' : '材料單據') + (vn ? '・' + vn : '') + (p.line ? '\n📍 ' + p.line : ''), g: 'rc', rot: true }) + '<button class="rx" data-act="dldx" data-v="' + esc(p.file) + '" aria-label="刪掉這張">✕</button></div>' +
+      '<button class="kindtag' + (site ? ' site' : '') + '" data-act="dlrk" data-v="' + esc(p.file) + '">' + (site ? '📍 現場 ⇄' : '🧾 單據 ⇄') + '</button>' +
+      '<button class="vtag' + (vn && !miss ? '' : ' miss') + '" data-act="dlrv" data-v="' + esc(p.file) + '">🏷 ' + esc(vn ? vn + (miss ? '？' : '') : '哪一家？') + '</button>' +
+      '<button class="loctag' + (p.line ? ' on' : '') + '" data-act="dlrl" data-v="' + esc(p.file) + '">' + esc(p.line ? '📍 ' + p.line : '＋ 施作位置') + '</button></div>';
+  }).join('') + '</div>' : '';
+}
+function dlRcNextV(dl) {
+  var md = dl.md, vs = dlMdVendors(md), vk = vs.join('|');
+  if (md.vk !== vk) { md.vk = vk; md.vendor = rcNext(md.vendor, vs); }   // 上面的廠商改了就跟著換（12/25a）
+  if (!vs.length) return '<div class="sub" style="font-size:13px;margin-top:6px">先在上面「材料/機具」填廠商，拍單據時就能點是哪一家</div>';
+  return '<div style="font-size:14px;font-weight:bold;margin-top:8px">下一張單據是哪一家</div>' + dlSlide('dlnv', vs, md.vendor);
+}
 function dlMatsPage(dl) {
-  var e = dl.e, L = dl.lists, mats = e.materials || [];
+  if (!dl.md) dlMdOpen(dl);
+  var e = dl.e, L = dl.lists, md = dl.md, pc = e.materialsSrc === '電腦';
   var km = dlOwnKind('vendors', DL_MATS, dl.site);   // 廠商＝這個案子材料／機具自己的清單（2026-11-21）；單位照舊共用
-  var h = dlHead(dl, '材料/機具、討論', true) + '<div class="wrap form">';
-  h += '<div class="card">' + dlListErr(dl) + '<div class="label">材料／機具（最多 9 筆）' + (e.materialsSrc === '電腦' ? PC_TAG : '') + '</div>';
-  mats.forEach(function (m, i) {
-    h += '<div class="mat"><input type="text" style="flex:1.5" data-df="mat.' + i + '.vendor" value="' + esc(m.vendor) + '" placeholder="廠商">' +
-      '<input type="text" style="flex:.8" inputmode="decimal" data-df="mat.' + i + '.qty" value="' + esc(m.qty) + '" placeholder="數量">' +
-      '<input type="text" style="flex:.7" data-df="mat.' + i + '.unit" value="' + esc(m.unit) + '" placeholder="單位"></div>' +
+  var h = dlHead(dl, '材料/機具 ・ 討論', true) + '<div class="wrap form">';
+  h += '<div class="card">' + dlListErr(dl) + '<div class="label">材料/機具（最多 9 筆）' + (pc ? PC_TAG : '') + '</div>';
+  md.mats.forEach(function (m, i) {
+    var bl = m.blue ? 'color:' + MAT_BLUE + ';font-weight:700' : '';
+    if (i) h += '<div class="matsep"></div>';
+    if (m.by) h += '<div style="font-size:13px;font-weight:bold;color:#B5651D;margin-bottom:4px">📦 ' + esc(m.by) + ' 填的</div>';
+    if (m.blue) h += '<div style="font-size:13px;margin-bottom:4px;' + bl + '">■ 深藍色字（會計日報表）</div>';
+    h += '<div class="mat lab"><label style="flex:1.5">廠商<input type="text" data-df="mat.' + i + '.vendor" value="' + esc(m.vendor) + '" style="' + bl + '"></label>' +
+      '<label style="flex:.8">數量<input type="text" inputmode="decimal" data-df="mat.' + i + '.qty" value="' + esc(m.qty) + '" style="' + bl + '"></label>' +
+      '<label style="flex:.7">單位<input type="text" data-df="mat.' + i + '.unit" value="' + esc(m.unit) + '" style="' + bl + '"></label></div>' +
       // Excel 的工作內容、深藍色字（2026-12-02）：照 Excel 顯示，要改在 Excel 改
-      (m.blue ? '<div style="color:' + MAT_BLUE + ';font-weight:700;font-size:13px;margin:-2px 0 4px">■ 深藍色字（會計日報表）</div>' : '') +
-      (matNote(m) ? '<div style="font-size:15px;background:#F3F6FA;border-radius:8px;padding:6px 10px;margin-bottom:6px;' + (m.blue ? 'color:' + MAT_BLUE + ';font-weight:700' : '') + '">工作內容：' + esc(matNote(m)) + '</div>' : '') +
-      awMarkRow('dlmaw', String(i), m, e.materialsSrc === '電腦') +
-      '<div class="chips" style="margin-bottom:4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v || awUnmark(m.vendor) === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
+      (matNote(m) ? '<div style="font-size:15px;background:#F3F6FA;border-radius:8px;padding:6px 10px;margin-bottom:6px;' + bl + '">工作內容：' + esc(matNote(m)) + '</div>' : '') +
+      awMarkRow('dlmaw', String(i), m, pc) +
+      '<div class="chips" style="margin:6px 0 4px">' + dlKindList(L, km).map(function (v) { return dlChip('dlmv', i + '|' + v, v, m.vendor === v || awUnmark(m.vendor) === v, km); }).join('') + dlAddChip(km, 'mv.' + i) + '</div>' +
       '<div class="chips">' + L.units.map(function (u) { return dlChip('dlmu', i + '|' + u, u, m.unit === u, 'units'); }).join('') + dlAddChip('units', 'mu.' + i) + '</div>' +
       '<button class="link red" data-act="dlmdel" data-v="' + i + '">刪掉這筆</button>';
   });
-  if (mats.length < 9) h += '<button class="link" data-act="dlmadd">' + (mats.length ? '＋ 再加一筆' : '＋ 新增材料／機具') + '</button>';
-  h += '</div>';
-  h += '<div class="card"><div class="label">與業主、建築師討論' + (e.discussionSrc === '電腦' ? PC_TAG : '') + '</div><textarea data-df="disc" placeholder="沒有就空著">' + esc(e.discussion || '') + '</textarea>';
-  // 討論的照片（2026-12-10）：點一張到「這天的照片」改、刪；拍照、相簿的大項＝與業主、建築師討論（按「存到雲端」才傳上去）
-  var tps = (e.photos || []).filter(function (p) { return p.category === DL_TALK; });
-  h += '<div class="label" style="margin-top:10px">📷 討論的照片（' + tps.length + ' 張）</div>';
-  if (tps.length) h += '<div class="dlgrid">' + tps.map(function (p) { return '<div><button class="gph" data-act="dlgph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt=""></button></div>'; }).join('') + '</div>';
-  h += '<div class="row2" style="margin-top:6px"><button class="ghost" style="margin:0" data-act="dlcamd">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickd">🖼 相簿</button></div>' +
+  if (md.mats.length < 9) h += '<div><button class="link" data-act="dlmadd">＋ 新增一筆</button></div>';
+  h += '<div id="dlmprev">' + dlMatPreview(md) + '</div></div>';
+  // 單據照片（材料單、重機具單、材料現場）：先點是哪一家、位置、哪一種，再拍照或從相簿選
+  h += '<div class="card" style="background:#FFFBF0"><div class="label">🧾 單據照片（材料單、重機具單、材料現場；' + dlReceipts(dl).length + ' 張）</div><div id="dlrcg">' + dlRcGrid(dl) + '</div><div id="dlrcnv">' + dlRcNextV(dl) + '</div>' +
+    '<div class="label" style="margin-top:8px">下一張單據的施作位置</div><input type="text" data-df="nloc" value="' + esc(md.loc) + '" maxlength="60" placeholder="例：2F 樓板（可以不填，之後再補）"><div id="dlnlc">' + dlSlide('dlnl', dlLocChoices(dl), md.loc) + '</div>' +
+    '<div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><span style="font-size:14px">下一張是：</span><button class="kindpick' + (md.site ? '' : ' on') + '" data-act="dlnk" data-v="">🧾 單據</button><button class="kindpick site' + (md.site ? ' on' : '') + '" data-act="dlnk" data-v="site">📍 材料現場</button></div>' +
+    '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="dlcamr">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickr">🖼 相簿</button></div>' +
+    '<div class="note" style="margin-top:6px">匯出 PDF：🧾 單據只放在最後的「單據附頁」（黑白放大）；📍 材料現場照片放在照片頁（彩色）。分錯了點照片下面的「⇄」換。單據只有開發者、老闆、主任看得到；公司、施工人員看日誌時看不到。點照片看大圖（可以轉正）。</div></div>';
+  h += '<div class="card"><div class="label">與業主、建築師討論' + (e.discussionSrc === '電腦' ? PC_TAG : '') + '</div><textarea data-df="disc" style="min-height:110px" placeholder="例如：東側地梁深度變更，建築師現場同意…（可以按鍵盤的麥克風用講的）">' + esc(md.disc) + '</textarea>';
+  var tps = (e.photos || []).filter(function (p) { return p.category === DL_TALK; });   // 討論的照片（2026-12-10）
+  h += '<div style="font-size:15px;font-weight:bold;margin:10px 0 6px">📷 討論的照片（' + tps.length + ' 張）</div>';
+  if (tps.length) h += '<div class="rcgrid">' + tps.map(function (p) { return '<div class="rc"><div class="ph">' + dlImg(dl, p, { cap: '與業主、建築師討論\n' + (p.line || ''), g: 'tk', rot: true }) + (p.src === '電腦' ? '' : '<button class="rx" data-act="dldx" data-v="' + esc(p.file) + '" aria-label="刪掉這張">✕</button>') + '</div></div>'; }).join('') + '</div>';
+  h += '<div class="row2"><button class="ghost" style="margin:0" data-act="dlcamd">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpickd">🖼 相簿</button></div>' +
     '<div class="note" style="margin-top:6px">匯出 PDF、電腦 Excel 日誌：放在照片頁（彩色），照片下面寫「與業主、建築師討論」和上面討論的字。</div></div>';
-  return h + '<button class="big" data-act="dlback">完成</button></div>';
+  h += '<div class="card" style="background:#FFF6EC;font-size:14px">電腦上的「讀取日報表」照常可用；手機填的會一起併進去，不會蓋掉。</div>';
+  return h + '<div class="dlfoot"><button class="big" data-act="dlback">完成</button></div></div>';
 }
-/** 拍照記錄・這天的照片：先選大項再拍；點一張改大項、刪掉 */
+/** 打字的時候：「寫進日誌會變成」、單據下面的廠商、下一張是哪一家跟著換 */
+function dlMdUi(dl) {
+  var a = $('dlmprev'), g = $('dlrcg'), n = $('dlrcnv');
+  if (a) a.innerHTML = dlMatPreview(dl.md); if (n) n.innerHTML = dlRcNextV(dl);
+  var gh = dlRcGrid(dl); if (g && g._h !== gh) { g._h = gh; g.innerHTML = gh; }
+}
+// ---------- 📷 拍照記錄（App CaptureScreen）、今天的照片（PhotoListScreen） ----------
+function dlCapPage(dl) {
+  var a = dl.add, ps = dl.e.photos || [], fs = a.cat ? dlFullsOf(dl, a.cat) : [], last = ps[ps.length - 1];
+  var h = dlHead(dl, '拍照', true, dl.site + ' ・ ' + rocDate(dl.date)) + '<div class="wrap form dlcap">';
+  h += '<div class="card"><div class="label">① 類別（跟日誌的大項一樣）</div><div class="chips">' + dlCats(dl).map(function (c) { return chip('dlac', c, c, a.cat === c, true); }).join('') + '</div>' +
+    (a.cat ? '' : '<div class="sub" style="font-size:13px;margin-top:6px">沒選也可以拍，照片會先放在「未分類」</div>') + '</div>';
+  h += '<div class="card"><div class="label">② 內容（從今天日誌的工作內容挑，也可以之後再補）</div><div class="chips">' + chip('dlal', '', '之後再補', !a.line, true) + fs.map(function (l) { return chip('dlal', l, l, a.line === l, true); }).join('') + '</div>' +
+    (fs.length ? '' : '<div class="sub" style="font-size:13px;margin-top:6px">' + esc(a.cat ? '「' + a.cat + '」今天日誌還沒寫內容' : '先選類別，就會列出那個大項今天寫的內容') + '</div>') + '</div>';
+  h += '<div class="sub" style="font-size:13px;line-height:18px;margin:0 4px">下面「相簿」可以從手機相簿一次選很多張，類別、內容跟拍照一樣用上面選的。</div></div>';
+  return h + '<div class="capbar"><div id="dlbusy" class="capbusy"' + (dl.busy ? '' : ' style="display:none"') + '>' + esc(dl.busy) + '</div><div class="capin">' +
+    '<button class="capth" data-act="dlview" data-v="photos" aria-label="看全部照片">' + (last ? dlImg(dl, last) : '<span>還沒<br>照片</span>') + '</button>' +
+    '<button class="cappk" data-act="dlpick"' + (dl.busy ? ' disabled' : '') + '><span>🖼</span>相簿</button>' +
+    '<div class="grow" style="text-align:center"><button class="capbt" id="dlcapb" data-act="dlcam"' + (dl.busy ? ' disabled' : '') + '>' + (dl.busy ? '處理中' : '拍照') + '</button></div>' +
+    '<button class="capn" data-act="dlview" data-v="photos">' + ps.length + ' 張<br>看全部</button></div></div>';
+}
 function dlPhotosPage(dl) {
-  var h = dlHead(dl, '拍照記錄・這天的照片', true) + '<div class="wrap form">';
-  if (dl.busy) h += '<div class="box" style="font-size:14.5px">' + esc(dl.busy) + '</div>';
-  h += dl.ph ? dlPhotoListCard(dl) + dlShootCard(dl) : dlShootCard(dl) + dlPhotoListCard(dl);
-  h += '<button class="big dlsave" data-act="dlsave"' + (dl.busy ? ' disabled' : '') + '>' + esc(dl.busy || '💾 存到雲端') + '</button>';
-  return h + '<button class="ghost" data-act="dlback">回日誌</button></div>';
+  var ps = dl.e.photos || [], order = [DL_UNCLS].concat(dlCats(dl));
+  var h = dlHead(dl, dl.date === todayYmd() ? '今天的照片' : rocDate(dl.date) + ' 的照片', true, ps.length + ' 張') + '<div class="wrap form">';
+  if (!ps.length) h += '<div class="sub" style="font-size:16px;padding:16px">今天還沒拍照片</div>';
+  uniq(order.concat(ps.map(function (p) { return p.category; }))).forEach(function (c) {
+    var g = ps.filter(function (p) { return p.category === c; }), bad = c === DL_UNCLS; if (!g.length) return;
+    h += '<div class="dlgh"><b>' + esc(c) + '</b>　<span>' + g.length + ' 張</span>' + (bad ? '<i>要補類別</i>' : '') + '</div><div class="dlcells">' + g.map(function (p) {
+      return '<div class="dlcell' + (bad ? ' bad' : '') + '"><div class="ph">' + dlImg(dl, p, { cap: (bad ? '未分類（要補類別）' : c) + '\n' + (p.line || '（內容之後再補）'), edit: true, rot: true }) +
+        '<span class="ck"' + (dlIsNew(dl, p) ? ' data-nf="' + esc(p.file) + '">⏳' : '>☁') + '</span></div><div class="dlc' + (p.line ? '' : ' dim') + '">' + esc(p.line || (bad ? '點一下補類別和內容' : '（內容之後再補）')) + '</div></div>';
+    }).join('') + '</div>';
+  });
+  h += '<div class="card" style="background:#FFF6EC;font-size:14px;line-height:21px;margin-top:8px">傳到電腦後，照片會照類別放進日誌的「施工照片」區，說明文字（類別、廠商-數量、日期、內容）跟現在 Excel 的格式一樣。</div>';
+  return h + '<div class="dlfoot"><button class="big" data-act="dlcapgo">繼續拍照</button></div></div>';
 }
-function dlShootCard(dl) {
-  var e = dl.e, a = dl.add, cats = dlCats(dl).concat([DL_RECEIPT, DL_TALK, DL_UNCLS]);
-  var al = a.cat ? (function () { var it = dlItemOf(dl, a.cat); return it ? (it.lines || []).map(dlFull).filter(Boolean) : []; })() : [];
-  var h = '<div class="card"><div class="ttl">📷 拍新的</div><div class="label" style="margin-top:8px">下一張的大項</div><div class="chips">' + cats.map(function (c) { return chip('dlac', c, c, a.cat === c, true); }).join('') + '</div>';
-  if (al.length) h += '<div class="label" style="margin-top:8px">內容</div><div class="chips">' + al.map(function (l) { return chip('dlal', l, l, a.line === l, true); }).join('') + '</div>';
-  if (a.cat === DL_RECEIPT) {
-    var vs = uniq(dlMats(e.materials).map(function (m) { return m.vendor; }));
-    var vk = vs.join('|'); if (a.vk !== vk) { a.vk = vk; a.vendor = rcNext(a.vendor, vs); }   // 上面的廠商改了就跟著換（12/25a）
-    if (vs.length) h += '<div class="label" style="margin-top:8px">哪一家</div><div class="chips">' + vs.map(function (v) { return chip('dlav', v, v, a.vendor === v, true); }).join('') + '</div>';
-    h += '<div class="row" style="margin-top:8px;gap:6px"><span class="sub" style="font-size:14px">下一張是：</span><button class="kindpick' + (a.kind === 'site' ? '' : ' on') + '" data-act="dlak" data-v="">🧾 單據</button><button class="kindpick site' + (a.kind === 'site' ? ' on' : '') + '" data-act="dlak" data-v="site">📍 材料現場</button></div>';
-  }
-  return h + '<div class="row2" style="margin-top:10px"><button class="ghost" style="margin:0" data-act="dlcam">📷 拍照</button><button class="ghost" style="margin:0" data-act="dlpick">🖼 相簿</button></div>' +
-    '<div class="note" style="margin-top:6px">照片先縮小（長邊 1600），按「存到雲端」才傳上去。</div></div>';
+// ---------- 視窗：改一張照片、刪照片、單據是哪一家／施作位置、先點天氣 ----------
+function dlPeModal(m) {
+  var dl = S.dl, ls = dlFullsOf(dl, m.cat);
+  if (m.ask) return '<h3>確定刪掉這張照片？</h3><div style="font-size:15px">手機和雲端上的這張照片都會刪掉。</div><div class="btns"><button data-act="dlpeask">不要刪</button><button class="redb" data-act="dlpedel">刪除</button></div>';
+  return '<h3>這張照片</h3><div class="label">類別</div><div class="chips">' + dlCats(dl).map(function (c) { return chip('dlpec', c, c, m.cat === c, true); }).join('') + '</div>' +
+    '<div class="label" style="margin-top:10px">內容</div><div class="chips">' + chip('dlpel', '', '之後再補', !m.line, true) + ls.map(function (l) { return chip('dlpel', l, l, m.line === l, true); }).join('') + '</div>' +
+    '<div class="btns"><button class="redb" data-act="dlpeask">刪除這張</button><button data-act="dlpeok">儲存</button></div>';
 }
-function dlPhotoListCard(dl) {
-  var e = dl.e, ps = e.photos || [], cats = dlCats(dl).concat([DL_RECEIPT, DL_TALK, DL_UNCLS]);
-  var h = '<div class="card"><div class="ttl">這天的照片（' + ps.length + ' 張）</div><div class="sub" style="font-size:12.5px">點一張可以改大項、內容，或刪掉</div>';
-  if (ps.length) h += '<div class="dlphs" style="margin-top:8px">' + ps.map(function (p) {
-    var n = dl.newPh.some(function (x) { return x.file === p.file; }), on = dl.ph === p.file;
-    return '<button class="dlph' + (on ? ' on' : '') + '" data-act="dlph" data-v="' + esc(p.file) + '"><img data-dlf="' + esc(p.file) + '" src="' + esc(dlSrcOf(dl, p)) + '" alt="">' +
-      (n ? '<span class="new">未上傳</span>' : '') + '<span class="cap"><b>' + esc(p.category === DL_RECEIPT ? (p.kind === 'site' ? '📍 材料現場' : '🧾 單據') + (p.vendor ? '・' + rcName(p.vendor, dlMats(e.materials)) : '') : p.category) + '</b>' + (p.line ? '<br>' + esc(p.line) : '') + '</span></button>';
-  }).join('') + '</div>';
-  else h += '<div class="sub" style="padding:8px 0;font-size:14.5px">這天還沒有照片</div>';
-  // 點一張：改大項、內容、單據廠商／種類、刪掉
-  var cur = ps.filter(function (p) { return p.file === dl.ph; })[0];
-  if (cur) {
-    var it = dlItemOf(dl, cur.category), lines = it ? (it.lines || []).map(dlFull).filter(Boolean) : [];
-    h += '<div class="box" style="margin-top:8px"><div class="label">這張的大項</div><div class="chips">' + cats.map(function (c) { return chip('dlpc', c, c, cur.category === c, true); }).join('') + '</div>';
-    if (lines.length) h += '<div class="label" style="margin-top:8px">內容（連到那一行）</div><div class="chips">' + lines.map(function (l) { return chip('dlpl', l, l, cur.line === l, true); }).join('') + '</div>';
-    if (cur.category === DL_RECEIPT) {
-      var vs = uniq(dlMats(e.materials).map(function (m) { return m.vendor; })), vn = rcName(cur.vendor, dlMats(e.materials)), miss = !!vn && vs.length > 0 && vs.indexOf(vn) < 0;
-      h += '<div class="label" style="margin-top:8px">哪一家（材料／機具裡的廠商）</div>' + (miss ? '<div class="sub" style="color:var(--red);font-size:14px">這張記的是「' + esc(vn) + '」，上面的材料沒有這一家，點一下是哪一家</div>' : '') + '<div class="chips">' + (vs.length ? vs.map(function (v) { return chip('dlpv', v, v, vn === v, true); }).join('') : '<span class="sub">先在「材料/機具」填廠商</span>') + '</div>' +
-        '<div class="row" style="margin-top:8px;gap:6px"><button class="kindpick' + (cur.kind === 'site' ? '' : ' on') + '" data-act="dlpk" data-v="">🧾 單據</button><button class="kindpick site' + (cur.kind === 'site' ? ' on' : '') + '" data-act="dlpk" data-v="site">📍 材料現場</button></div>' +
-        '<div class="label" style="margin-top:8px">施作位置</div><input type="text" data-df="pline" value="' + esc(cur.line || '') + '" maxlength="60" placeholder="例：2F 樓板">';
-    }
-    if (cur.src !== '電腦') h += '<button class="ghost" style="margin:8px 0 0" data-act="dlprot"' + (dl.busy ? ' disabled' : '') + '>↻ 轉 90°（順時針）</button>';
-    h += '<div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0" data-act="dlph" data-v="">完成</button><button class="ghost red" style="margin:0" data-act="dlpdel">刪掉這張</button></div></div>';
-  }
-  return h + '</div>';
+function dlDelModal(m) {
+  if (m.rc) return '<h3>刪掉這張' + (m.talk ? '照片' : '單據') + '？</h3><div style="font-size:15px;line-height:22px">手機和雲端的這張照片都會刪掉（雲端放進垃圾桶，30 天內救得回來）。</div><div class="btns"><button class="dim" data-act="mclose">取消</button><button class="redb" data-act="dldelok">刪掉</button></div>';
+  var dl = S.dl, p = m.file ? dlPhotoOf(dl, m.file) : null;
+  return '<h3>刪掉這張照片？</h3><div class="row" style="gap:10px;align-items:flex-start"><div class="deltn">' + (p ? dlImg(dl, p) : '<img data-pid="' + esc(m.wid || '') + '" alt="">') + '</div><div class="grow"><b>' + esc(m.cat || '') + '</b>' + (m.line ? '<div class="sub" style="font-size:13.5px;white-space:pre-wrap">' + esc(m.line) + '</div>' : '') + '</div></div>' +
+    '<div style="font-size:14.5px;line-height:21px;margin-top:8px">' + (m.wid ? '這是施工人員傳的，刪了他那一筆也會少這張（雲端的丟到垃圾桶，30 天內救得回來）。' : p && dlIsNew(dl, p) ? '還沒傳到雲端，刪了就沒有了。' : '手機和雲端上的這張都會刪掉（雲端的丟到垃圾桶，30 天內救得回來）。') + '</div>' +
+    (m.err ? '<div class="err" style="margin-top:8px">沒有刪掉：' + esc(m.err) + '</div>' : '') +
+    '<div class="btns"><button data-act="mclose"' + (m.busy ? ' disabled' : '') + '>不要刪</button><button class="redb" data-act="dldelok"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? '刪除中…' : '刪除') + '</button></div>';
 }
-/** 記一筆／改一筆施工人員工作狀況（跟摺疊機的視窗一樣：誰可以複選、常用狀況點一下加進去） */
+function dlRvModal(m) {
+  return '<h3>這張單據是哪一家</h3><input type="text" id="dlrvin" data-f="m.name" maxlength="30" autocomplete="off" placeholder="例：大甲鐵材" value="' + esc(m.name) + '">' + dlSlide('dlrvset', dlMdVendors(S.dl.md), m.name) +
+    '<div class="btns"><button class="dim" data-act="mclose">取消</button><button data-act="dlrvok">存</button></div>';
+}
+function dlRlModal(m) {
+  return '<h3>這張單據的施作位置</h3><input type="text" id="dlrvin" data-f="m.name" maxlength="60" autocomplete="off" placeholder="例：2F 樓板、B1 地梁" value="' + esc(m.name) + '">' + dlSlide('dlrvset', dlLocChoices(S.dl), m.name) +
+    '<div class="btns"><button class="dim" data-act="mclose">取消</button><button data-act="dlrvok">存</button></div>';
+}
+function dlWxModal() {
+  return '<h3>🌤️ 先點這天的天氣</h3><div class="sub" style="font-size:14.5px;margin-bottom:10px">點了就接著進去寫。</div><div class="wx2">' + S.dl.lists.weathers.map(function (w) { return '<button data-act="dlwxmk" data-v="' + esc(w) + '">' + weatherEmoji(w) + ' ' + esc(w) + '</button>'; }).join('') + '</div>' +
+    '<div class="btns"><button class="dim" data-act="mclose">先不寫</button></div>';
+}
+// ---------- 施工人員工作狀況：直接長在那張卡裡面（App StaffNoteEditor） ----------
 var DL_QUICK = ['提早下班', '晚到', '請假', '沒來', '中途離開', '表現很好'];
-function dlNotePage(dl) {
-  var d = dl.note, names = uniq((dl.lists.workers || []).concat(d.who));
-  var h = dlHead(dl, d.i < 0 ? '記一筆工作狀況' : '改這筆工作狀況', true) + '<div class="wrap form"><div class="card" style="background:#FFF5F5">';
-  h += '<div class="label">誰（可以不選；可以選好幾個）</div><div class="chips">' + names.map(function (n) { return chip('dlnw', n, n, d.who.indexOf(n) >= 0, true); }).join('') + '</div>';
-  h += '<input type="text" data-df="nother" value="' + esc(d.other) + '" maxlength="40" placeholder="其他人（自己打；好幾個用「、」分開）" style="margin-top:6px">';
-  h += '<div class="label" style="margin-top:10px">狀況</div><textarea data-df="ntext" maxlength="200" placeholder="例：15:00 提早下班">' + esc(d.text) + '</textarea>';
-  h += '<div class="chips" style="margin-top:6px">' + DL_QUICK.map(function (q) { return chip('dlnq', q, '＋' + q, false, true); }).join('') + '</div>';
-  if (d.err) h += '<div class="err">' + esc(d.err) + '</div>';
-  h += '<div class="row2" style="margin-top:12px"><button class="ghost" style="margin:0" data-act="dlback">取消</button><button class="ghost" style="margin:0;background:var(--navy);color:#fff" data-act="dlnsave">存</button></div>';
-  if (d.i >= 0) h += '<button class="ghost red" style="margin:10px 0 0" data-act="dlndel">🗑 刪除這筆</button>';
-  return h + '</div></div>';
+/** 自己加的人名、狀況只記在這台（跟 App 一樣） */
+function dlOwnNote(kind) { var a = LS.getJSON(kind); return Array.isArray(a) ? a : []; }
+function dlNoteNames(dl) { return uniq((dl.lists.workers || []).filter(function (w) { return w !== '人力'; }).concat(dlOwnNote('staffNames'), dl.note.who)); }
+function dlNoteChips(d, kind, act, list, on) {
+  var own = dlOwnNote(kind), h = '<div class="chips" style="margin-top:6px">' + list.map(function (n) { return own.indexOf(n) >= 0 ? dlChip(act, n, n, on(n), kind) : chip(act, n, n, on(n), true); }).join('') + '<button class="chip small addl" data-act="dlnadd" data-v="' + kind + '">＋ 新增</button></div>';
+  if (d.add === kind) h += '<div class="snadd"><div class="sub" style="font-size:13px">' + (kind === 'staffNames' ? '新增人名' : '新增狀況') + '</div><input type="text" id="dlnaddin" data-df="nadd" maxlength="30" autocomplete="off" value="' + esc(d.addv || '') + '" style="margin-top:4px"><div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0;color:var(--muted)" data-act="dlnaddno">取消</button><button class="ghost" style="margin:0" data-act="dlnaddok">加進去</button></div></div>';
+  if (d.rm && d.rm.kind === kind) h += '<div class="snadd" style="background:#FFEDED"><div style="font-size:14px;line-height:20px">從清單拿掉「' + esc(d.rm.name) + '」？已經記的不會改，只是以後這排不再出現。</div><div class="row2" style="margin-top:8px"><button class="ghost" style="margin:0;color:var(--muted)" data-act="dlnrmno">不要</button><button class="ghost red" style="margin:0" data-act="dlnrmok">拿掉</button></div></div>';
+  return h;
 }
-function dlCloseItem(dl) {
-  var it = dl.cur; if (!it) return;
-  dlRelink(dl);   // 改了字、換了行號：這一行的照片跟著走
-  var rest = (dl.e.items || []).filter(function (i) { return i.category !== it.category; });
-  var clean = dlCopy(it); clean.lines = clean.lines.filter(function (l, k) { return String(l.text || '').trim() || +l.people > 0 || k < 3; });
-  dl.e.items = dlFilled(clean) ? rest.concat([clean]) : rest;
-  dl.open = ''; dl.cur = null; dl.two = false;
-  // 等會計資料的那一家，這次自己把內容寫上去了：不用再等，照片跟到那一行（使用者 2026-11-30；App saveItem 一樣）
-  if (dlResolveWaits(dl.e).length) dl.dirty = true;
+function dlNoteBox(dl) {
+  var d = dl.note;
+  return '<div class="snbox" id="dlnbox"><b style="font-size:18px">' + (d.i < 0 ? '記一筆工作狀況' : '改這筆工作狀況') + '</b><div class="sub" style="font-size:13px;margin-top:6px">誰（可以不選；可以選好幾個）</div>' +
+    dlNoteChips(d, 'staffNames', 'dlnw', dlNoteNames(dl), function (n) { return d.who.indexOf(n) >= 0; }) +
+    '<textarea data-df="ntext" rows="2" maxlength="200" placeholder="例：15:00 提早下班" style="margin-top:8px;min-height:64px">' + esc(d.text) + '</textarea>' +
+    (d.err ? '<div class="err" style="margin-top:6px">⚠ ' + esc(d.err) + '</div>' : '') +
+    dlNoteChips(d, 'staffQuick', 'dlnq', uniq(DL_QUICK.concat(dlOwnNote('staffQuick'))), function () { return false; }) +
+    (d.i < 0 ? '' : d.askDel ? '<div class="row" style="margin-top:10px;gap:8px"><span class="grow" style="color:var(--red);font-size:15px">確定刪除？</span><button class="snyes" data-act="dlndel">刪除</button></div>' :
+      '<button class="snno red" style="margin-top:10px" data-act="dlndelask">🗑 刪除這筆</button>') +
+    '<div class="row2" style="margin-top:12px"><button class="ghost" style="margin:0;color:var(--muted)" data-act="dlnoteno">取消</button><button class="ghost" style="margin:0;background:var(--teal);border-color:var(--teal);color:#fff;font-weight:bold" data-act="dlnsave">存</button></div></div>';
 }
 ACT.dlauth = function () { dLogin(function () { dlLoad(); }); };
 ACT.dlreload = function () { dLogin(function () { dlLoad(); }); };
-ACT.dlday = function (v) { var dl = S.dl; if (!dl || !v || v > todayYmd() || dl.busy) return; dlCloseItem(dl); dl.date = v; dl.thumbs = {}; dl.ph = ''; dl.view = ''; dl.note = null; dlLoad(); window.scrollTo(0, 0); };
-/** 從大項、材料、照片、記一筆那一頁回日誌（大項填的放回去；捲回原來的位置） */
-ACT.dlback = function () {
-  var dl = S.dl; if (!dl) return;
-  if (dl.view === 'item') dlCloseItem(dl);
-  dl.view = ''; dl.ph = ''; dl.note = null;
-  if (dl.dirty) dlTouch();
-  render(); window.scrollTo(0, dl.y || 0);
+/** 換一天：舊的那一天還沒存的在背後存完，新的一天另外一份（畫面不用等） */
+ACT.dlday = function (v) {
+  var dl = S.dl; if (!dl || !v || v > todayYmd() || dl.busy) return; dlFlush(dl);
+  var n = dlNew(dl.site, v, dl.from); n.lists = dl.lists; n.lerr = dl.lerr; n.pmonth = dl.pmonth;
+  ['pdfBusy', 'pdfMsg', 'pdfErr', 'pdfLast'].forEach(function (k) { n[k] = dl[k]; }); dl.next = n;   // 正在做的 PDF：做完寫在現在看的這一天
+  S.dl = n; dlLoad(); window.scrollTo(0, 0);
 };
-/** 天氣一定要先填（使用者 2026-11-30「如何強制一定要先填天氣才能開始寫日誌」；App 0.9.156 的 WeatherFirstDialog）：
- *  這天還沒點天氣 → 記下原本要去哪（dl.wxThen），畫面捲到天氣那張卡（紅字），點了天氣（ACT.dlwx）就接著進去。拍照、傳照片不擋。 */
+/** 換過日期：做到一半的 PDF 寫在現在看的那一份上；已經離開這個工地的日誌＝null */
+function dlHeir(dl) { while (dl && dl.next) dl = dl.next; return S.dl === dl ? dl : null; }
+/** 進去另外一頁（記下從哪裡來、捲到哪裡） */
+function dlGo(dl, v) { if (!dl.view) dl.y = window.scrollY; dl.stk.push({ v: dl.view, y: window.scrollY }); dl.view = v; render(); window.scrollTo(0, 0); }
+/** 從大項、材料、拍照、照片那一頁回上一頁（填的放回去；捲回原來的位置） */
+ACT.dlback = function () {
+  var dl = S.dl; if (!dl) return; var t = dl.stk.pop() || { v: '', y: dl.y || 0 };
+  if (dl.view === 'item' || dl.view === 'mats') dlDone(dl);
+  dl.view = t.v === 'item' && !dl.cur ? '' : t.v; render(); window.scrollTo(0, t.y || 0);
+  if (dl.dirty) dlAutoSoon(dl);
+};
+/** 天氣一定要先填（使用者 2026-11-30「如何強制一定要先填天氣才能開始寫日誌」；App 的 WeatherFirstDialog）：
+ *  這天還沒點天氣 → 跳視窗，點了天氣就接著進去。拍照、傳照片不擋。 */
 function dlNeedWx(dl, act, v) {
   if (!dl || !dl.e || dl.dayWait || dlWx(dl).weather || !(dl.lists && dl.lists.weathers && dl.lists.weathers.length)) return false;
-  dl.wxThen = { act: act, v: v }; render();
-  var el = $('dlwxcard'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (x) { el.scrollIntoView(); } }
-  return true;
+  S.modal = { type: 'dlwxm', act: act, v: v }; renderModal(); return true;
 }
-ACT.dlview = function (v) { var dl = S.dl; if (!dl || !dl.loaded) return; if (v === 'mats' && dlNeedWx(dl, 'dlview', v)) return; dlCloseItem(dl); dl.y = window.scrollY; dl.view = v; dl.ph = ''; render(); window.scrollTo(0, 0); };
+ACT.dlwxmk = function (w) {
+  var dl = S.dl, m = S.modal; if (!dl || !m || m.type !== 'dlwxm') return;
+  closeModal(); dl.e.weather = w; dl.wxOpen = false; dlTouch(); render(); if (ACT[m.act]) ACT[m.act](m.v);
+};
+ACT.dlview = function (v) {
+  var dl = S.dl; if (!dl || !dl.loaded) return; if (v === 'mats' && dlNeedWx(dl, 'dlview', v)) return;
+  if (v === 'mats') { dlDone(dl); dlMdOpen(dl); } else if (dl.cur) dlStash(dl);
+  dlGo(dl, v);
+};
+/** 「繼續拍照」：從拍照那一頁來的＝回去；不是就打開拍照那一頁 */
+ACT.dlcapgo = function () { var dl = S.dl; if (!dl) return; var t = dl.stk[dl.stk.length - 1]; if (t && t.v === 'cap') { ACT.dlback(); return; } if (dl.cur) dlStash(dl); dlGo(dl, 'cap'); };
+// ---- 拍照、從相簿選：dl.shot＝這一次的照片放哪裡（大項、內容、單據是哪一家…）----
+function dlShoot(spec, cam) {
+  var dl = S.dl; if (!dl || !dl.e || dl.busy) return;
+  dl.shot = spec; S.pickFor = 'dlog'; var el = $(cam ? 'cam' : 'pick'); el.value = ''; el.click();
+}
+ACT.dlcam = function () { var a = S.dl && S.dl.add; if (a) dlShoot({ cat: a.cat, line: a.line }, true); };
+ACT.dlpick = function () { var a = S.dl && S.dl.add; if (a) dlShoot({ cat: a.cat, line: a.line }, false); };
 // 先上傳照片、之後再分工項（使用者 2026-11-30）：最下面「這天的照片」直接拍／選，不選大項（存成還沒分工項）
-ACT.dlgcam = function () { var dl = S.dl; if (!dl) return; if (dl.add) { dl.add.cat = ''; dl.add.line = ''; } ACT.dlcam(); };
-ACT.dlgpick = function () { var dl = S.dl; if (!dl) return; if (dl.add) { dl.add.cat = ''; dl.add.line = ''; } ACT.dlpick(); };
-ACT.dlgph = function (v) { var dl = S.dl; if (!dl) return; dlCloseItem(dl); if (!dl.view) dl.y = window.scrollY; dl.view = 'photos'; dl.ph = v; render(); window.scrollTo(0, 0); };
-// 大項那一頁的「📷 拍照」「🖼 相簿」：下一張就是這個大項
-ACT.dlcamc = function (c) { var dl = S.dl; if (!dl) return; dl.add.cat = c; dl.add.line = ''; ACT.dlcam(); };
-// 討論那一格的「📷 拍照」「🖼 相簿」（2026-12-10）：下一張的大項＝與業主、建築師討論
-ACT.dlcamd = function () { var dl = S.dl; if (!dl) return; dl.add.cat = DL_TALK; dl.add.line = ''; dl.add.vendor = ''; dl.add.kind = ''; ACT.dlcam(); };
-ACT.dlpickd = function () { var dl = S.dl; if (!dl) return; dl.add.cat = DL_TALK; dl.add.line = ''; dl.add.vendor = ''; dl.add.kind = ''; ACT.dlpick(); };
-ACT.dlpickc = function (c) { var dl = S.dl; if (!dl) return; dl.add.cat = c; dl.add.line = ''; ACT.dlpick(); };
+ACT.dlgcam = function () { dlShoot({ cat: '', line: '' }, true); };
+ACT.dlgpick = function () { dlShoot({ cat: '', line: '' }, false); };
+// 大項裡每一行的拍照、相簿（2026-11-19）：先把填的放回日誌，照片連到這一行現在的全文
+function dlLineShoot(k, cam) { var dl = S.dl; if (!dl || !dl.cur || dl.busy) return; var f = dlLineFull(dl.cur, +k); if (!f) return; dlStash(dl); dlShoot({ cat: dl.cur.category, line: f }, cam); }
+ACT.dlcaml = function (k) { dlLineShoot(k, true); };
+ACT.dlpickl = function (k) { dlLineShoot(k, false); };
+// 單據：哪一家、施作位置、單據還是材料現場照下面點的；討論（2026-12-10）：大項＝與業主、建築師討論
+function dlRcShoot(cam) { var dl = S.dl; if (!dl || !dl.md || dl.busy) return; dlStash(dl); dlShoot({ cat: DL_RECEIPT, line: dl.md.loc.trim(), vendor: String(dl.md.vendor || '').trim(), kind: dl.md.site ? 'site' : '' }, cam); }
+ACT.dlcamr = function () { dlRcShoot(true); };
+ACT.dlpickr = function () { dlRcShoot(false); };
+function dlTalkShoot(cam) { var dl = S.dl; if (!dl || dl.busy) return; if (dl.md) dlStash(dl); dlShoot({ cat: DL_TALK, line: '' }, cam); }
+ACT.dlcamd = function () { dlTalkShoot(true); };
+ACT.dlpickd = function () { dlTalkShoot(false); };
 // 📌 只知道這家有進場（等會計資料；使用者 2026-11-30，App 0.9.157 一樣）：記一家、不等了、幫這一家拍照（存成還沒分工項＋照片上記這一家）
 ACT.dlwadd = function (v) {
   var dl = S.dl; if (!dl || !dl.e || !dl.open) return; v = String(v || '').trim(); if (!v) return;
@@ -14778,116 +15272,135 @@ ACT.dlwdel = function (v) {
   if (!dl.e.waits.length) delete dl.e.waits;
   dlTouch(); render();
 };
-function dlWaitShoot(v, cam) {
-  var dl = S.dl; if (!dl || !dl.add) return;
-  dl.add.cat = ''; dl.add.line = ''; dl.add.waitVendor = String(v || '').trim(); dl.add.waitGo = true;   // waitGo：只有緊接著的這一次拍照／選照片算這一家的
-  if (cam) ACT.dlcam(); else ACT.dlpick();
-}
+function dlWaitShoot(v, cam) { var dl = S.dl; if (!dl || dl.busy) return; if (dl.cur) dlStash(dl); dlShoot({ cat: '', line: '', waitVendor: String(v || '').trim() }, cam); }
 ACT.dlwcam = function (v) { dlWaitShoot(v, true); };
 ACT.dlwpick = function (v) { dlWaitShoot(v, false); };
 ACT.dlreadonly = function () { var d = S.dl && S.dl.date; openLogs('site'); if (d) loadLog(d); };
-// 施工人員工作狀況：記一筆（-1）／改第幾筆
+// ---- 施工人員工作狀況：記一筆（-1）／改第幾筆 ----
 function dlSplitWho(s) { return String(s || '').split(/[、,，\s]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
 ACT.dlnote = function (v) {
-  var dl = S.dl; if (!dl || !dl.loaded) return; dlCloseItem(dl);
+  var dl = S.dl; if (!dl || !dl.loaded) return;
   var i = +v, n = i >= 0 ? (dl.e.staffNotes || [])[i] : null;
-  dl.y = window.scrollY; dl.note = { i: n ? i : -1, who: n ? dlSplitWho(n.who) : [], other: '', text: n ? n.text || '' : '', err: '' }; dl.view = 'note'; render(); window.scrollTo(0, 0);
+  dl.note = { i: n ? i : -1, who: n ? dlSplitWho(n.who) : [], text: n ? n.text || '' : '', err: '', add: '', addv: '', rm: null, askDel: false };
+  render(); var b = $('dlnbox'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
 };
+ACT.dlnoteno = function () { var dl = S.dl; if (!dl) return; dl.note = null; render(); };
 ACT.dlnw = function (v) { var d = S.dl && S.dl.note; if (!d) return; var k = d.who.indexOf(v); if (k >= 0) d.who.splice(k, 1); else d.who.push(v); render(); };
-ACT.dlnq = function (v) { var d = S.dl && S.dl.note; if (!d) return; d.text = d.text.trim() ? d.text.trim() + '，' + v : v; d.err = ''; render(); };
+ACT.dlnq = function (v) { var d = S.dl && S.dl.note; if (!d) return; d.text = (d.text.trim() ? d.text.trim() + '，' + v : v).slice(0, 200); d.err = ''; render(); };
+ACT.dlnadd = function (k) { var d = S.dl && S.dl.note; if (!d) return; d.add = k; d.addv = ''; d.rm = null; render(); var i = $('dlnaddin'); if (i) i.focus(); };
+ACT.dlnaddno = function () { var d = S.dl && S.dl.note; if (!d) return; d.add = ''; render(); };
+ACT.dlnaddok = function () {
+  var dl = S.dl, d = dl && dl.note; if (!d || !d.add) return; var k = d.add, v = String(d.addv || '').trim(); d.add = ''; if (!v) { render(); return; }
+  if ((k === 'staffNames' ? dlNoteNames(dl) : DL_QUICK.concat(dlOwnNote(k))).indexOf(v) < 0) LS.setJSON(k, dlOwnNote(k).concat([v]));
+  if (k === 'staffQuick') { ACT.dlnq(v); return; }
+  if (d.who.indexOf(v) < 0) d.who.push(v); render();
+};
+ACT.dlnrmno = function () { var d = S.dl && S.dl.note; if (!d) return; d.rm = null; render(); };
+ACT.dlnrmok = function () { var d = S.dl && S.dl.note; if (!d || !d.rm) return; var r = d.rm; d.rm = null; LS.setJSON(r.kind, dlOwnNote(r.kind).filter(function (x) { return x !== r.name; })); render(); };
 ACT.dlnsave = function () {
   var dl = S.dl, d = dl && dl.note; if (!d) return;
-  if (!d.text.trim()) { d.err = '要寫狀況（例：15:00 提早下班）'; render(); return; }
-  var names = uniq((dl.lists.workers || []).concat(d.who)), who = names.filter(function (n) { return d.who.indexOf(n) >= 0; }).concat(dlSplitWho(d.other));
-  var n = { who: uniq(who).join('、'), text: d.text.trim(), at: dlNow() }, list = (dl.e.staffNotes || []).slice();
+  if (!d.text.trim()) { d.err = '要寫狀況（例：15:00 提早下班），或點下面的「提早下班」這些字'; render(); return; }
+  var who = dlNoteNames(dl).filter(function (n) { return d.who.indexOf(n) >= 0; });
+  var n = { who: who.join('、'), text: d.text.trim(), at: dlNow() }, list = (dl.e.staffNotes || []).slice();
   if (d.i >= 0) list[d.i] = n; else list.push(n);
-  dl.e.staffNotes = list; dl.view = ''; dl.note = null; dlTouch(); render(); window.scrollTo(0, dl.y || 0);
+  dl.e.staffNotes = list; dl.note = null; dlTouch(); render();
 };
+ACT.dlndelask = function () { var d = S.dl && S.dl.note; if (!d) return; d.askDel = true; render(); };
 ACT.dlndel = function () {
   var dl = S.dl, d = dl && dl.note; if (!d || d.i < 0) return;
-  if (!confirm('刪除這筆工作狀況？')) return;
-  dl.e.staffNotes = (dl.e.staffNotes || []).filter(function (x, j) { return j !== d.i; }); dl.view = ''; dl.note = null; dlTouch(); render(); window.scrollTo(0, dl.y || 0);
+  dl.e.staffNotes = (dl.e.staffNotes || []).filter(function (x, j) { return j !== d.i; }); dl.note = null; dlTouch(); render();
 };
 ACT.dlwx = function (v) {
   var dl = S.dl; if (!dl) return; var had = dlWx(dl).weather;
   dl.wxOpen = false; if (had === v) { render(); return; }   // 改天氣：點已經亮的＝不換，不會清掉（12/30i）
-  dl.e.weather = v; dlTouch();
-  var t = dl.wxThen; dl.wxThen = null;
-  if (t && dl.e.weather && ACT[t.act]) { ACT[t.act](t.v); return; }   // 剛剛是被「先點天氣」擋下來的：點了就接著進去
-  render();
+  dl.e.weather = v; dlTouch(); render();
 };
 ACT.dlwxopen = function () { var dl = S.dl; if (!dl) return; dl.wxOpen = true; render(); };
+// ---- 大項 ----
 ACT.dlopen = function (c) {
-  var dl = S.dl; if (!dl) return; if (dlNeedWx(dl, 'dlopen', c)) return; dlCloseItem(dl);
+  var dl = S.dl; if (!dl) return; if (dlNeedWx(dl, 'dlopen', c)) return; dlDone(dl);
   var it = dlItemOf(dl, c), L = dl.lists;
   // 還沒填過的大項先選哪一顆（2026-11-21，跟 App firstPick 一樣）：柏捷／工還在這個大項的清單裡就照舊；被拿掉了選清單第一個；廠商清單空的就先空著
   var pick1 = function (v, own, blankOk) { return own.indexOf(v) >= 0 ? v : own.length ? own[0] : blankOk ? '' : v; };
   var cur = it ? dlCopy(it) : { category: c, vendor: pick1('柏捷', dlKindList(L, dlOwnKind('vendors', c, dl.site)), true), unit: pick1('工', dlKindList(L, dlOwnKind('units', c)), false), people: 0, hours: L.hours.indexOf('1') >= 0 ? '1' : L.hours[0] || '1', lines: [] };
   // 每一行帶自己的人數×工時（2026-11-19）：雲端那份從 total 來，以前整個大項的兩組放第 1、2 行（數量一樣）
   // 每一行帶自己的廠商、單位（2026-11-21）：大項的＝第一行的；空白的行先跟第一行同一家
-  var defH = L.hours.indexOf('1') >= 0 ? '1' : L.hours[0] || '1';
   if (it) { var m0 = dlMain(it); cur.vendor = m0.v; cur.unit = m0.u || '工'; }
-  cur.lines = (it ? dlLinesOf(it) : []).map(function (l) { return { text: l.text || '', workers: (l.workers || []).slice(), people: +l.people || 0, hours: +l.people > 0 ? String(l.hours || '1') : defH, vendor: l.vendor === undefined ? cur.vendor : String(l.vendor == null ? '' : l.vendor), unit: String(l.unit || cur.unit) }; });
+  cur.lines = (it ? dlLinesOf(it) : []).map(function (l) { return { text: l.text || '', workers: (l.workers || []).slice(), people: +l.people || 0, hours: +l.people > 0 ? String(l.hours || '1') : dlDefH(dl), vendor: l.vendor === undefined ? cur.vendor : String(l.vendor == null ? '' : l.vendor), unit: String(l.unit || cur.unit) }; });
   if (cur.lines.some(function (l) { return l.people > 0; })) { cur.people = 0; cur.people2 = 0; cur.qtyText = ''; }
   delete cur.total; delete cur.hours2; delete cur.lv; delete cur.lu;
-  while (cur.lines.length < 3) cur.lines.push({ text: '', workers: [], people: 0, hours: defH, vendor: cur.lines.length ? cur.lines[0].vendor : cur.vendor, unit: cur.lines.length ? cur.lines[0].unit : cur.unit });
-  cur.lines.forEach(function (l, k) { l.full0 = dlLineFull(cur, k); });   // 存檔那時候這一行的全文：這一行的照片連的就是它
-  dl.open = c; dl.cur = cur; dl.two = false;
-  dl.y = window.scrollY; dl.view = 'item'; render(); window.scrollTo(0, 0);   // 另外一頁填（跟摺疊機一樣）
+  if (!cur.lines.length) cur.lines.push(dlBlank(dl, cur));   // 沒寫過＝先一行；要多一行按「＋ 加第 N 行」（12/31c）
+  dl.open = c; dl.cur = cur; dlMark0(dl); dlGo(dl, 'item');   // 另外一頁填（跟摺疊機一樣）
 };
+function dlDefH(dl) { var h = dl.lists.hours; return h.indexOf('1') >= 0 ? '1' : h[0] || '1'; }
+/** 新的一行：先跟第一行同一家、同一個單位（要寫別家再點別的） */
+function dlBlank(dl, cur) { var f = cur.lines[0] || cur; return { text: '', workers: [], people: 0, hours: dlDefH(dl), vendor: f.vendor, unit: f.unit, full0: '' }; }
 ACT.dlclose = function () { ACT.dlback(); };
+/** 右上角「清除這項」（跟 App 一樣：剩一行空的，廠商、單位留第一行的；照片留著、內容之後再補） */
 ACT.dlclear = function () {
-  var dl = S.dl; if (!dl || !dl.cur) return; if (!confirm('清空「' + dl.cur.category + '」？')) return;
-  dl.e.items = (dl.e.items || []).filter(function (i) { return i.category !== dl.cur.category; }); dl.open = ''; dl.cur = null; dl.view = ''; dlTouch(); render(); window.scrollTo(0, dl.y || 0);
+  var dl = S.dl, it = dl && dl.cur; if (!it) return;
+  it.lines = [dlBlank(dl, it)]; it.people = 0; it.people2 = 0; it.qtyText = ''; dlTouch(); render();
 };
-// 每一行的工時（2026-11-19）；這一行的拍照、相簿：先把照片連到這一行現在的全文
+ACT.dlladd = function () { var dl = S.dl, it = dl && dl.cur; if (!it || it.lines.length >= 3) return; it.lines.push(dlBlank(dl, it)); render(); };
+ACT.dllrm = function (k) { var dl = S.dl, it = dl && dl.cur; if (!it || it.lines.length < 2) return; it.lines.splice(+k, 1); dlTouch(); render(); };
+/** 人數 − ＋ */
+ACT.dllp = function (v) {
+  var dl = S.dl, it = dl && dl.cur; if (!it) return; var p = v.split('|'), l = it.lines[+p[0]]; if (!l) return;
+  l.people = Math.max(0, Math.min(99, (+l.people || 0) + +p[1])); if (l.people > 0) { it.people = 0; it.people2 = 0; it.qtyText = ''; }
+  dlTouch(); dlSumUi(dl);
+};
+// 每一行的工時（2026-11-19）、自己的廠商、單位（2026-11-21）
 ACT.dllh = function (v) { var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]]; if (!l) return; l.hours = p.slice(1).join('|'); dlTouch(); render(); };
-// 每一行（工項）自己的廠商、單位（2026-11-21）
 ACT.dllv = function (v) { var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]]; if (!l) return; l.vendor = p.slice(1).join('|'); dlTouch(); render(); };
 ACT.dllu = function (v) { var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]]; if (!l) return; l.unit = p.slice(1).join('|'); dlTouch(); render(); };
-function dlLineShoot(k, cam) {
-  var dl = S.dl; if (!dl || !dl.cur) return; dlRelink(dl);
-  var f = dlLineFull(dl.cur, +k); if (!f) return;
-  // 先把這一行放回日誌（照片加進來的時候，那一行已經在日誌裡）
-  var it = dl.cur, rest = (dl.e.items || []).filter(function (i) { return i.category !== it.category; }); dl.e.items = rest.concat([dlCopy(it)]);
-  dl.add.cat = it.category; dl.add.line = f; if (cam) ACT.dlcam(); else ACT.dlpick();
-}
-ACT.dlcaml = function (k) { dlLineShoot(k, true); };
-ACT.dlpickl = function (k) { dlLineShoot(k, false); };
-ACT.dliv = function (v) { var dl = S.dl; if (!dl || !dl.cur) return; dl.cur.vendor = v; dlTouch(); render(); };
-ACT.dliu = function (v) { var dl = S.dl; if (!dl || !dl.cur) return; dl.cur.unit = v; dlTouch(); render(); };
-
-// 細項（2026-11-18）：點了換那一行的【細項】，再點一次拿掉
+// 細項（2026-11-18）：點了換那一行的【細項】，再點一次拿掉；＋ 新增、長按拿掉跟廠商那排一樣（12/31c）
 ACT.dlisub = function (v) {
   var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]]; if (!l) return;
   var sp = splitSub(dl.cur.category, l.text); l.text = sp.sub === p[1] ? sp.text : '【' + p[1] + '】' + sp.text; dlTouch(); render();
 };
-ACT.dlisubadd = function (k) {
-  var dl = S.dl; if (!dl || !dl.cur || !isOwner()) return; var c = canonCat(dl.cur.category);
-  var v = window.prompt('「' + c + '」要加哪個細項？（最多 8 個字）', ''); v = String(v || '').replace(/[\s【】\/]+/g, '').slice(0, 8); if (!v) return;
-  var pick = function () { var l = dl.cur && dl.cur.lines[+k]; if (l) { var sp = splitSub(c, l.text); l.text = '【' + v + '】' + sp.text; } dlTouch(); render(); };
-  if (subsOf(c).indexOf(v) >= 0) { pick(); return; }
+function dlSubName(v) { return String(v || '').replace(/[\s【】\/|]+/g, '').slice(0, 8); }
+function dlSubEdit(c, v, on) {
   dCustomEdit(function (j) {
-    j.added = j.added || {}; var a = Array.isArray(j.added.subs) ? j.added.subs : [];
-    if (a.indexOf(c + '/' + v) < 0) a.push(c + '/' + v); j.added.subs = a;
-    if (Array.isArray(j.hidden)) j.hidden = j.hidden.filter(function (x) { return x !== 'subs:' + c + '/' + v; });
-  }).then(function () { S.s.subs = S.s.subs || JSON.parse(JSON.stringify(DEFAULT_SUBS)); S.s.subs[c] = (S.s.subs[c] || []).concat([v]); pick(); })
-    .catch(function (e) { alert('細項沒加成：' + errText(e)); });
-};
+    j.added = j.added || {}; var a = Array.isArray(j.added.subs) ? j.added.subs : [], key = c + '/' + v, hid = Array.isArray(j.hidden) ? j.hidden : [];
+    j.added.subs = on ? (a.indexOf(key) < 0 ? a.concat([key]) : a) : a.filter(function (x) { return x !== key; });
+    hid = hid.filter(function (x) { return x !== 'subs:' + key; }); if (!on) hid.push('subs:' + key);
+    if (on ? Array.isArray(j.hidden) : true) j.hidden = hid;
+  }).catch(function (e) { var dl = S.dl; if (dl) { dl.lerr = '細項沒' + (on ? '加' : '拿掉') + '成：' + errText(e); if (S.route === 'dlog') render(); } });
+  S.s.subs = S.s.subs || JSON.parse(JSON.stringify(DEFAULT_SUBS));
+  var l = (S.s.subs[c] || []).filter(function (x) { return x !== v; }); S.s.subs[c] = on ? l.concat([v]) : l;
+}
 ACT.dliw = function (v) {
-  var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]]; if (!l) return;
-  var i = l.workers.indexOf(p[1]); if (i >= 0) l.workers.splice(i, 1); else l.workers.push(p[1]); dlTouch(); render();
+  var dl = S.dl; if (!dl || !dl.cur) return; var p = v.split('|'), l = dl.cur.lines[+p[0]], ws = dl.lists.workers; if (!l) return;
+  var i = l.workers.indexOf(p[1]), at = function (w) { var k = ws.indexOf(w); return k < 0 ? 999 : k; };
+  if (i >= 0) l.workers.splice(i, 1); else { l.workers.push(p[1]); l.workers = l.workers.map(function (w, n) { return [w, n]; }).sort(function (a, b) { return at(a[0]) - at(b[0]) || a[1] - b[1]; }).map(function (a) { return a[0]; }); }   // 照那一排的順序（跟 App 一樣）
+  dlTouch(); render();
 };
-ACT.dlmadd = function () { var dl = S.dl; if (!dl) return; dl.e.materials = (dl.e.materials || []).concat([{ vendor: '', qty: '', unit: '' }]); dlTouch(); render(); };
-ACT.dlmdel = function (v) { var dl = S.dl; if (!dl) return; dl.e.materials.splice(+v, 1); dlTouch(); render(); };
-ACT.dlmv = function (v) { var dl = S.dl, p = v.split('|'); if (!dl) return; var m = dl.e.materials[+p[0]]; m.vendor = awPickVendor(m, p[1]); dlTouch(); render(); };
-ACT.dlmaw = function (v) { var dl = S.dl; if (!dl) return; var m = (dl.e.materials || [])[+v]; if (!m) return; awToggleMat(m); dlTouch(); render(); };   // 12/15g「追加」
-ACT.dlmu = function (v) { var dl = S.dl, p = v.split('|'); if (!dl) return; dl.e.materials[+p[0]].unit = p[1]; dlTouch(); render(); };
+// ---- 材料／機具、單據、討論那一頁（dl.md＝正在填的，按完成、‹ 才放回日誌） ----
+function dlMat(i) { var md = S.dl && S.dl.md; return md ? md.mats[+i] : null; }
+ACT.dlmadd = function () { var dl = S.dl; if (!dl || !dl.md || dl.md.mats.length >= 9) return; dl.md.mats.push({ vendor: '', qty: '', unit: '' }); render(); };
+ACT.dlmdel = function (v) { var dl = S.dl; if (!dl || !dl.md) return; dl.md.mats.splice(+v, 1); if (!dl.md.mats.length) dl.md.mats.push({ vendor: '', qty: '', unit: '' }); dlTouch(); render(); };
+ACT.dlmv = function (v) { var p = v.split('|'), m = dlMat(p[0]); if (!m) return; m.vendor = awPickVendor(m, p.slice(1).join('|')); dlTouch(); render(); };
+ACT.dlmaw = function (v) { var m = dlMat(v); if (!m) return; awToggleMat(m); dlTouch(); render(); };   // 12/15g「追加」
+ACT.dlmu = function (v) { var p = v.split('|'), m = dlMat(p[0]); if (!m) return; m.unit = p.slice(1).join('|'); dlTouch(); render(); };
+// 下一張單據：哪一家、施作位置（再點一次＝不選）、單據還是材料現場
+ACT.dlnv = function (v) { var md = S.dl && S.dl.md; if (!md) return; md.vendor = md.vendor === v ? '' : v; $('dlrcnv').innerHTML = dlRcNextV(S.dl); };
+ACT.dlnl = function (v) { var md = S.dl && S.dl.md; if (!md) return; md.loc = md.loc === v ? '' : v; render(); };
+ACT.dlnk = function (v) { var md = S.dl && S.dl.md; if (!md) return; md.site = v === 'site'; render(); };
+// 照片下面的小標籤：單據 ⇄ 材料現場、哪一家、施作位置
+ACT.dlrk = function (f) { var p = dlPhotoOf(S.dl, f); if (!p) return; if (p.kind === 'site') delete p.kind; else p.kind = 'site'; dlTouch(); render(); };
+ACT.dlrv = function (f) { var dl = S.dl, p = dlPhotoOf(dl, f); if (!p || !dl.md) return; S.modal = { type: 'dlrv', file: f, name: p.vendor ? rcName(p.vendor, dlMats(dl.md.mats)) : '' }; renderModal(); };
+ACT.dlrl = function (f) { var p = dlPhotoOf(S.dl, f); if (!p) return; S.modal = { type: 'dlrl', file: f, name: p.line || '' }; renderModal(); };
+ACT.dlrvset = function (v) { var m = S.modal; if (!m || (m.type !== 'dlrv' && m.type !== 'dlrl')) return; m.name = m.name === v ? '' : v; renderModal(); };
+ACT.dlrvok = function () {
+  var m = S.modal; if (!m || (m.type !== 'dlrv' && m.type !== 'dlrl')) return; var p = dlPhotoOf(S.dl, m.file), v = String(m.name || '').trim();
+  if (p) { if (m.type === 'dlrl') p.line = v; else if (v) p.vendor = v; else delete p.vendor; dlTouch(); }
+  closeModal(); render();
+};
 
 // ---------- 清單自己加減（跟摺疊機一樣；使用者 2026-11-15「iPad 跟網頁都要有新增的功能」）----------
 // 廠商、單位、工時、工人那幾排：最後一顆「＋ 新增」；長按名字（電腦也可以按右鍵）＝從清單拿掉。
 // 存在雲端 工地App/設定/手機新增.json（摺疊機同一份：added 加、hidden 拿掉，寫法跟 App CustomLists.add／remove 一樣），存好叫醒摺疊機同步
-var DL_KINDS = { vendors: '廠商', units: '單位', hours: '工時', workers: '工人' };
+var DL_KINDS = { vendors: '廠商', units: '單位', hours: '工時', workers: '工人', subs: '細項' };
 // 每個大項自己的廠商／單位（使用者 2026-11-21「放樣這些劃掉」）：kind 寫成「vendors@放樣工程」，清單在 dl.lists.own；
 // 還沒分開的大項＝大家共用的那一份。在大項裡加、拿掉只改那個大項（寫法跟 App CustomLists.addIn／removeIn 一樣）；材料／機具那一排還是共用的
 // 廠商再照案子分（同一天：「不一定每個案子廠商會相同」「該案新增的廠商不會不見除非刪除」）：kind＝「vendors@放樣工程@某工地」；
@@ -14899,6 +15412,7 @@ function dlKindSite(kind) { return String(kind || '').split('@').slice(2).join('
 function dlOwnKind(kind, cat, site) { return kind + '@' + canonCat(cat) + (site ? '@' + site : ''); }
 function dlKindList(L, kind) {
   var own = (L && L.own) || {}, cat = dlKindCat(kind), base = dlKindBase(kind);
+  if (base === 'subs') return subsOf(cat);
   return (cat && own[kind]) || (cat && own[base + '@' + cat]) || (L && L[base]) || [];
 }
 /** 視窗上怎麼叫這一排：「某工地・放樣工程」「放樣工程」「某工地的材料／機具」 */
@@ -14924,7 +15438,7 @@ function dlAddNote(m) {
 function dlAddModal(m) {
   var num = m.kind === 'hours', cat = dlKindCat(m.kind);
   return '<h3>' + (cat ? '「' + esc(dlKindLabel(m.kind)) + '」' : '') + '新增' + DL_KINDS[dlKindBase(m.kind)] + '</h3>' +
-    '<input type="text" id="dladdin" data-f="m.name" maxlength="' + (dlKindBase(m.kind) === 'vendors' ? 30 : 12) + '"' + (num ? ' inputmode="decimal"' : '') + ' enterkeyhint="done" autocomplete="off" placeholder="' + (num ? '例如 0.25、1.5' : '輸入名稱') + '" value="' + esc(m.name) + '">' +
+    '<input type="text" id="dladdin" data-f="m.name" maxlength="' + (dlKindBase(m.kind) === 'vendors' ? 30 : dlKindBase(m.kind) === 'subs' ? 8 : 12) + '"' + (num ? ' inputmode="decimal"' : '') + ' enterkeyhint="done" autocomplete="off" placeholder="' + (num ? '例如 0.25、1.5' : '輸入名稱') + '" value="' + esc(m.name) + '">' +
     '<div class="note" id="mmsg" style="margin-top:6px">' + esc(dlAddNote(m)) + '</div>' +
     '<button class="big" style="margin-top:12px" id="msave" data-act="dladdok"' + (dlAddOk(m) ? '' : ' disabled') + '>加入</button><button class="ghost" data-act="mclose">取消</button>';
 }
@@ -14942,6 +15456,12 @@ ACT.dladd = function (v) {
 ACT.dladdok = function () {
   var m = S.modal, dl = S.dl; if (!m || m.type !== 'dladd' || !dl || !dl.lists || !dlAddOk(m)) return;
   var v = m.name.trim(); if (m.kind === 'hours') v = String(+v);   // 「.5」「0.50」→「0.5」
+  if (dlKindBase(m.kind) === 'subs') {   // 細項：存在 手機新增.json 的 subs（最多 8 個字）
+    var sc = dlKindCat(m.kind), sl = dl.cur && dl.cur.lines[+String(m.ctx).split('.')[1]]; v = dlSubName(v); if (!v) return;
+    if (subsOf(sc).indexOf(v) < 0) dlSubEdit(sc, v, true);
+    if (sl) { sl.text = '【' + v + '】' + splitSub(sc, sl.text).text; dlTouch(); }
+    closeModal(); render(); return;
+  }
   // 大項自己的清單（vendors@放樣工程）：還沒分開過就先照現在看到的那一份分出來（seed），再加這一個
   var own = !!dlKindCat(m.kind), seed = own ? dlKindList(dl.lists, m.kind).slice() : null;
   var list = own ? ((dl.lists.own = dl.lists.own || {})[m.kind] = seed.slice()) : (dl.lists[m.kind] || (dl.lists[m.kind] = [])), isNew = list.indexOf(v) < 0;
@@ -14952,23 +15472,26 @@ ACT.dladdok = function () {
 };
 function dlPickAdded(dl, ctx, v) {
   if (String(ctx).indexOf('lh.') === 0) { var lhl = dl.cur && dl.cur.lines[+String(ctx).split('.')[1]]; if (lhl) lhl.hours = v; return; }   // 每一行的工時（2026-11-19）
-  var p = String(ctx || '').split('.'), it = dl.cur, mats = (dl.e && dl.e.materials) || [];
+  var p = String(ctx || '').split('.'), it = dl.cur, mats = (dl.md && dl.md.mats) || [];
   if ((p[0] === 'lv' || p[0] === 'lu') && it) { var ll = it.lines[+p[1]]; if (!ll) return; ll[p[0] === 'lv' ? 'vendor' : 'unit'] = v; }
   else if (p[0] === 'iv' && it) it.vendor = v;
   else if (p[0] === 'iu' && it) it.unit = v;
   else if (p[0] === 'ih' && it) it.hours = v;
   else if (p[0] === 'ih2' && it) it.hours2 = v;
   else if (p[0] === 'iw' && it) { var l = it.lines[+p[1]]; if (!l) return; if (l.workers.indexOf(v) < 0) l.workers.push(v); }
-  else if ((p[0] === 'mv' || p[0] === 'mu') && mats[+p[1]]) mats[+p[1]][p[0] === 'mv' ? 'vendor' : 'unit'] = v;
+  else if (p[0] === 'mv' && mats[+p[1]]) mats[+p[1]].vendor = awPickVendor(mats[+p[1]], v);
+  else if (p[0] === 'mu' && mats[+p[1]]) mats[+p[1]].unit = v;
   else return;
   dlTouch();
 }
 function dlListRemoveAsk(kind, name) {
+  if (kind === 'staffNames' || kind === 'staffQuick') { var nd = S.dl && S.dl.note; if (nd && name) { nd.rm = { kind: kind, name: name }; nd.add = ''; render(); } return; }   // 工作狀況那一塊自己問
   var dl = S.dl; if (!dl || !dl.lists || !DL_KINDS[dlKindBase(kind)] || !name || S.modal) return;
   S.modal = { type: 'dlrm', kind: kind, name: name }; renderModal();
 }
 ACT.dlrmok = function () {
   var m = S.modal, dl = S.dl; if (!m || m.type !== 'dlrm' || !dl || !dl.lists) return;
+  if (dlKindBase(m.kind) === 'subs') { dlSubEdit(dlKindCat(m.kind), m.name, false); closeModal(); render(); return; }
   var own = !!dlKindCat(m.kind), seed = own ? dlKindList(dl.lists, m.kind).slice() : null;
   var left = (own ? seed : dl.lists[m.kind] || []).filter(function (x) { return x !== m.name; });   // 已經選的不動（跟摺疊機一樣）
   if (own) (dl.lists.own = dl.lists.own || {})[m.kind] = left; else dl.lists[m.kind] = left;
@@ -15774,8 +16297,16 @@ function lpUpload(site, name, bytes) {
 }
 ACT.lpday = function () {
   var dl = S.dl; if (!dl || dl.busy || dl.pdfBusy) return;
-  if (dl.dirty && !confirm('這天還有沒存到雲端的改動，PDF 會用雲端那一份。\n要先按「存到雲端」嗎？按「取消」先去存；按「確定」直接匯出。')) return;
-  lpRun(dl, [dl.date], false);
+  dlDone(dl); if (!dl.dirty) { lpRun(dl, [dl.date], false); return; }
+  dl.pdfErr = ''; dl.pdfMsg = ''; dl.hold = false;   // 還沒存上去的先存好，PDF 才是最新的
+  dLogin(function () {
+    dl.pdfBusy = '先存到雲端…'; render();
+    dlRun(dl, true).then(function (ok) {
+      var d = dlHeir(dl); if (!d) return; d.pdfBusy = '';
+      if (!ok) { d.pdfErr = '沒有做完：' + (dl.svErr || '沒存到雲端'); render(); return; }
+      lpRun(d, [dl.date], false);
+    });
+  }, function (msg) { dl.pdfErr = msg || '沒連上 Google 雲端'; render(); });
 };
 ACT.lpproj = function () { var dl = S.dl; if (!dl || dl.busy || dl.pdfBusy) return; S.modal = { type: 'lpproj', from: '', to: '', all: true }; renderModal(); };
 function lpProjModal(m) {
@@ -15789,15 +16320,15 @@ ACT.lpprojok = function () { var m = S.modal, dl = S.dl; if (!m || m.type !== 'l
 function lpRun(dl, dates, project) {
   dLogin(function () {
     dl.pdfBusy = '準備中…'; dl.pdfMsg = ''; dl.pdfErr = ''; render();
-    var say = function (t) { if (S.dl !== dl) return; dl.pdfBusy = t; var b = $('lpstate'); if (b) b.textContent = t; else renderSoft(); };
+    var say = function (t) { var d = dlHeir(dl); if (!d) return; d.pdfBusy = t; var b = $('lpstate'); if (b) b.textContent = t; else renderSoft(); };
     lpExport(dl.site, dates, project, say).then(function (r) {
       say('存到雲端（' + (r.bytes.length / 1048576).toFixed(1) + ' MB）…');
       return lpUpload(dl.site, r.name, r.bytes).then(function () { return r; });
     }).then(function (r) {
-      if (S.dl !== dl) return;
-      dl.pdfBusy = ''; dl.pdfMsg = '✅ 已存到雲端：工地App/日誌PDF/' + dl.site + '/' + r.name + (project ? '（' + r.days + ' 天、' : '（') + (r.bytes.length / 1048576).toFixed(1) + ' MB）';
-      dl.pdfLast = r; render();
-    }).catch(function (e) { if (S.dl !== dl) return; dl.pdfBusy = ''; dl.pdfErr = '沒有做完：' + dlErrText(e); render(); });
+      var d = dlHeir(dl); if (!d) return;
+      d.pdfBusy = ''; d.pdfMsg = '✅ 已存到雲端：工地App/日誌PDF/' + dl.site + '/' + r.name + (project ? '（' + r.days + ' 天、' : '（') + (r.bytes.length / 1048576).toFixed(1) + ' MB）';
+      d.pdfLast = r; render();
+    }).catch(function (e) { var d = dlHeir(dl); if (!d) return; d.pdfBusy = ''; d.pdfErr = '沒有做完：' + dlErrText(e); render(); });
   }, function (msg) { dl.pdfErr = msg || '沒連上 Google 雲端'; render(); });
 }
 ACT.lpopen = function () {
@@ -15847,207 +16378,142 @@ document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Enter' && ev.target && ev.target.id === 'dladdin') { ev.preventDefault(); ACT.dladdok(); }
   if (ev.key === 'Enter' && ev.target && ev.target.id === 'omaddin') { ev.preventDefault(); ACT.omaddok(); }
 });
-ACT.dlph = function (v) { var dl = S.dl; if (!dl) return; dl.ph = dl.ph === v ? '' : v; render(); };
-function dlCurPhoto(dl) { return (dl.e.photos || []).filter(function (p) { return p.file === dl.ph; })[0]; }
-ACT.dlpc = function (v) { var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p) return; if (p.category !== v) { p.category = v; p.line = ''; if (v !== DL_RECEIPT) { delete p.vendor; delete p.kind; } } dlTouch(); render(); };
-ACT.dlpl = function (v) { var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p) return; p.line = p.line === v ? '' : v; dlTouch(); render(); };
-ACT.dlpv = function (v) { var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p) return; p.vendor = p.vendor === v ? '' : v; if (!p.vendor) delete p.vendor; dlTouch(); render(); };
-ACT.dlpk = function (v) { var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p) return; if (v) p.kind = v; else delete p.kind; dlTouch(); render(); };
-// 照片右上角 ✕（使用者 2026-11-16「能否在這裡直接有打叉功能」，跟摺疊機一樣問一次）：開發者拍的＝跟「刪掉這張」一樣（存到雲端時雲端那張丟垃圾桶）
-ACT.dlgx = function (file) {
-  var dl = S.dl; if (!dl || dl.busy) return;
-  var p = (dl.e.photos || []).filter(function (x) { return x.file === file; })[0]; if (!p) return;
-  var isNew = dl.newPh.some(function (x) { return x.file === p.file; });
-  if (!confirm('刪掉這張照片？\n' + [p.category, p.line].filter(Boolean).join('：') + (isNew ? '\n（還沒上傳，刪了就沒有了）' : '\n按「存到雲端」時，雲端那張會丟到垃圾桶（30 天內救得回來）。'))) return;
-  dl.e.photos = dl.e.photos.filter(function (x) { return x.file !== p.file; }); dl.newPh = dl.newPh.filter(function (x) { return x.file !== p.file; });
-  if (dl.ph === p.file) dl.ph = '';
-  dlTouch(); render();
+// ---- 點一張照片：改類別、內容，或刪掉（App PhotoEditDialog） ----
+ACT.dlpe = function (f) {
+  var dl = S.dl; if (!dl) return; if (dl.cur || dl.md) dlStash(dl); var p = dlPhotoOf(dl, f); if (!p) return;
+  S.modal = { type: 'dlpe', file: f, cat: p.category, line: p.line || '', ask: false }; renderModal();
 };
+ACT.dlpec = function (c) { var m = S.modal; if (!m || m.type !== 'dlpe') return; m.cat = c; m.line = ''; renderModal(); };
+ACT.dlpel = function (l) { var m = S.modal; if (!m || m.type !== 'dlpe') return; m.line = l; renderModal(); };
+ACT.dlpeask = function () { var m = S.modal; if (!m || m.type !== 'dlpe') return; m.ask = !m.ask; renderModal(); };
+ACT.dlpeok = function () {
+  var m = S.modal, dl = S.dl; if (!m || m.type !== 'dlpe' || !dl) return; var p = dlPhotoOf(dl, m.file);
+  if (p && (p.category !== m.cat || (p.line || '') !== m.line)) {
+    p.category = m.cat; p.line = m.line;
+    if (m.cat !== DL_RECEIPT) { delete p.kind; if (m.cat !== DL_UNCLS) delete p.vendor; }
+    dlTouch();
+  }
+  closeModal(); render();
+};
+function dlDropPhoto(dl, f) { dl.e.photos = (dl.e.photos || []).filter(function (x) { return x.file !== f; }); dl.newPh = dl.newPh.filter(function (x) { return x.file !== f; }); dlTouch(); }
+ACT.dlpedel = function () { var m = S.modal, dl = S.dl; if (!m || m.type !== 'dlpe' || !dl) return; dlDropPhoto(dl, m.file); closeModal(); render(); };
+// 照片右上角 ✕（使用者 2026-11-16「能否在這裡直接有打叉功能」，跟摺疊機一樣問一次）
+ACT.dlgx = function (f) { var p = dlPhotoOf(S.dl, f); if (!p) return; S.modal = { type: 'dldel', file: f, cat: p.category, line: p.line || '' }; renderModal(); };
+// 單據、討論的照片右上角 ✕
+ACT.dldx = function (f) { var p = dlPhotoOf(S.dl, f); if (!p) return; S.modal = { type: 'dldel', file: f, rc: true, talk: p.category === DL_TALK }; renderModal(); };
 // 施工人員傳的：叫收件服務刪（delphoto，管理者可以；雲端丟垃圾桶），馬上從這天拿掉
-ACT.dlgwx = function (id) {
-  var dl = S.dl, ws = dl && dl.day && dl.day.workers || [];
-  var e = ws.filter(function (x) { return (x.photos || []).indexOf(id) >= 0 || (x.receipts || []).indexOf(id) >= 0; })[0]; if (!e || dl.busy) return;
-  if (!confirm('刪掉這張照片？\n這是 ' + e.name + ' 傳的，刪了他那一筆也會少這張（雲端的丟到垃圾桶，30 天內救得回來）。')) return;
-  dl.busy = '刪除中…'; render();
+function dlWorkerOf(dl, id) { return ((dl && dl.day && dl.day.workers) || []).filter(function (x) { return (x.photos || []).indexOf(id) >= 0 || (x.receipts || []).indexOf(id) >= 0; })[0] || null; }
+ACT.dlgwx = function (id) { var e = dlWorkerOf(S.dl, id); if (!e) return; S.modal = { type: 'dldel', wid: id, cat: '👷 ' + e.name + '・' + (e.category || ''), line: String(e.text || '').split('\n').filter(function (x) { return x.trim(); })[0] || '' }; renderModal(); };
+ACT.dldelok = function () {
+  var m = S.modal, dl = S.dl; if (!m || m.type !== 'dldel' || !dl || m.busy) return;
+  if (m.file) { dlDropPhoto(dl, m.file); closeModal(); render(); return; }
+  var id = m.wid, e = dlWorkerOf(dl, id); if (!e) { closeModal(); return; }
+  m.busy = true; m.err = ''; renderModal();
   api('delphoto', { id: e.id, fileId: id }).then(function () {
     e.photos = (e.photos || []).filter(function (x) { return x !== id; }); e.receipts = (e.receipts || []).filter(function (x) { return x !== id; });
     delete LOGCACHE[logKey(dl.site, dl.date)]; delete LOGCACHE[logKey(dl.site, null)];
-    dl.busy = ''; render();
-  }, function (x) { dl.busy = ''; render(); alert('沒有刪掉：' + (failMsg(x) || errText(x))); });
+    if (S.modal === m) closeModal(); if (S.route === 'dlog') render();
+  }, function (x) { m.busy = false; m.err = failMsg(x) || errText(x); if (S.modal === m) renderModal(); });
 };
-ACT.dlpdel = function () {
-  var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p) return;
-  if (!confirm('刪掉這張照片？' + (dl.newPh.some(function (x) { return x.file === p.file; }) ? '' : '\n存到雲端時，雲端那張也會丟到垃圾桶。'))) return;
-  dl.e.photos = dl.e.photos.filter(function (x) { return x.file !== p.file; }); dl.newPh = dl.newPh.filter(function (x) { return x.file !== p.file; }); dl.ph = ''; dlTouch(); render();
-};
-// 照片轉 90°（使用者 2026-11-15 巡查 ⑤e，跟摺疊機一樣順時針）：轉好的當成新的一張（新檔名）放回原來的位置，
-// 按「存到雲端」時傳上去、舊的那張丟垃圾桶；摺疊機同步看到檔名換了就抓新的。電腦傳來的不轉（雲端那張是電腦的）
-ACT.dlprot = function () {
-  var dl = S.dl, p = dl && dlCurPhoto(dl); if (!p || dl.busy) return;
-  if (p.src === '電腦') return;
-  var nw = dl.newPh.filter(function (x) { return x.file === p.file; })[0];
-  dl.busy = '轉照片…'; dl.err = ''; render();
-  var blobP = nw ? Promise.resolve(b64Blob(nw.data, 'image/jpeg')) : new Promise(function (ok, bad) {
-    dLogin(function () {
-      dPath(['工地App', '照片', dl.site, dl.date], false).then(function (dir) { if (!dir) throw new Error('雲端找不到這張'); return dFind(dir, p.file, false); })
-        .then(function (f) { if (!f) throw new Error('雲端找不到這張'); return dBlob(f.id); }).then(ok, bad);
-    }, function (msg) { bad(new Error(msg || '沒連上 Google 雲端')); });
-  });
-  blobP.then(rot90).then(function (r) {
-    if (S.dl !== dl) return;
-    var base = p.file.replace(/(_r\d+)?\.jpe?g$/i, ''), name = base + '_r' + (Math.floor(Date.now() / 1000) % 100000) + '.jpg';
-    var rec = dlCopy(p); rec.file = name;
-    dl.e.photos = dl.e.photos.map(function (x) { return x.file === p.file ? rec : x; });
-    dl.newPh = dl.newPh.filter(function (x) { return x.file !== p.file; }).concat([{ file: name, url: r.url, data: r.data }]);
-    dl.ph = name; dl.busy = ''; dlTouch(); render();
-  }).catch(function (e) { if (S.dl !== dl) return; dl.busy = ''; dl.err = '轉不了：' + dlErrText(e); render(); });
-};
-/** 照片順時針轉 90° → {url, data(base64)} */
+/** 放大施工人員的照片時「看他傳的那一筆」 */
+ACT.dlwgo = function (id) { var e = dlWorkerOf(S.dl, id); if (!e) return; S.view = e; S.viewBack = e; go('view'); };
+// 照片轉 90°（使用者 2026-11-15 巡查 ⑤e，跟摺疊機一樣順時針；放大的畫面右上角「↻ 轉」）：轉好的當成新的一張（新檔名）放回原來的位置，
+// 存到雲端時傳上去、舊的那張丟垃圾桶；摺疊機同步看到檔名換了就抓新的。電腦傳來的不轉（雲端那張是電腦的）
+function dlRotate(f) {
+  var dl = S.dl, p = dlPhotoOf(dl, f), src = p ? dlSrcOf(dl, p) : ''; if (!p || !src || p.src === '電腦' || dl.roting) return;
+  dl.roting = true; var b = $('pvrot'); if (b) b.disabled = true;
+  rot90(src).then(function (r) {
+    dl.roting = false; if (S.dl !== dl) return; var q = dlPhotoOf(dl, f); if (!q) return;
+    var name = f.replace(/(_r\d+)?\.jpe?g$/i, '') + '_r' + (Math.floor(Date.now() / 1000) % 100000) + '.jpg', rec = dlCopy(q); rec.file = name;
+    if (dlPhotoOf(dl, name)) name = rec.file = name.replace(/\.jpg$/, '1.jpg');
+    dl.e.photos = dl.e.photos.map(function (x) { return x.file === f ? rec : x; });
+    dl.newPh = dl.newPh.filter(function (x) { return x.file !== f; }).concat([{ file: name, url: r.url, data: r.data }]);
+    dlTouch(); if (S.route === 'dlog') { render(); pvAgain(name); }
+  }).catch(function () { dl.roting = false; var b = $('pvrot'); if (b) b.disabled = false; alert('這張照片轉不了'); });
+}
+/** 照片順時針轉 90° → {url, data(base64)}；給照片檔，或畫面上那張的網址（blob:、data:） */
 function rot90(blob) {
   return new Promise(function (ok, bad) {
-    var url = URL.createObjectURL(blob), img = new Image();
+    var own = typeof blob !== 'string', url = own ? URL.createObjectURL(blob) : blob, img = new Image();
     img.onload = function () {
       var w = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas'); c.width = h; c.height = w;
       var g = c.getContext('2d'); g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0);
-      URL.revokeObjectURL(url); var du = c.toDataURL('image/jpeg', 0.85); ok({ url: du, data: du.split(',')[1] });
+      if (own) URL.revokeObjectURL(url); var du = c.toDataURL('image/jpeg', 0.85); ok({ url: du, data: du.split(',')[1] });
     };
-    img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('這張照片讀不出來')); };
+    img.onerror = function () { if (own) URL.revokeObjectURL(url); bad(new Error('這張照片讀不出來')); };
     img.src = url;
   });
 }
+// 📷 拍照記錄那一頁：① 類別 ② 內容
 ACT.dlac = function (v) { var dl = S.dl; if (!dl) return; dl.add.cat = dl.add.cat === v ? '' : v; dl.add.line = ''; render(); };
-ACT.dlal = function (v) { var dl = S.dl; if (!dl) return; dl.add.line = dl.add.line === v ? '' : v; render(); };
-ACT.dlav = function (v) { var dl = S.dl; if (!dl) return; dl.add.vendor = dl.add.vendor === v ? '' : v; render(); };
-ACT.dlak = function (v) { var dl = S.dl; if (!dl) return; dl.add.kind = v; render(); };
-// 不是從「等會計資料」那一家按的拍照／相簿：把上次記的那一家清掉（按了又取消的時候，才不會算到下一張頭上）
-function dlWaitOnce() { var a = S.dl && S.dl.add; if (!a) return; if (!a.waitGo) a.waitVendor = ''; a.waitGo = false; }
-ACT.dlcam = function () { dlWaitOnce(); S.pickFor = 'dlog'; $('cam').value = ''; $('cam').click(); };
-ACT.dlpick = function () { dlWaitOnce(); S.pickFor = 'dlog'; $('pick').value = ''; $('pick').click(); };
-/** 拍的、相簿選的 → 縮小、取名（跟摺疊機一樣「日期_時間_大項.jpg」）、放進這天的照片（還沒上傳） */
+ACT.dlal = function (v) { var dl = S.dl; if (!dl) return; dl.add.line = v; render(); };
+/** 拍的、相簿選的 → 縮小、取名（跟摺疊機一樣「日期_時間_大項.jpg」）、放進這天的照片（等一下自己傳上去） */
 function dlAddFiles(files) {
   var dl = S.dl; if (!dl || !dl.e) return;
   var list = Array.prototype.slice.call(files || []); if (!list.length) return;
-  var chain = Promise.resolve(), add = dlCopy(dl.add);   // 選照片那時候的大項、內容、廠商（縮小途中改了「下一張」也不會跑掉）
-  dl.add.waitVendor = '';   // 「等會計資料」那一家只算這一次
-  dl.busy = '加入照片…';
+  var chain = Promise.resolve(), add = dl.shot || dlCopy(dl.add), bad = 0; dl.shot = null;   // 按「拍照」那時候的大項、內容、廠商（縮小途中改了上面的也不會跑掉）
+  dlSay(dl, '加入照片…');
   list.forEach(function (f, i) {
     chain = chain.then(function () {
-      if (S.dl !== dl) return;
-      dl.busy = list.length > 1 ? '加入照片 ' + (i + 1) + '/' + list.length + '…' : '加入照片…'; var b = document.querySelector('[data-act="dlsave"]'); if (b) { b.textContent = dl.busy; b.disabled = true; }
+      dlSay(dl, list.length > 1 ? '加入照片 ' + (i + 1) + '/' + list.length + '…' : '加入照片…');
       return shrink(f, 1600, 0.8).then(function (p) {
         var cat = add.cat || DL_UNCLS, d = new Date(), pd = function (n) { return ('0' + n).slice(-2); };
         var stamp = d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + '_' + pd(d.getHours()) + pd(d.getMinutes()) + pd(d.getSeconds());
         var safe = cat.replace(/[\\\/:*?"<>|\s]/g, '_'), name = stamp + '_' + safe + '.jpg', n = 2;
-        var used = function (x) { return (dl.e.photos || []).some(function (q) { return q.file === x; }); };
-        while (used(name)) name = stamp + '_' + safe + '_' + (n++) + '.jpg';
+        while (dlPhotoOf(dl, name)) name = stamp + '_' + safe + '_' + (n++) + '.jpg';
         var rec = { file: name, category: cat, line: add.line || '', taken: f.lastModified && Math.abs(Date.now() - f.lastModified) > 60000 ? dlIso(new Date(f.lastModified)) : dlNow() };
         if (cat === DL_RECEIPT) { if (add.vendor) rec.vendor = add.vendor; if (add.kind) rec.kind = add.kind; }
         else if (cat === DL_UNCLS && add.waitVendor) rec.vendor = add.waitVendor;   // 等會計資料那一家的照片：還沒分工項＋記是哪一家
         dl.e.photos = (dl.e.photos || []).concat([rec]);
         dl.newPh.push({ file: name, url: p.url, data: p.data });
-      }, function () { });
+      }, function () { bad++; });
     });
   });
-  chain.then(function () { if (S.dl !== dl) return; dl.busy = ''; dlTouch(); render(); });
+  chain.then(function () {
+    dlSay(dl, ''); if (bad < list.length) { var ed = dl.ed; dlTouch(dl); dl.ed = ed; }
+    if (S.dl === dl && S.route === 'dlog' && !S.modal && !$('pv')) render();
+    if (bad) alert(bad + ' 張照片讀不出來，沒有加進來。');
+  });
 }
 function dlIso(d) { var p = function (n, w) { return ('000' + n).slice(-(w || 2)); }, z = -d.getTimezoneOffset(); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + (z >= 0 ? '+' : '-') + p(Math.floor(Math.abs(z) / 60)) + ':' + p(Math.abs(z) % 60); }
 /**
  * 這一天記了幾筆工作狀況 → 告訴收件服務（老闆、主任月曆的紅點、首頁「工作狀況」那張卡；12/30g）。
- * 以前只有 App 同步時才送：用網頁寫的要等 App 同步，沒有 App 就一直沒有紅點。以前、現在都沒有就不用送。
+ * 以前只有 App 同步時才送：用網頁寫的要等 App 同步，沒有 App 就一直沒有紅點。以前、現在都沒有就不用送；自己在背後存的，筆數沒變也不用再送。
  */
-function dlStaffMark(site, date, was, log) {
-  var n = ((log && log.staffNotes) || []).length;
+function dlStaffMark(site, date, was, log, quiet) {
+  var n = ((log && log.staffNotes) || []).length, k = site + '|' + date;
   if (!n && !((was && was.staffNotes) || []).length) return;
-  try { api('staffmark', { site: site, date: date, n: n }).catch(function () { }); } catch (e) { }
+  if (quiet && DLSV.mark[k] === n) return; DLSV.mark[k] = n;
+  try { api('staffmark', { site: site, date: date, n: n }).catch(function () { delete DLSV.mark[k]; }); } catch (e) { }
 }
-/** 存到雲端：先傳新照片 → 抓雲端最新的那一天 → 一塊一塊合併 → 存回去 → 刪掉的照片丟垃圾桶 */
-ACT.dlsave = function () { var dl = S.dl; if (!dl || dl.busy) return; dlCloseItem(dl); dLogin(dlSave); };
-function dlSave() {
-  var dl = S.dl; if (!dl || dl.busy || !dl.e) return;
-  var site = dl.site, date = dl.date, now = dlNow(), before = dl.e0, mine = dl.e;
-  var out = dlCopy(mine); out.items = (out.items || []).filter(dlFilled).map(dlItemOut);
-  var stamped = dlStamp(before, out, now), upl = dl.newPh.slice(), photoDir = null;
-  var say = function (t) { dl.busy = t; var b = document.querySelector('[data-act="dlsave"]'); if (b) { b.textContent = t; b.disabled = true; } };
-  say('存到雲端…'); dl.err = '';
-  dlRoot().then(function () { return dPath(['工地App', '照片', site, date], upl.length > 0); }).then(function (dir) {
-    photoDir = dir; var i = 0;
-    var next = function () {
-      var p = upl[i++]; if (!p) return Promise.resolve();
-      say('上傳照片 ' + i + '/' + upl.length + '…');
-      return dCreate(dir, p.file, 'image/jpeg', b64Blob(p.data, 'image/jpeg')).then(function () { dl.newPh = dl.newPh.filter(function (x) { return x.file !== p.file; }); dl.thumbs[p.file] = p.url; }).then(next);
-    };
-    return next();
-  }).then(function () { say('合併雲端最新的…'); return dlReadDay(site, date); }).then(function (day) {
-    var merged = dlMerge(day.id ? day.log : null, stamped);
-    // 合併完（雲端那份可能剛有電腦傳來的會計資料）：等的那幾家對得上就對上，照片跟著過去（App 的 resolvedNow）
-    var fixed = dlCopy(merged);
-    if (dlResolveWaits(fixed).length) {
-      var was = {}; (merged.photos || []).forEach(function (p) { was[p.file] = dlPhotoKey(p); });
-      (fixed.photos || []).forEach(function (p) { if (was[p.file] !== dlPhotoKey(p)) p.at = now; });   // 搬過去的照片記時間（別台合併時這一份贏）
-      fixed.editAt = Object.assign({}, fixed.editAt || {}, { waits: now });
-      merged = fixed;
-    }
-    merged.version = merged.version || 1; merged.site = site; merged.date = date; merged.savedAt = now;
-    ['items', 'materials', 'photos'].forEach(function (k) { if (!merged[k]) merged[k] = []; });
-    var blob = new Blob([JSON.stringify(merged, null, 1)], { type: 'application/json' });
-    say('存日誌…');
-    return (day.id ? dUpdate(day.id, 'application/json', blob) : dPath(['工地App', '日誌', site], true).then(function (f) { return dCreate(f, date + '.json', 'application/json', blob); }))
-      .then(function (f) { return { merged: merged, id: f.id, fresh: !day.id, was: day.log }; });
-  }).then(function (r) {
-    // 這台刪掉、合併後也沒留下來的雲端照片 → 丟垃圾桶（電腦傳來的不動）
-    var gone = (before.photos || []).filter(function (p) { return p.src !== '電腦' && !r.merged.photos.some(function (q) { return q.file === p.file; }); });
-    var trash = gone.length && photoDir ? dChildren(photoDir).then(function (fs) {
-      return Promise.all(gone.map(function (p) { var f = fs.filter(function (x) { return x.name === p.file; })[0]; return f ? dTrash(f.id).catch(function () { }) : null; }));
-    }).catch(function () { }) : Promise.resolve();
-    return trash.then(function () { return r; });
-  }).then(function (r) {
-    if (S.dl !== dl) return;
-    dl.e0 = r.merged; dl.e = dlCopy(r.merged); dl.fileId = r.id; dl.dirty = false; dl.busy = '';
-    var d = new Date(); dl.msg = '✅ 已存到雲端 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '（App 同步後就看得到）';
-    dlIdbPut(dlKey(dl), null);
-    delete LOGCACHE[logKey(site, date)]; delete LOGCACHE[logKey(site, null)];
-    dlPendPatch(site, date, r.merged, r.id);   // 「還有幾張照片沒分」那張卡：這一天換成剛存的
-    dlCalPatch(site, date, r.merged);   // 月曆的點、下面「做了什麼」
-    dlStaffMark(site, date, r.was, r.merged);
-    webPing('log', site, '', Object.assign({ day: date }, dlNewLog(r.merged, date, r.fresh)));   // 叫醒摺疊機、老闆主任的手機馬上抓（收件服務第 32 版推播）；新增日誌大家跳通知（第 114 版）
-    render(); dlThumbs();
-  }).catch(function (e) {
-    if (S.dl !== dl) return;
-    dl.busy = ''; dl.err = dlErrText(e) + '。這台還留著，有網路再按一次「存到雲端」。';
-    dlIdbPut(dlKey(dl), { e: dl.e, newPh: dl.newPh, base: (dl.e0 || {}).savedAt || '', at: dlNow() });
-    render();
-  });
-}
+/** 要他按的時候才有的「💾 存到雲端」（雲端鑰匙過期、上次沒存成） */
+ACT.dlsave = function () {
+  var dl = S.dl; if (!dl || dl.busy) return; if (dl.cur || dl.md) { if (dlCommit(dl)) dl.dirty = true; if (dl.view === 'item' || dl.view === 'mats') { dl.view = ''; dl.stk = []; } }
+  dl.hold = false; dl.svErr = ''; dLogin(function () { dlRun(dl, false); }, function (msg) { dl.svErr = msg || '沒連上 Google 雲端'; dlStateUi(dl); });
+};
 ACT.dlopenday = function (v) { dlOpen(v || todayYmd()); };
 document.addEventListener('input', function (ev) {
   var k = ev.target.getAttribute && ev.target.getAttribute('data-df'); if (!k) return;
   var dl = S.dl; if (!dl || !dl.e) return; var v = ev.target.value;
   if (k === 'date') return;
-  if (k === 'ntext' || k === 'nother') { if (dl.note) { if (k === 'ntext') { dl.note.text = v; dl.note.err = ''; } else dl.note.other = v; } return; }   // 記一筆：按「存」才算
-  if (k === 'disc') dl.e.discussion = v;
-  else if (k === 'iv' && dl.cur) dl.cur.vendor = v;
+  if (k === 'ntext' || k === 'nadd') { if (dl.note) { if (k === 'ntext') { dl.note.text = v; dl.note.err = ''; } else dl.note.addv = v; } return; }   // 記一筆：按「存」才算
+  if (k === 'nloc') { if (dl.md) { dl.md.loc = v; $('dlnlc').innerHTML = dlSlide('dlnl', dlLocChoices(dl), v); } return; }   // 下一張單據的施作位置
+  if (k === 'disc') { if (dl.md) dl.md.disc = v; }
   else if (k.indexOf('lv.') === 0 && dl.cur) { var lvl = dl.cur.lines[+k.split('.')[1]]; if (lvl) lvl.vendor = v; }   // 這一行的廠商（2026-11-21）
-  else if (k.indexOf('lp.') === 0 && dl.cur) { var lpl = dl.cur.lines[+k.split('.')[1]]; if (lpl) { lpl.people = Math.max(0, Math.min(99, parseInt(v, 10) || 0)); if (lpl.people > 0) { dl.cur.people = 0; dl.cur.people2 = 0; dl.cur.qtyText = ''; } } }
   else if (k.indexOf('il.') === 0 && dl.cur) {
     // 有細項的大項：框裡打的是細項後面的字，【細項】留著（2026-11-18）
     var ln = dl.cur.lines[+k.split('.')[1]], sub = subsOf(dl.cur.category).length ? splitSub(dl.cur.category, ln.text).sub : '';
     ln.text = sub ? '【' + sub + '】' + v : v;
   }
-  else if (k.indexOf('mat.') === 0) { var p = k.split('.'); dl.e.materials[+p[1]][p[2]] = v; }
-  else if (k === 'pline') { var ph = dlCurPhoto(dl); if (ph) ph.line = v; }
-  if (dl.cur && dl.view === 'item') {   // 每一行下面那一條、合計跟著換
-    document.querySelectorAll('[data-lsum]').forEach(function (el) { el.textContent = dlLineSum(dl.cur, +el.getAttribute('data-lsum')); });
-    var tt = document.getElementById('dltot'); if (tt) tt.textContent = dlTotalText(dl.cur);
-    // 最下面「只知道這家有進場」那張卡跟著上面選的廠商、寫的內容換（不重畫整頁，打字的地方不會跳掉）
-    var ww = document.getElementById('dlwaitwrap'); if (ww && (k.indexOf('il.') === 0 || k.indexOf('lv.') === 0)) ww.innerHTML = dlWaitCard(dl, dl.open);
-  }
+  else if (k.indexOf('mat.') === 0) { var p = k.split('.'), mm = dlMat(p[1]); if (mm) { mm[p[2]] = v; dlMdUi(dl); } }
+  if (dl.cur && dl.view === 'item') dlSumUi(dl);   // 每一行下面那一條、合計跟著換
   dlTouch();
 });
 document.addEventListener('change', function (ev) {
   if (!(ev.target.getAttribute && ev.target.getAttribute('data-df') === 'date')) return;
   var v = ev.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) ACT.dlday(v);
 });
-ACT.dlcal = function () { var dl = S.dl; if (!dl || dl.busy) return; dlCloseItem(dl); S.modal = { type: 'dates', dl: 1, month: dl.date.slice(0, 7) }; renderModal(); };
+ACT.dlcal = function () { var dl = S.dl; if (!dl || dl.busy) return; dlDone(dl); S.modal = { type: 'dates', dl: 1, month: dl.date.slice(0, 7) }; renderModal(); };
 
 // ---------- 往左滑才出現「刪除」（使用者 2026-11-13「能否做成往左滑才會出現刪除」）：手指往左滑；電腦滑鼠按住往左拖 ----------
 // 滑超過一半停在打開，不然彈回去；打開時點那一列＝收回去（不會順便打開）；點別的地方也會收回去
@@ -16091,7 +16557,7 @@ document.addEventListener('click', function (ev) { if (Date.now() - SW.eat < 500
 // 右下角出現「🔄 有新版，按這裡更新」，下次空下來再自己換。
 var WEBNEW = { ver: '', at: 0 };
 function webBusy() {
-  if (S.modal || S.busy || SHR.on || SHR.want || S.route === 'edit' || (S.dl && S.dl.dirty) || (S.cfile && S.cfile.busy) || $('pv') || document.querySelector('iframe[src^="3d.html"]')) return true;
+  if (S.modal || S.busy || SHR.on || SHR.want || S.route === 'edit' || (S.dl && (S.dl.dirty || S.dl.sv || S.dl.note || S.dl.busy)) || Object.keys(DLSV.q).length || (S.cfile && S.cfile.busy) || $('pv') || document.querySelector('iframe[src^="3d.html"]')) return true;
   var a = document.activeElement;
   return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && String(a.value || '').trim());
 }
