@@ -2425,7 +2425,7 @@ function verRender(r) {
   const open = plans.filter(p => !p.locked);
   if (!VTARGET || (VTARGET !== 'new' && VTARGET !== 'now' && !open.some(p => p.id === VTARGET))) VTARGET = PLAN === 'now' ? 'now' : open.some(p => p.id === PLAN) ? PLAN : (open[0] ? open[0].id : 'new');
   const nextName = '方案' + (PLAN_NUMS[plans.length + 1] || (plans.length + 1));
-  let h = '<div class="card" style="margin-top:0"><div class="t">⬆ 上傳 3D <span class="muted">（SketchUp 檔 .skp 或 .glb）</span></div>' +
+  let h = '<div class="card" style="margin-top:0"><div class="t">⬆ 上傳 3D <span class="muted">（SketchUp 檔 .skp、.skb 或 .glb）</span></div>' +
     '<div class="chips" style="padding:6px 0 2px;flex-wrap:wrap">' + open.map(p => '<span class="chip' + (VTARGET === p.id ? ' on' : '') + '" data-tgt="' + esc(p.id) + '">取代「' + esc(p.name) + '」</span>').join('') +
     '<span class="chip' + (VTARGET === 'new' ? ' on' : '') + '" data-tgt="new">＋ 新方案</span>' +
     // 第 72 版：現況（空拍建模轉好的 .glb；不算方案）
@@ -2577,10 +2577,17 @@ async function d3Put(src, name, plan) {
     return r;
   } finally { live = false; document.removeEventListener('visibilitychange', awake); try { if (lock) lock.release(); } catch (e) { } }
 }
+/** 檔名不是 .skp／.glb：SketchUp 的備份檔 .skb 是一樣的東西，當 .skp 傳；沒有副檔名的看檔案開頭認（index.html 的 shrFile／shrSniff 一樣；使用者 2027-01-01「為何網頁版的依樣不能上傳SKB檔案」） */
+async function vName(f) {
+  if (/\.(skp|glb)$/i.test(f.name)) return f.name;
+  const s = Array.from(new Uint8Array(await f.slice(0, 32).arrayBuffer()), c => c ? String.fromCharCode(c) : '').join(''), base = f.name.replace(/\.(skb|bin|dat|zip|tmp|download)$/i, '') || 'SketchUp模型';
+  return /SketchUp/.test(s) || /\.skb$/i.test(f.name) ? base + '.skp' : /^glTF/.test(s) ? base + '.glb' : '';
+}
 VF.onchange = async () => {
   const f = VF.files && VF.files[0]; if (!f || vBusy) return;
-  const ext = ((/\.(skp|glb)$/i.exec(f.name) || [])[1] || '').toLowerCase();
-  if (!ext) { vMsg('只能傳 SketchUp 檔（.skp）或 .glb'); return; }
+  let name = ''; try { name = await vName(f); } catch (e) { vMsg('手機讀不到這個檔，請先存到手機再選一次'); return; }
+  const ext = ((/\.(skp|glb)$/i.exec(name) || [])[1] || '').toLowerCase();
+  if (!ext) { vMsg('「' + esc(f.name) + '」不是 3D 檔。只能傳 SketchUp 檔（.skp、.skb）或 .glb'); return; }
   if (f.size > 300 * 1048576) { vMsg('檔案太大（超過 300 MB）'); return; }
   const tgt = VTARGET || 'new', tname = tgt === 'new' ? '新方案' : tgt === 'now' ? '「現況」' : '「' + ((PLANS.find(p => p.id === tgt) || {}).name || '') + '」';
   if (tgt === 'now' && ext !== 'glb') { vMsg('現況要傳空拍建模轉好的 .glb'); return; }
@@ -2596,7 +2603,7 @@ VF.onchange = async () => {
       vMsg('壓縮中…', 0);
       src = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob();
     }
-    const r = await d3Put(src, f.name, tgt);
+    const r = await d3Put(src, name, tgt);
     if (r && r.installed) { vMsg('✅ 換好了，重新打開 3D…', 100); setTimeout(() => planGo(r.plan || tgt), 700); return; }
     vBusy = false;
     try { const v = await api('model3d', { site: SITE, op: 'plans' }); verRender(v); verInit(CANUP, VPEND); } catch (e) { document.getElementById('vpUp').disabled = false; }   // 清單讀不到不算沒傳完
