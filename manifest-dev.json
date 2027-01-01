@@ -1,7 +1,8 @@
 {
   "name": "柏捷工地App",
   "short_name": "柏捷工地",
-  "start_url": "./",
+  "id": "/bojie-site/",
+  "start_url": "./?ic=2",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f5f7",
@@ -21,9 +22,9 @@
           "accept": [
             "application/pdf", ".pdf",
             "application/acad", "application/dwg", "application/x-dwg", "application/x-autocad", "image/vnd.dwg", "image/x-dwg", ".dwg",
-            "application/x-koan", "application/vnd.koan", "application/vnd.sketchup.skp", "application/sketchup", "application/x-sketchup", ".skp",
+            "application/x-koan", "application/vnd.koan", "application/vnd.sketchup.skp", "application/sketchup", "application/x-sketchup", ".skp", ".skb",
             "model/gltf-binary", ".glb",
-            "application/octet-stream"
+            "application/octet-stream", "application/*"
           ]
         }
       ]
