@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hzDPnmY0VlqqmMSQSPhT7l6nAWzpIozPR8MOsWTYPLU=' 'sha256-6qKYyBuyY9W0u8PmOMp9diy1zgRoRVVZ6gQuIC+d2ko=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QlQwC3lxLbipGY5jE9byF80jdGWPMZPuF3oPvy+QdJE=' 'sha256-2qwBrw1+MN44qB5dSNs4zZm7xBNfLui6QD5sV6by9yc=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.gstatic.com/firebasejs/ https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://www.gstatic.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -72,6 +72,13 @@ var FZ = (function () {
   document.write('<link rel="manifest" href="data:application/manifest+json,' + encodeURIComponent(JSON.stringify({ name: '柏捷工地App', short_name: '柏捷工地',
     start_url: location.origin + location.pathname + '?in=' + m[1], scope: d, display: 'standalone', background_color: '#f4f5f7', theme_color: '#1f3a5f', icons: [ic(192), ic(512)] })) + '">');
 })();
+// Android：開發者、老闆的圖示要收得到 LINE「分享」的檔案（1/01a；使用者 2027-01-01「按分享也沒有啊」）。
+// 以前是登入以後才把說明換成收得到檔案的那一份，手機放圖示、更新圖示的時候看到的還是 manifest.json（不收檔案）→ 分享清單一直沒有「柏捷工地」。
+// 這支手機上次登入的是誰（shrSetup 記的）就一開始寫好，放在 manifest.json 前面。
+(function () {
+  var w = ''; try { w = localStorage.getItem('bojie.man') || ''; } catch (e) { }
+  if (/Android/i.test(navigator.userAgent) && /^(dev|boss)$/.test(w) && !/[?&](in|dl|app)=/.test(location.search)) document.write('<link rel="manifest" href="manifest-' + w + '.json">');
+})();
 </script>
 <title>柏捷工地</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -88,6 +95,7 @@ var FZ = (function () {
     首頁：問候＋所在地天氣、我的工地（進入）、今日提醒／待辦、這週行程、最新消息（＋注意事項）、這週天氣。
     施工人員：進入 → 我的工作（傳工作、照片、單據照片）＋看施工日誌。
     老闆、主任、公司：進入 → 工地頁（施工日誌、鋼筋施工單、混凝土灌漿數量、發包、待辦事項、3D 結構＝3d.html）；行事曆可以看、新增、修改。
+  2027-01-01（1/01a，使用者「按分享也沒有啊」「為何網頁版的依樣不能上傳SKB檔案」）：開發者、老闆的圖示一開始就是收得到檔案的那一種（以前登入後才換，手機沒跟到）；舊圖示首頁會教他重放；.skb（SketchUp 備份檔）也可以傳。
   2026-12-31（12/31c，使用者「能不能用+的方式 不要一次就出來三項」「放入單據的功能跟之前的app不相同」「反正我要跟app的功能相同 不要幫我更動」「為何現在3D 沒有辦法上傳上去」）：
      開發者的施工日誌照 App 重做：大項一次一行、按「＋ 加第 N 行」才多；材料／機具、單據、討論同一頁；拍照、照片清單、點照片改類別、放大可以轉；工作狀況在卡片裡面記；填完按 ‹ 就自動存檔、自動傳（dlRun／dlSweep），合併規則沒改。
      3D（.skp）大檔案：斷線只補那一段，不用整個重來（d3Put；3d.html 也一樣）。規則：網頁的操作一律跟 App 一樣，不要自己改。
@@ -1415,7 +1423,7 @@ html.nsx .ghost { background:var(--nsCard); }
 <input type="file" id="lfpick" accept="application/pdf,.pdf" multiple style="display:none">
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyAF82NyYZZ81ISJ_r7_jPRP0rWNA4kLraB9uMkd2FuZwbnkOJ9SzuM9HaA-oymdXpQ/exec';
-var WEB_VERSION = '12/31c';
+var WEB_VERSION = '1/01a';
 // 開發者「用 Google 登入」（使用者 2026-11-11）：Google Cloud 專案 Bojie SiteApp 的「工地App-網頁」用戶端
 var WEB_CLIENT_ID = '583965561376-qo53n6dm3a2g60iamdkk0349cufcpl07.apps.googleusercontent.com';
 /** 從電腦版程式（安裝檔）打開的：網址帶 ?app=pc */
@@ -2671,7 +2679,7 @@ function renderHub() {
   else if (profitSees()) cWx = '<div class="a-staff">' + profitCard() + (csSees() ? csCard() : '') + '</div>' + cWx;
   var h = renderHero() + '<div class="wrap hub' + (week ? ' has-week' : '') + '">';
   // 管理者（第 13 版）：人員管理、施工人員待處理（等你同意、未分組）
-  h += wlNoteCard() + wlWelcome() + wpLateCard();
+  h += wlNoteCard() + wlWelcome() + wpLateCard() + icCard();
   h += waitHomeCard();   // 等我確認：有才出現；人員管理、切換身分、登出搬到最下面（12/30h，跟 App 一樣）
   // 💻 叫電腦同步日誌（只有開發者；收件服務第 79 版）
   if (pcSyncSees()) h += pcSyncCard();
@@ -7738,6 +7746,8 @@ function fetchPhoto(attr, kind, id) {
 var AWEB = ANDROID && !PCAPP;
 if (AWEB) { document.documentElement.style.overscrollBehaviorY = 'contain'; document.body.style.overscrollBehaviorY = 'contain'; }
 var PWA = { ev: null, done: false };
+// 收得到分享的圖示打開的網址帶 ?ic=2（manifest-dev／boss.json）→ 記下來，就知道主畫面這一個是新的還是舊的（icCard）
+if (AWEB && /[?&]ic=2\b/.test(location.search)) { LS.set('icok', '2'); try { history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])ic=2(&|$)/, function (a, b, c) { return c ? b : ''; }) + location.hash); } catch (e) { } }
 if (AWEB) {
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PWA.ev = e; renderSoft(); });
   window.addEventListener('appinstalled', function () { PWA.ev = null; PWA.done = true; renderSoft(); });
@@ -7751,7 +7761,15 @@ function a2hsCard() {
   if (PWA.done) return box('✅ 已經放到主畫面了', '以後從主畫面的「柏捷工地」圖示打開就好，跟 App 一樣。');
   if (PWA.ev) return '<button class="big" style="margin-top:8px;background:var(--teal)" data-act="a2hs">📲 放到主畫面（點圖示就打開）</button><div class="note" style="padding:0 4px;margin:4px 0 12px">這不是下載安裝檔，不會跳 Google 的掃描警告。</div>';
   var sam = /SamsungBrowser/i.test(navigator.userAgent);
-  return box('📲 放到主畫面（點圖示就打開）', sam ? '按右下角「☰」→「新增頁面至」→「主螢幕」。' : '按右上角「⋮」→「加到主畫面」（有的手機寫「安裝應用程式」）→「安裝」。');
+  return box('📲 放到主畫面（點圖示就打開）', sam ? '按右下角「☰」→「新增頁面至」→「主螢幕」。' : '按右上角「⋮」→「加到主畫面」（有的手機寫「安裝應用程式」）→ 選<b>「安裝」</b>，不要選「建立捷徑」。');
+}
+/** 首頁：主畫面這個圖示是舊的，LINE「分享」的清單不會有「柏捷工地」→ 教他重放一次（開發者、老闆；放好就不見，1/01a） */
+function icCard() {
+  var w = shrWho(); if (!AWEB || INAPP || !w || !standalone() || LS.get('icok') || Date.now() - (Number(LS.get('icno')) || 0) < 7 * 86400000) return '';
+  var st = function (n, t) { return '<div style="display:flex;gap:8px;font-size:16px;line-height:1.5;margin-top:6px"><b style="flex:none;color:var(--teal)">' + n + '</b><span>' + t + '</span></div>'; };
+  return '<div class="box" style="border-color:var(--teal);background:#E9F7F6"><b style="font-size:18px">📎 LINE 的檔案要傳得進來：圖示重放一次</b>' +
+    st('①', '按下面「複製網址」') + st('②', '長按主畫面這個「柏捷工地」圖示 →「<b>解除安裝</b>」') + st('③', '打開 <b>Chrome</b>，貼上網址進來（不用再登入）') + st('④', 'Chrome 右上角「⋮」→「加到主畫面」→ 選「<b>安裝</b>」，不要選「建立捷徑」') +
+    '<button class="big" style="margin-top:10px;background:var(--teal)" data-act="iccopy">' + (S.icCopied ? '✅ 複製好了' : '📋 複製網址') + '</button><button class="link" style="display:block;margin:6px auto 0;font-size:16px" data-act="icno">先不要</button></div>';
 }
 /** 首頁最下面、「我的」：Android 手機的說明（App 和網頁版都可以） */
 function awebFoot() {
@@ -7768,22 +7786,24 @@ function cspNote() { return CSPV.length && S.s && S.s.role === '管理者' ? '<d
 // 只有 Android、放到主畫面的圖示才收得到（Chrome 的規定；蘋果沒有這個功能）。
 // 怎麼進來：manifest-dev.json 寫「收哪幾種檔」→ 手機把檔案丟到 ./share/ → share-sw.js 先放在這支手機 → 打開 ./?share=1 → 這裡拿出來。
 // 誰的手機才有：開發者（PDF、DWG、3D）、老闆（只有 3D），跟 App 一樣；其他人的分享清單不會多這一項。
-var SHR = { man: '', want: /[?&]share=/.test(location.search), on: false, stage: 'site', files: [], bad: [], err: '', site: '', folder: '', day: '', other: '', plans: null, say: '', pct: 0, res: null, busy: false, is3d: false };
+var SHR = { man: LS.get('man'), reg: false, want: /[?&]share=/.test(location.search), on: false, stage: 'site', files: [], bad: [], err: '', site: '', folder: '', day: '', other: '', plans: null, say: '', pct: 0, res: null, busy: false, is3d: false };
 var SHR_LOG = '\u0001log';   // 「跟上次一樣」記的是施工日誌（資料夾名稱不會有這個字）
 function shrWho() { return !S.s || S.asCode ? '' : S.s.role === '管理者' ? 'dev' : S.s.role === '老闆' ? 'boss' : ''; }
 /** 登入的是開發者、老闆：主畫面的圖示換成「收得到檔案」的那一份說明，登記接檔案的那一支 */
 function shrSetup() {
   if (!AWEB || INAPP || !S.s || S.asCode) return;
-  var w = shrWho(); if (w === SHR.man) return;
-  SHR.man = w;
+  var w = shrWho();
+  if (w && !SHR.reg && 'serviceWorker' in navigator) { SHR.reg = true; navigator.serviceWorker.register('share-sw.js', { scope: './share/' }).catch(function () { }); }
+  if (w === SHR.man) return;
+  SHR.man = w; LS.set('man', w);   // 下次一打開，最上面那一段就先寫好（1/01a）
   var l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', w ? 'manifest-' + w + '.json' : 'manifest.json');
-  if (w && 'serviceWorker' in navigator) navigator.serviceWorker.register('share-sw.js', { scope: './share/' }).catch(function () { });
+  PWA.ev = null;   // 剛剛那顆「放到主畫面」是照舊的說明放的，會放到不收檔案的圖示：等手機照新的再給一次
 }
 /** 「我的」最下面一行：怎麼用 */
 function shrTip() {
   var w = shrWho(); if (!w || INAPP) return '';
   return '<div class="note" style="padding:4px 4px 0">📎 LINE 裡的' + (w === 'dev' ? ' PDF、DWG、3D 檔' : ' 3D 檔') + '按「分享」→「柏捷工地」，選工地就傳上來。' +
-    (standalone() ? '分享清單沒有「柏捷工地」：主畫面這個圖示是以前放的，刪掉、再放一次就有。' : '要先放到主畫面才有。') + '</div>';
+    (!standalone() ? '要先放到主畫面才有（選「安裝」，不要選「建立捷徑」）。' : LS.get('icok') ? '✓ 這個圖示收得到。' : '分享清單沒有「柏捷工地」：主畫面這個圖示是以前放的，刪掉、再放一次就有。') + '</div>';
 }
 function shrDb(del) {
   return new Promise(function (ok) {
@@ -7801,7 +7821,7 @@ function shrDb(del) {
 }
 function shrExt(n) { return ((/\.(pdf|dwg|skp|glb)$/i.exec(n) || [])[1] || '').toLowerCase(); }
 function shrFile(x) {
-  var t = x.type || (x.blob && x.blob.type) || '', n = String(x.name || '').replace(/[\\\/]/g, '_').trim();
+  var t = x.type || (x.blob && x.blob.type) || '', n = String(x.name || '').replace(/[\\\/]/g, '_').trim().replace(/\.skb$/i, '.skp');   // .skb＝SketchUp 的備份檔，內容跟 .skp 一樣
   if (!shrExt(n)) { if (t === 'application/pdf') n = (n || '分享的檔案') + '.pdf'; else if (/acad|dwg/i.test(t)) n = (n || '分享的檔案') + '.dwg'; else if (/koan|sketchup/i.test(t)) n = (n || 'SketchUp模型') + '.skp'; else if (/gltf/i.test(t)) n = (n || 'SketchUp模型') + '.glb'; }
   return new File([x.blob], n || '沒有名字的檔案', { type: t });
 }
@@ -8201,6 +8221,8 @@ function awebActs() {
     var e = PWA.ev; if (!e) return; PWA.ev = null;
     e.prompt(); Promise.resolve(e.userChoice).then(function (r) { if (r && r.outcome === 'accepted') PWA.done = true; render(); }, function () { render(); });
   };
+  ACT.iccopy = function () { copyText(location.origin + location.pathname).then(function () { S.icCopied = true; render(); }, function () { alert('網址：' + location.origin + location.pathname); }); };
+  ACT.icno = function () { LS.set('icno', String(Date.now())); render(); };
   ACT.openchrome = function () {
     var u = location.origin + location.pathname + (WLNK ? '?in=' + WLNK : '');   // 登入連結：一起帶過去（還沒用掉）
     location.href = /\bLine\//i.test(navigator.userAgent) ? u + (WLNK ? '&' : '?') + 'openExternalBrowser=1' : 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
@@ -16758,7 +16780,7 @@ function nsHome() {
   var avd = S.s ? avImg(S.s.name) : '';   // 自己的頭貼（第 108 版）：有就放在問候前面（點了去「我的」），沒有照舊 👷
   var h = '<div class="nsw"><div class="nshd"><h1>' + (avd ? '<button class="avhd" data-act="nstab" data-v="me">' + avCircle(S.s.name, 40) + '</button>' + hello(now) : hello(now) + ' 👷') + '</h1>' + (chip ? '<button class="nschip" data-act="here">' + esc(chip) + '</button>' : '') + '</div>';
   if (S.feedErr) h += '<div class="box" style="font-size:14px">' + esc(S.feedErr) + '</div>';
-  h += wlNoteCard() + wlWelcome() + wpLateCard();   // 用登入連結剛進來：剩下的兩步（12/30f）
+  h += wlNoteCard() + wlWelcome() + wpLateCard() + icCard();   // 用登入連結剛進來：剩下的兩步（12/30f）
   // 施工人員「派給你的工作」（開發者那一張 12/30h 拿掉：App 的首頁沒有，都在「我的 → 管理」）
   if (!off && S.myTasks && S.myTasks.length) h += myTaskCard();
   // 開發者多一格「等我確認」（12/23b）：施工人員傳的、還沒確認的
